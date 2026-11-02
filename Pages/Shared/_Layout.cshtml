@@ -1,0 +1,59 @@
+@using System.Security.Claims
+<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - SGH</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="sgh-shell">
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+            <div class="container-fluid">
+                <a class="navbar-brand sgh-menu-link" href="@Url.Page("/Index")" data-tab-title="@L["Nav_Home"]" data-tab-icon="fas fa-home"><i class="fas fa-hotel me-2"></i>SGH</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-controls="nav" aria-expanded="false" aria-label="@L["Nav_Menu"]">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="nav">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        @await Component.InvokeAsync("Menu")
+                        <partial name="_LanguageSelector" model='"/"' />
+                        <div class="dropdown">
+                            <a class="nav-link text-light dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-user-circle me-1"></i>@User.Identity.Name
+                            </a>
+                            <div class="dropdown-menu dropdown-menu-end">
+                                <span class="dropdown-item-text small text-muted">@User.FindFirstValue("campamentoNombre") / @User.FindFirstValue("perfilNombre")</span>
+                                <div class="dropdown-divider"></div>
+                                <form method="post" asp-page="/Account/Logout" id="sghLogoutForm">
+                                    <button type="submit" class="dropdown-item"><i class="fas fa-sign-out-alt me-2"></i>@L["Nav_Logout"]</button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    @* Barra de pestañas + zona donde viven los iframes (una pestaña = una página). *@
+    <div id="sghTabBar" class="sgh-tab-bar" role="tablist"></div>
+    <div id="sghTabViewport" class="sgh-tab-viewport"></div>
+
+    @* El cuerpo de la página actual no se muestra en el shell: site.js la abre como primera pestaña.
+       Va dentro de un <template> para que el navegador no lo renderice ni ejecute. *@
+    <template id="sghShellBody">
+        @RenderBody()
+    </template>
+    @{ IgnoreSection("Scripts"); }
+
+    <partial name="_I18nScript" />
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+@using System.Globalization
+@using SGH.Web.Localization
+@model string
+@{
+    var actual = CultureInfo.CurrentUICulture.Name;
+    var nombreActual = AppCultures.All.FirstOrDefault(c => string.Equals(c.Code, actual, StringComparison.OrdinalIgnoreCase)).Name
+                       ?? AppCultures.All[0].Name;
+}
+<div class="dropdown sgh-lang">
+    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="@L["Lang_Label"]">
+        <i class="fas fa-globe me-1"></i>@nombreActual
+    </a>
+    <form method="post" asp-page="/Culture" class="dropdown-menu dropdown-menu-end p-0">
+        <input type="hidden" name="returnUrl" value="@Model" />
+        @foreach (var c in AppCultures.All)
+        {
+            <button type="submit" name="culture" value="@c.Code" class="dropdown-item @(string.Equals(c.Code, actual, StringComparison.OrdinalIgnoreCase) ? "active" : "")">@c.Name</button>
+        }
+    </form>
+</div>

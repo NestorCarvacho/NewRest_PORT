@@ -1,0 +1,7 @@
+@page
+@model SGH.Web.Pages.ModuloModel
+@{ ViewData["Title"] = string.IsNullOrWhiteSpace(Model.Nombre) ? L["Module_Title"].Value : Model.Nombre; }
+
+<div class="alert alert-info">
+    <i class="fas fa-hammer me-2"></i>@L["Module_NotMigrated"] <code>@Model.Ruta</code>
+</div>

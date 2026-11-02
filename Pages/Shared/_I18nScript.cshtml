@@ -1,0 +1,6 @@
+@using System.Text.Json
+@{
+    // Textos para JavaScript: todas las claves Js_* del recurso, en el idioma de la petición. Se leen con sghT(clave, ...args).
+    var textos = L.GetAllStrings(true).Where(s => s.Name.StartsWith("Js_")).ToDictionary(s => s.Name, s => s.Value);
+}
+<script>window.SGH_I18N = @Html.Raw(JsonSerializer.Serialize(textos));</script>

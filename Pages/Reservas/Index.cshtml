@@ -1,0 +1,261 @@
+@page
+@using SGH.Web.Models
+@model SGH.Web.Pages.Reservas.IndexModel
+@{
+    ViewData["Title"] = L["Res_Title"].Value;
+    var f = Model.F;
+
+    string Dia(DateTime? d) => d.HasValue ? d.Value.ToString("yyyy-MM-dd") : "";
+    string Situacion(ReservaListItem r) => r.Situacion switch
+    {
+        "In-house" => L["Res_InHouse"].Value,
+        "Out" => L["Res_Out"].Value,
+        _ => r.Estado switch { "P" => L["Res_StateP"].Value, "A" => L["Res_StateAssigned"].Value, "F" => L["Res_StateF"].Value, "N" => L["Res_StateN"].Value, _ => r.Situacion }
+    };
+    string Badge(ReservaListItem r) => r.Situacion switch
+    {
+        "In-house" => "text-bg-success",
+        "Out" => "text-bg-info",
+        _ => r.Estado switch { "P" => "text-bg-secondary", "A" => "text-bg-primary", "F" => "text-bg-dark", "N" => "text-bg-danger", _ => "text-bg-light" }
+    };
+}
+
+@Html.AntiForgeryToken()
+
+<div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+    <h1 class="h4 mb-0"><i class="fas fa-calendar-check me-2"></i>@L["Res_Title"]</h1>
+    <a class="btn btn-success" asp-page="Nueva"><i class="fas fa-plus me-1"></i>@L["Res_NewTitle"]</a>
+</div>
+
+<form method="get" class="card card-body mb-3" id="filtros">
+    <input type="hidden" name="f.Buscar" value="true" />
+    <div class="row g-2">
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-0" for="fId">@L["Res_FNumber"]</label>
+            <input class="form-control form-control-sm" id="fId" name="f.Id" type="number" min="0" value="@(f.Id > 0 ? f.Id.ToString() : "")" />
+        </div>
+        <div class="col-12 col-md-5">
+            <label class="form-label small mb-0" for="fArea">@L["Res_Group"]</label>
+            <select class="form-select form-select-sm" id="fArea" name="f.AreaId">
+                <option value="0">@L["Common_AllF"]</option>
+                @foreach (var a in Model.Areas)
+                {
+                    <option value="@a.AreaId" selected="@(f.AreaId == a.AreaId)">@a.Nombre</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-0" for="fOrigen">@L["Res_Origin"]</label>
+            <select class="form-select form-select-sm" id="fOrigen" name="f.Origen">
+                <option value="">@L["Common_All"]</option>
+                <option value="E" selected="@(f.Origen == "E")">@L["Res_OriginCompanyRequest"]</option>
+                <option value="S" selected="@(f.Origen == "S")">@L["Res_OriginRequest"]</option>
+                <option value="R" selected="@(f.Origen == "R")">@L["Res_OriginBooking"]</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label small mb-0" for="fSol">@L["Res_FRequest"]</label>
+            <input class="form-control form-control-sm" id="fSol" name="f.SolicitudId" type="number" min="0" value="@(f.SolicitudId > 0 ? f.SolicitudId.ToString() : "")" />
+        </div>
+
+        <div class="col-6 col-md-3">
+            <label class="form-label small mb-0" for="fEstado">@L["Res_State"]</label>
+            <select class="form-select form-select-sm" id="fEstado" name="f.Estado">
+                <option value="">@L["Common_All"]</option>
+                <option value="P" selected="@(f.Estado == "P")">@L["Res_StateP"]</option>
+                <option value="A" selected="@(f.Estado == "A")">@L["Res_StateAssignedNoCheckin"]</option>
+                <option value="I" selected="@(f.Estado == "I")">@L["Res_StateAssignedCheckin"]</option>
+                <option value="O" selected="@(f.Estado == "O")">@L["Res_StateAssignedCheckout"]</option>
+                <option value="F" selected="@(f.Estado == "F")">@L["Res_StateF"]</option>
+                <option value="N" selected="@(f.Estado == "N")">@L["Res_StateN"]</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2"><label class="form-label small mb-0">@L["Res_DateBooked"]</label><input class="form-control form-control-sm" type="date" name="f.FechaReserva" value="@Dia(f.FechaReserva)" /></div>
+        <div class="col-6 col-md-2"><label class="form-label small mb-0">@L["Res_Arrival"]</label><input class="form-control form-control-sm" type="date" name="f.FechaLlegada" value="@Dia(f.FechaLlegada)" /></div>
+        <div class="col-6 col-md-2"><label class="form-label small mb-0">@L["Res_Departure"]</label><input class="form-control form-control-sm" type="date" name="f.FechaSalida" value="@Dia(f.FechaSalida)" /></div>
+        <div class="col-6 col-md-1"><label class="form-label small mb-0">@L["Res_CheckIn"]</label><input class="form-control form-control-sm" type="date" name="f.CheckIn" value="@Dia(f.CheckIn)" /></div>
+        <div class="col-6 col-md-2"><label class="form-label small mb-0">@L["Res_CheckOut"]</label><input class="form-control form-control-sm" type="date" name="f.CheckOut" value="@Dia(f.CheckOut)" /></div>
+
+        <div class="col-12 col-md-4">
+            <label class="form-label small mb-0" for="fPasajero">@L["Res_Passenger"] <span class="text-muted">@L["Res_PassengerHint"]</span></label>
+            <select class="form-select form-select-sm" id="fPasajero" name="f.PasajeroId">
+                <option value="0">@L["Common_All"]</option>
+                @foreach (var p in Model.Pasajeros)
+                {
+                    <option value="@p.Id" selected="@(f.PasajeroId == p.Id)">@p.Texto</option>
+                }
+            </select>
+        </div>
+        <div class="col-4 col-md-2">
+            <label class="form-label small mb-0" for="fPabellon">@L["Res_Block"]</label>
+            <select class="form-select form-select-sm" id="fPabellon" name="f.PabellonId">
+                <option value="0">@L["Common_All"]</option>
+                @foreach (var p in Model.Pabellones)
+                {
+                    <option value="@p.Id" selected="@(f.PabellonId == p.Id)">@p.Nombre</option>
+                }
+            </select>
+        </div>
+        <div class="col-4 col-md-2">
+            <label class="form-label small mb-0" for="fModulo">@L["Res_Floor"]</label>
+            <select class="form-select form-select-sm" id="fModulo" name="f.ModuloId">
+                <option value="0">@L["Common_All"]</option>
+                @foreach (var m in Model.Modulos)
+                {
+                    <option value="@m.Id" selected="@(f.ModuloId == m.Id)">@m.Nombre</option>
+                }
+            </select>
+        </div>
+        <div class="col-4 col-md-2">
+            <label class="form-label small mb-0" for="fHabitacion">@L["Res_Room"]</label>
+            <select class="form-select form-select-sm" id="fHabitacion" name="f.HabitacionId">
+                <option value="0">@L["Common_AllF"]</option>
+                @foreach (var h in Model.Habitaciones)
+                {
+                    <option value="@h.Id" selected="@(f.HabitacionId == h.Id)">@h.Nombre</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-0" for="fAgua">@L["Res_HasWater"]</label>
+            <select class="form-select form-select-sm" id="fAgua" name="f.TieneAgua">
+                <option value="">@L["Common_All"]</option>
+                <option value="1" selected="@(f.TieneAgua == "1")">@L["Common_Yes"]</option>
+                <option value="2" selected="@(f.TieneAgua == "2")">@L["Common_No"]</option>
+            </select>
+        </div>
+    </div>
+    <div class="mt-3 d-flex gap-2">
+        <button class="btn btn-primary btn-sm" type="submit"><i class="fas fa-search me-1"></i>@L["Common_Search"]</button>
+        <a class="btn btn-outline-secondary btn-sm" asp-page="Index">@L["Common_Clear"]</a>
+    </div>
+</form>
+
+@if (!f.Buscar)
+{
+    <div class="alert alert-info"><i class="fas fa-info-circle me-1"></i>@Html.Raw(L["Res_HintSearch"].Value)</div>
+}
+else if (Model.Resultados.Count == 0)
+{
+    <div class="alert alert-warning">@L["Res_NoResults"]</div>
+}
+else
+{
+    @if (Model.Truncado)
+    {
+        <div class="alert alert-warning py-2">@L["Res_Truncated"]</div>
+    }
+    <div class="small text-muted mb-1">@L["Res_Count", Model.Resultados.Count]</div>
+
+    <div class="sgh-table-wrap border rounded">
+        <table class="table table-sm table-hover align-middle mb-0" id="tablaReservas"
+               data-dias-llegada="@Model.Config.DiasAntesLlegada" data-dias-salida="@Model.Config.DiasAntesSalida">
+            <thead>
+                <tr>
+                    <th style="width:2rem"><input type="checkbox" class="form-check-input" id="selTodos" aria-label="@L["Res_SelectAll"]" /></th>
+                    <th>@L["Res_ColNumber"]</th>
+                    <th>@L["Res_Group"]</th>
+                    <th>@L["Res_Passenger"]</th>
+                    <th>@L["Res_Room"]</th>
+                    <th>@L["Res_State"]</th>
+                    <th>@L["Res_ColArrival"]</th>
+                    <th>@L["Res_ColDeparture"]</th>
+                    <th>@L["Res_CheckIn"]</th>
+                    <th>@L["Res_CheckOut"]</th>
+                    <th title="@L["Res_HasWater"]">@L["Res_ColWater"]</th>
+                    <th class="text-end">@L["Res_ColActions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var r in Model.Resultados)
+            {
+                <tr data-id="@r.Id" data-in-anticipado="@(r.CheckInAnticipado ? "1" : "0")" data-out-anticipado="@(r.CheckOutAnticipado ? "1" : "0")">
+                    <td><input type="checkbox" class="form-check-input sel-fila" value="@r.Id" aria-label="@L["Res_SelectRes", r.Id]" /></td>
+                    <td>@r.Id</td>
+                    <td>@r.Area</td>
+                    <td>@r.Pasajero<div class="small text-muted">@r.PasajeroRut</div></td>
+                    <td>@(r.Habitacion.Length > 0 ? r.Habitacion : L["Res_Pending"].Value)</td>
+                    <td><span class="badge @Badge(r)">@Situacion(r)</span></td>
+                    <td>@r.FechaLlegada.ToString("d")</td>
+                    <td>@(r.FechaSalida.HasValue ? r.FechaSalida.Value.ToString("d") : L["Res_Unassigned"].Value)</td>
+                    <td>@(r.CheckIn.HasValue ? r.CheckIn.Value.ToString("g") : "")</td>
+                    <td>@(r.CheckOut.HasValue ? r.CheckOut.Value.ToString("g") : "")</td>
+                    <td>@(r.TieneAgua ? L["Common_Yes"].Value : L["Common_No"].Value)</td>
+                    <td class="text-end text-nowrap">
+                        @if (r.PuedeCheckIn)
+                        {
+                            <button type="button" class="btn btn-outline-success btn-sm" data-op="checkin" data-id="@r.Id" title="@L["Res_CheckIn"]"><i class="fas fa-calendar-check"></i></button>
+                        }
+                        @if (r.PuedeCheckOut)
+                        {
+                            <button type="button" class="btn btn-outline-primary btn-sm" data-op="checkout" data-id="@r.Id" title="@L["Res_CheckOut"]"><i class="fas fa-calendar-minus"></i></button>
+                        }
+                        @if (r.PuedeRevertir)
+                        {
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-op="revertir" data-id="@r.Id" title="@L["Res_Revert"]"><i class="fas fa-history"></i></button>
+                        }
+                        <a class="btn btn-outline-dark btn-sm" asp-page="Gestionar" asp-route-id="@r.Id" title="@L["Res_Manage"]"><i class="fas fa-calendar-alt"></i></a>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="sgh-mass-bar card card-body py-2 mt-2 d-none" id="barraMasiva">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <strong><span id="contSel">0</span> @L["Res_SelectedSuffix"]</strong>
+            <button type="button" class="btn btn-success btn-sm" data-op="checkin"><i class="fas fa-calendar-check me-1"></i>@L["Res_CheckIn"]</button>
+            <button type="button" class="btn btn-primary btn-sm" data-op="checkout"><i class="fas fa-calendar-minus me-1"></i>@L["Res_CheckOut"]</button>
+            <button type="button" class="btn btn-dark btn-sm" data-op="finalizar"><i class="fas fa-flag-checkered me-1"></i>@L["Res_Finalize"]</button>
+            <button type="button" class="btn btn-danger btn-sm" data-op="anular"><i class="fas fa-calendar-times me-1"></i>@L["Res_Cancel"]</button>
+            <button type="button" class="btn btn-info btn-sm" data-op="agua"><i class="fas fa-glass-whiskey me-1"></i>@L["Res_WaterAssign"]</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-op="articulo"><i class="fas fa-box-open me-1"></i>@L["Res_RegisterItem"]</button>
+        </div>
+    </div>
+}
+
+<div class="modal fade" id="opModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="opTitulo"></h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L["Common_Close"]"></button>
+            </div>
+            <div class="modal-body">
+                <p id="opMensaje" class="mb-2"></p>
+                <div class="alert alert-warning py-2 d-none" id="opAnticipado"></div>
+                <div class="mb-2 d-none" id="opGrupoFecha">
+                    <label class="form-label" for="opFecha">@L["Res_DateTime"]</label>
+                    <input class="form-control" type="datetime-local" id="opFecha" />
+                </div>
+                <div class="mb-2 d-none" id="opGrupoAgua">
+                    <div class="form-check"><input class="form-check-input" type="radio" name="opAgua" id="opAguaAsigna" value="aguaAsigna" checked /><label class="form-check-label" for="opAguaAsigna">@L["Res_WaterOnOpt"]</label></div>
+                    <div class="form-check"><input class="form-check-input" type="radio" name="opAgua" id="opAguaQuita" value="aguaQuita" /><label class="form-check-label" for="opAguaQuita">@L["Res_WaterOffOpt"]</label></div>
+                </div>
+                <div class="mb-2 d-none" id="opGrupoArticulo">
+                    <label class="form-label" for="opArticulo">@L["Res_Item"]</label>
+                    <select class="form-select mb-2" id="opArticulo">
+                        <option value="">@L["Common_Select"]</option>
+                        @foreach (var a in Model.Articulos)
+                        {
+                            <option value="@a.Id">@a.Nombre</option>
+                        }
+                    </select>
+                    <label class="form-label" for="opCantidad">@L["Res_Quantity"]</label>
+                    <input class="form-control" type="number" min="1" id="opCantidad" value="1" />
+                </div>
+                <div class="alert alert-danger py-2 d-none" id="opError"></div>
+                <div class="d-none" id="opResultados"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" id="opCerrar">@L["Common_Cancel"]</button>
+                <button type="button" class="btn btn-primary" id="opConfirmar">@L["Common_Confirm"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/reservas-index.js" asp-append-version="true"></script>
+}

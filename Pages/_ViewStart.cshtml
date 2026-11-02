@@ -1,0 +1,4 @@
+﻿@{
+    // Dentro de una pestaña (iframe) las páginas se cargan con ?_tab=1 y usan el layout sin menú.
+    Layout = Context.Request.Query.ContainsKey("_tab") ? "_LayoutTab" : "_Layout";
+}

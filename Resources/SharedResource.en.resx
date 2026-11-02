@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="App_Subtitle" xml:space="preserve"><value>Hotel Management System</value></data>
+  <data name="Lang_Label" xml:space="preserve"><value>Language</value></data>
+  <data name="Common_All" xml:space="preserve"><value>All</value></data>
+  <data name="Common_AllF" xml:space="preserve"><value>All</value></data>
+  <data name="Common_Back" xml:space="preserve"><value>Back</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Common_Clear" xml:space="preserve"><value>Clear</value></data>
+  <data name="Common_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Common_Confirm" xml:space="preserve"><value>Confirm</value></data>
+  <data name="Common_No" xml:space="preserve"><value>No</value></data>
+  <data name="Common_Yes" xml:space="preserve"><value>Yes</value></data>
+  <data name="Common_Rut" xml:space="preserve"><value>RUT (national ID)</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Common_Search" xml:space="preserve"><value>Search</value></data>
+  <data name="Common_Select" xml:space="preserve"><value>Select…</value></data>
+  <data name="Nav_Home" xml:space="preserve"><value>Home</value></data>
+  <data name="Nav_Menu" xml:space="preserve"><value>Menu</value></data>
+  <data name="Nav_Logout" xml:space="preserve"><value>Sign out</value></data>
+  <data name="Login_Title" xml:space="preserve"><value>Sign in</value></data>
+  <data name="Login_Password" xml:space="preserve"><value>Password</value></data>
+  <data name="Login_SelectProfile" xml:space="preserve"><value>Select Camp / Profile</value></data>
+  <data name="Login_Enter" xml:space="preserve"><value>Sign in</value></data>
+  <data name="Login_Continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="Login_ErrRequired" xml:space="preserve"><value>Enter your RUT and password.</value></data>
+  <data name="Login_ErrInvalid" xml:space="preserve"><value>Invalid credentials.</value></data>
+  <data name="Login_ErrServer" xml:space="preserve"><value>A server error occurred. Please try again later.</value></data>
+  <data name="Home_Welcome" xml:space="preserve"><value>Welcome, {0}</value></data>
+  <data name="Home_Profile" xml:space="preserve"><value>Profile</value></data>
+  <data name="Home_Camp" xml:space="preserve"><value>Camp</value></data>
+  <data name="Home_Mandante" xml:space="preserve"><value>Principal company</value></data>
+  <data name="Module_Title" xml:space="preserve"><value>Module</value></data>
+  <data name="Module_NotMigrated" xml:space="preserve"><value>This option has not been migrated to the new version yet:</value></data>
+  <data name="Error_Title" xml:space="preserve"><value>Error</value></data>
+  <data name="Error_Message" xml:space="preserve"><value>An error occurred while processing your request.</value></data>
+  <data name="Error_RequestId" xml:space="preserve"><value>Request ID:</value></data>
+  <data name="Res_Title" xml:space="preserve"><value>Reservations</value></data>
+  <data name="Res_NewTitle" xml:space="preserve"><value>New reservation</value></data>
+  <data name="Res_TitleN" xml:space="preserve"><value>Reservation {0}</value></data>
+  <data name="Res_HeadingN" xml:space="preserve"><value>Reservation No. {0}</value></data>
+  <data name="Res_Created" xml:space="preserve"><value>Reservation No. {0} created as a pre-reservation. Select the room and assign it.</value></data>
+  <data name="Res_FNumber" xml:space="preserve"><value>Reservation no.</value></data>
+  <data name="Res_FRequest" xml:space="preserve"><value># Request</value></data>
+  <data name="Res_Group" xml:space="preserve"><value>Company group</value></data>
+  <data name="Res_Origin" xml:space="preserve"><value>Source</value></data>
+  <data name="Res_OriginCompanyRequest" xml:space="preserve"><value>Company request</value></data>
+  <data name="Res_OriginRequest" xml:space="preserve"><value>Request</value></data>
+  <data name="Res_OriginBooking" xml:space="preserve"><value>Reservation</value></data>
+  <data name="Res_OriginReception" xml:space="preserve"><value>Reservation (front desk)</value></data>
+  <data name="Res_State" xml:space="preserve"><value>Status</value></data>
+  <data name="Res_StateP" xml:space="preserve"><value>Pre-reservation</value></data>
+  <data name="Res_StateAssigned" xml:space="preserve"><value>Assigned</value></data>
+  <data name="Res_StateAssignedNoCheckin" xml:space="preserve"><value>Assigned (no check-in)</value></data>
+  <data name="Res_StateAssignedCheckin" xml:space="preserve"><value>Assigned with check-in</value></data>
+  <data name="Res_StateAssignedCheckout" xml:space="preserve"><value>Assigned with check-out</value></data>
+  <data name="Res_StateF" xml:space="preserve"><value>Completed</value></data>
+  <data name="Res_StateN" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Res_InHouse" xml:space="preserve"><value>In-house</value></data>
+  <data name="Res_Out" xml:space="preserve"><value>Out</value></data>
+  <data name="Res_DateBooked" xml:space="preserve"><value>Booking date</value></data>
+  <data name="Res_Arrival" xml:space="preserve"><value>Arrival date</value></data>
+  <data name="Res_Departure" xml:space="preserve"><value>Departure date</value></data>
+  <data name="Res_ColArrival" xml:space="preserve"><value>Arrival</value></data>
+  <data name="Res_ColDeparture" xml:space="preserve"><value>Departure</value></data>
+  <data name="Res_CheckIn" xml:space="preserve"><value>Check-in</value></data>
+  <data name="Res_CheckOut" xml:space="preserve"><value>Check-out</value></data>
+  <data name="Res_Passenger" xml:space="preserve"><value>Guest</value></data>
+  <data name="Res_PassengerHint" xml:space="preserve"><value>(select the company group first)</value></data>
+  <data name="Res_PassengerOptional" xml:space="preserve"><value>(optional now; required to assign)</value></data>
+  <data name="Res_NoPassenger" xml:space="preserve"><value>No guest</value></data>
+  <data name="Res_Block" xml:space="preserve"><value>Block</value></data>
+  <data name="Res_Floor" xml:space="preserve"><value>Floor</value></data>
+  <data name="Res_Room" xml:space="preserve"><value>Room</value></data>
+  <data name="Res_Shift" xml:space="preserve"><value>Shift</value></data>
+  <data name="Res_HasWater" xml:space="preserve"><value>Has water</value></data>
+  <data name="Res_ColWater" xml:space="preserve"><value>Water</value></data>
+  <data name="Res_Notes" xml:space="preserve"><value>Notes</value></data>
+  <data name="Res_HintSearch" xml:space="preserve"><value>Use the filters and press &lt;strong&gt;Search&lt;/strong&gt; to list the camp's reservations.</value></data>
+  <data name="Res_NoResults" xml:space="preserve"><value>No results found.</value></data>
+  <data name="Res_Truncated" xml:space="preserve"><value>Showing the first 2,000 reservations. Add filters to narrow the search.</value></data>
+  <data name="Res_Count" xml:space="preserve"><value>{0} reservation(s)</value></data>
+  <data name="Res_SelectAll" xml:space="preserve"><value>Select all</value></data>
+  <data name="Res_SelectRes" xml:space="preserve"><value>Select reservation {0}</value></data>
+  <data name="Res_ColNumber" xml:space="preserve"><value>No.</value></data>
+  <data name="Res_ColActions" xml:space="preserve"><value>Actions</value></data>
+  <data name="Res_Pending" xml:space="preserve"><value>&lt;Pending&gt;</value></data>
+  <data name="Res_Unassigned" xml:space="preserve"><value>&lt;Unassigned&gt;</value></data>
+  <data name="Res_Revert" xml:space="preserve"><value>Revert status</value></data>
+  <data name="Res_Manage" xml:space="preserve"><value>Manage reservation</value></data>
+  <data name="Res_SelectedSuffix" xml:space="preserve"><value>selected</value></data>
+  <data name="Res_Finalize" xml:space="preserve"><value>Finalize</value></data>
+  <data name="Res_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Res_WaterAssign" xml:space="preserve"><value>Water assignment</value></data>
+  <data name="Res_WaterOnOpt" xml:space="preserve"><value>Assign water</value></data>
+  <data name="Res_WaterOffOpt" xml:space="preserve"><value>Remove water</value></data>
+  <data name="Res_RegisterItem" xml:space="preserve"><value>Register item</value></data>
+  <data name="Res_Item" xml:space="preserve"><value>Item</value></data>
+  <data name="Res_Quantity" xml:space="preserve"><value>Quantity</value></data>
+  <data name="Res_DateTime" xml:space="preserve"><value>Date and time</value></data>
+  <data name="Res_SelectRoom" xml:space="preserve"><value>Select room</value></data>
+  <data name="Res_Assign" xml:space="preserve"><value>Assign</value></data>
+  <data name="Res_ConfirmAssign" xml:space="preserve"><value>Do you confirm assigning the reservation? The form changes are saved as well.</value></data>
+  <data name="Res_ConfirmRevert" xml:space="preserve"><value>Do you confirm reverting the reservation's last check?</value></data>
+  <data name="Res_ConfirmFinalize" xml:space="preserve"><value>Do you confirm finalizing the reservation?</value></data>
+  <data name="Res_ConfirmCancel" xml:space="preserve"><value>Do you confirm cancelling the reservation?</value></data>
+  <data name="Res_NoActions" xml:space="preserve"><value>No actions available for the current status.</value></data>
+  <data name="Res_ItemDelivery" xml:space="preserve"><value>Item delivery</value></data>
+  <data name="Res_ItemsAfterCheckin" xml:space="preserve"><value>Items are registered once check-in is done.</value></data>
+  <data name="Res_NoItems" xml:space="preserve"><value>No items registered.</value></data>
+  <data name="Res_EditQty" xml:space="preserve"><value>Edit quantity</value></data>
+  <data name="Res_RoomsBetween" xml:space="preserve"><value>Rooms with a free bed between {0} and {1}.</value></data>
+  <data name="Res_NoDepartureDate" xml:space="preserve"><value>no departure date</value></data>
+  <data name="Res_AllBlocks" xml:space="preserve"><value>All blocks</value></data>
+  <data name="Res_AllFloors" xml:space="preserve"><value>All floors</value></data>
+  <data name="Res_FreeBeds" xml:space="preserve"><value>Free beds</value></data>
+  <data name="Res_Sex" xml:space="preserve"><value>Sex</value></data>
+  <data name="Res_ErrInvalidRequest" xml:space="preserve"><value>Invalid request.</value></data>
+  <data name="Res_ErrMaxIds" xml:space="preserve"><value>A maximum of {0} reservations per operation.</value></data>
+  <data name="Res_ErrInvalidDate" xml:space="preserve"><value>Invalid date.</value></data>
+  <data name="Js_SessionExpired" xml:space="preserve"><value>Session expired</value></data>
+  <data name="Js_HttpError" xml:space="preserve"><value>Error {0}</value></data>
+  <data name="Js_DefaultPageTitle" xml:space="preserve"><value>Page</value></data>
+  <data name="Js_TabClose" xml:space="preserve"><value>Close</value></data>
+  <data name="Js_TabCloseAria" xml:space="preserve"><value>Close tab</value></data>
+  <data name="Js_TabMax" xml:space="preserve"><value>There are {0} open tabs. Close one before opening another.</value></data>
+  <data name="Js_NoPassenger" xml:space="preserve"><value>No guest</value></data>
+  <data name="Js_All" xml:space="preserve"><value>All</value></data>
+  <data name="Js_AllF" xml:space="preserve"><value>All</value></data>
+  <data name="Js_AllFloors" xml:space="preserve"><value>All floors</value></data>
+  <data name="Js_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Js_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Js_CheckIn" xml:space="preserve"><value>Check-in</value></data>
+  <data name="Js_CheckOut" xml:space="preserve"><value>Check-out</value></data>
+  <data name="Js_OpTitle_checkin" xml:space="preserve"><value>Check-in</value></data>
+  <data name="Js_OpTitle_checkout" xml:space="preserve"><value>Check-out</value></data>
+  <data name="Js_OpTitle_revertir" xml:space="preserve"><value>Revert status</value></data>
+  <data name="Js_OpTitle_finalizar" xml:space="preserve"><value>Finalize reservations</value></data>
+  <data name="Js_OpTitle_anular" xml:space="preserve"><value>Cancel reservations</value></data>
+  <data name="Js_OpTitle_agua" xml:space="preserve"><value>Water assignment</value></data>
+  <data name="Js_OpTitle_articulo" xml:space="preserve"><value>Register item</value></data>
+  <data name="Js_OpMsg_checkin" xml:space="preserve"><value>Do you confirm check-in for the selected reservations?</value></data>
+  <data name="Js_OpMsg_checkout" xml:space="preserve"><value>Do you confirm check-out for the selected reservations?</value></data>
+  <data name="Js_OpMsg_revertir" xml:space="preserve"><value>Do you confirm reverting the reservation's last check (check-out, or check-in if there is no check-out)?</value></data>
+  <data name="Js_OpMsg_finalizar" xml:space="preserve"><value>Do you confirm finalizing the selected reservations? They must have check-in and check-out.</value></data>
+  <data name="Js_OpMsg_anular" xml:space="preserve"><value>Do you confirm cancelling the selected reservations? Only reservations without check-in are cancelled.</value></data>
+  <data name="Js_OpMsg_agua" xml:space="preserve"><value>Choose the water operation for the selected reservations.</value></data>
+  <data name="Js_OpMsg_articulo" xml:space="preserve"><value>The item is registered on assigned reservations with check-in.</value></data>
+  <data name="Js_EarlyIn" xml:space="preserve"><value>You are performing an early check-in (more than {0} day(s) before arrival) on {1} reservation(s).</value></data>
+  <data name="Js_EarlyOut" xml:space="preserve"><value>Early check-out or no departure date (more than {0} day(s) before departure) on {1} reservation(s).</value></data>
+  <data name="Js_GEarlyIn" xml:space="preserve"><value>You are performing an early check-in (more than {0} day(s) before arrival).</value></data>
+  <data name="Js_GEarlyOut" xml:space="preserve"><value>Early check-out or no departure date (more than {0} day(s) before departure).</value></data>
+  <data name="Js_ErrDate" xml:space="preserve"><value>Enter the date and time.</value></data>
+  <data name="Js_ErrItem" xml:space="preserve"><value>Select an item.</value></data>
+  <data name="Js_ErrQty" xml:space="preserve"><value>Enter a quantity greater than zero.</value></data>
+  <data name="Js_OpFailed" xml:space="preserve"><value>The operation could not be completed: {0}</value></data>
+  <data name="Js_OpResult" xml:space="preserve"><value>Operation completed: {0} successful.</value></data>
+  <data name="Js_OpResultConflicts" xml:space="preserve"><value>Operation completed: {0} successful, {1} with conflicts.</value></data>
+  <data name="Js_ReservaN" xml:space="preserve"><value>Reservation {0}</value></data>
+  <data name="Js_EditItem" xml:space="preserve"><value>Edit item</value></data>
+  <data name="Js_RegisterItem" xml:space="preserve"><value>Register item</value></data>
+  <data name="Js_Searching" xml:space="preserve"><value>Searching…</value></data>
+  <data name="Js_RoomsAvailable" xml:space="preserve"><value>{0} room(s) available.</value></data>
+  <data name="Js_NoRooms" xml:space="preserve"><value>No rooms available with that filter.</value></data>
+  <data name="Js_RoomsError" xml:space="preserve"><value>Could not retrieve the available rooms.</value></data>
+  <data name="Js_BedsOf" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="Js_Choose" xml:space="preserve"><value>Choose</value></data>
+</root>
