@@ -66,12 +66,13 @@ Docs/
 .vs/
 *.user
 
-# Rider
-.idea/
-
-# local configuration backups
+# app setting bkp
 *.bkp
 appsettings.Development.json
+appsettings.Production.json
 
-# Demo
+# Docs
+Docs/
+
+# demo
 SGH.Demo/
