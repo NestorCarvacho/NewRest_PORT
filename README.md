@@ -26,13 +26,10 @@ SGH.sln
 ├── SGH.Application      DTOs, interfaces de servicios, casos de uso y validadores
 ├── SGH.Infrastructure   Persistencia, repositorios, seguridad e inyección de dependencias
 ├── SGH.Web              Interfaz Razor Pages, ViewModels y middlewares
-├── SGH.Tests            Pruebas automatizadas
-└── SGH.Demo             Prototipo visual independiente con datos de muestra
+└── SGH.Tests            Pruebas automatizadas
 ```
 
 La arquitectura separa las reglas de negocio, los casos de uso, los adaptadores técnicos y la presentación. La solución usa procedimientos almacenados para interactuar con SQL Server: EF Core para escrituras y Dapper para lecturas. Las contraseñas nuevas o actualizadas se almacenan con BCrypt.
-
-`SGH.Demo` es solo un prototipo para visualizar pantallas; no implementa la lógica de negocio ni se conecta a SQL Server. La aplicación funcional se desarrolla en `SGH.Web`.
 
 ## Requisitos
 
