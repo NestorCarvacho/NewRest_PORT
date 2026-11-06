@@ -60,3 +60,14 @@ nunit-*.xml
 appsettings.json
 .vs/
 *.user
+
+# app setting bkp
+*.bkp
+appsettings.Development.json
+appsettings.Production.json
+
+# Docs
+Docs/
+
+# demo
+SGH.Demo/
