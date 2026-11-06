@@ -43,3 +43,5 @@ dotnet build SGH.sln
 dotnet test SGH.sln
 dotnet run --project SGH.Web
 ```
+
+En GitHub Actions, `CI` compila la solución y `Tests` ejecuta las pruebas por separado. El workflow de tests se activa en pushes, pull requests y manualmente; incluye una prueba temporal sencilla para comprobar su funcionamiento.
