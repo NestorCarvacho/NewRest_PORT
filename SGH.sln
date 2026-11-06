@@ -13,8 +13,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SGH.Web", "SGH.Web\SGH.Web.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SGH.Tests", "SGH.Tests\SGH.Tests.csproj", "{62A507F8-5C2F-4CEA-BACF-F26675252C05}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SGH.Demo", "SGH.Demo\SGH.Demo.csproj", "{7C55C53B-0644-77EE-AFFB-87F6421354E8}"
-EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -85,18 +83,6 @@ Global
 		{62A507F8-5C2F-4CEA-BACF-F26675252C05}.Release|x64.Build.0 = Release|Any CPU
 		{62A507F8-5C2F-4CEA-BACF-F26675252C05}.Release|x86.ActiveCfg = Release|Any CPU
 		{62A507F8-5C2F-4CEA-BACF-F26675252C05}.Release|x86.Build.0 = Release|Any CPU
-		{7C55C53B-0644-77EE-AFFB-87F6421354E8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{7C55C53B-0644-77EE-AFFB-87F6421354E8}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{7C55C53B-0644-77EE-AFFB-87F6421354E8}.Debug|x64.ActiveCfg = Debug|Any CPU
-		{7C55C53B-0644-77EE-AFFB-87F6421354E8}.Debug|x64.Build.0 = Debug|Any CPU
-		{7C55C53B-0644-77EE-AFFB-87F6421354E8}.Debug|x86.ActiveCfg = Debug|Any CPU
-		{7C55C53B-0644-77EE-AFFB-87F6421354E8}.Debug|x86.Build.0 = Debug|Any CPU
-		{7C55C53B-0644-77EE-AFFB-87F6421354E8}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{7C55C53B-0644-77EE-AFFB-87F6421354E8}.Release|Any CPU.Build.0 = Release|Any CPU
-		{7C55C53B-0644-77EE-AFFB-87F6421354E8}.Release|x64.ActiveCfg = Release|Any CPU
-		{7C55C53B-0644-77EE-AFFB-87F6421354E8}.Release|x64.Build.0 = Release|Any CPU
-		{7C55C53B-0644-77EE-AFFB-87F6421354E8}.Release|x86.ActiveCfg = Release|Any CPU
-		{7C55C53B-0644-77EE-AFFB-87F6421354E8}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
