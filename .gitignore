@@ -56,8 +56,13 @@ CodeCoverage/
 TestResult.xml
 nunit-*.xml
 
-# SGH.Web
-appsettings.json
+
+# docs
+docs/
+.docs/
+Docs/
+
+# visual studio
 .vs/
 *.user
 
