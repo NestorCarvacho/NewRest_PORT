@@ -40,20 +40,20 @@ jobs:
 
       - name: Ejecutar pruebas y generar Cobertura
         run: |
-            dotnet test SGH.sln -c Release --no-build \
-              /p:CollectCoverage=true \
-              /p:CoverletOutputFormat=cobertura \
-              /p:CoverletOutput=./coverage.cobertura.xml
+          dotnet test SGH.sln -c Release --no-build \
+            /p:CollectCoverage=true \
+            /p:CoverletOutputFormat=cobertura \
+            /p:CoverletOutput="${{ github.workspace }}/coverage.cobertura.xml"
 
       - name: Report Coverage
         uses: irongut/CodeCoverageSummary@v1.3.0
         with:
-            filename: coverage.cobertura.xml
-            badge: true
-            fail_below_min: true
-            format: markdown
-            hide_branch_rate: false
-            hide_complexity: true
-            indicators: true
-            thresholds: '60 80'
-            output: both
+          filename: coverage.cobertura.xml
+          badge: true
+          fail_below_min: true
+          format: markdown
+          hide_branch_rate: false
+          hide_complexity: true
+          indicators: true
+          thresholds: '60 80'
+          output: both
