@@ -24,7 +24,7 @@ jobs:
         with:
           name: Test Results
           path: test_results.trx
-          reporter: trx
+          reporter: dotnet-trx
           fail-on-error: true
           continue-on-error: false
       # check if test is checked 80% coverage
@@ -41,4 +41,6 @@ jobs:
           fi
           echo "Test coverage check completed."
       
-### solucionar error Error: This request has been automatically failed because it uses a deprecated version of `actions/upload-artifact: v3`. Learn more: https://github.blog/changelog/2024-04-16-deprecation-notice-v3-of-the-artifact-actions/
+### Error: Error: Input variable 'reporter' is set to invalid value 'trx'
+### Solución: Cambiar el valor de 'reporter' a 'dotnet-trx' que es compatible con dorny/test-reporter@v1
+
