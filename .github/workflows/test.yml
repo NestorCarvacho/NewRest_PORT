@@ -15,7 +15,7 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet test SGH.sln -c Release --no-build --logger "trx;LogFileName=test_results.trx"
       - name: Upload Test Results
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: test-results
           path: test_results.trx
@@ -41,3 +41,4 @@ jobs:
           fi
           echo "Test coverage check completed."
       
+### solucionar error Error: This request has been automatically failed because it uses a deprecated version of `actions/upload-artifact: v3`. Learn more: https://github.blog/changelog/2024-04-16-deprecation-notice-v3-of-the-artifact-actions/
