@@ -43,12 +43,12 @@ jobs:
           dotnet test SGH.sln -c Release --no-build \
             /p:CollectCoverage=true \
             /p:CoverletOutputFormat=cobertura \
-            /p:CoverletOutput="${{ github.workspace }}/coverage.cobertura.xml"
+            /p:CoverletOutput="${{ github.workspace }}/TestResults/"
 
       - name: Report Coverage
         uses: irongut/CodeCoverageSummary@v1.3.0
         with:
-          filename: coverage.cobertura.xml
+          filename: 'TestResults/**/*.xml'
           badge: true
           fail_below_min: true
           format: markdown
