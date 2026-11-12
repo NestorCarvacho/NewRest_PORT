@@ -5,6 +5,8 @@ on:
   pull_request:
   workflow_dispatch:
 
+# dejar los test en .github\TestResults\test_results.trx
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -13,24 +15,24 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - run: dotnet test SGH.sln -c Release --no-build --logger "trx;LogFileName=test_results.trx"
+      - run: dotnet test SGH.sln -c Release --no-build --logger "trx;LogFileName=.github/TestResults/test_results.trx"
       - name: Upload Test Results
         uses: actions/upload-artifact@v4
         with:
           name: test-results
-          path: test_results.trx
+          path: .github/TestResults/test_results.trx
       - name: Publish Test Results
         uses: dorny/test-reporter@v1
         with:
           name: Test Results
-          path: test_results.trx
+          path: .github/TestResults/test_results.trx
           reporter: dotnet-trx
           fail-on-error: true
           continue-on-error: false
       # check if test is checked 80% coverage
       - name: Check Test Coverage
         run: |
-          coverage=$(dotnet test SGH.sln -c Release --no-build /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura | grep -oP 'Total.*?(\d+\.\d+)%' | awk '{print $2}')
+          coverage=$(dotnet test SGH.sln -c Release --no-build /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura /p:CoverletOutput=.github/TestResults/coverage.cobertura | grep -oP 'Total.*?(\d+\.\d+)%' | awk '{print $2}')
           if (( $(echo "$coverage < 80" | bc -l) )); then
             echo "Test coverage is below 80%: $coverage%"
             exit 1
@@ -40,7 +42,3 @@ jobs:
             exit 1
           fi
           echo "Test coverage check completed."
-      
-### Error: Error: Input variable 'reporter' is set to invalid value 'trx'
-### Solución: Cambiar el valor de 'reporter' a 'dotnet-trx' que es compatible con dorny/test-reporter@v1
-
