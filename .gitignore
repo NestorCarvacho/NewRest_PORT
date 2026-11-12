@@ -53,7 +53,6 @@ CodeCoverage/
 
 # NUnit
 *.VisualState.xml
-TestResult.xml
 nunit-*.xml
 
 
@@ -76,3 +75,6 @@ Docs/
 
 # demo
 SGH.Demo/
+
+# agent
+.cursor/
