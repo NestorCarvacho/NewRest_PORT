@@ -76,3 +76,6 @@ Docs/
 
 # demo
 SGH.Demo/
+
+# agent
+.cursor/
