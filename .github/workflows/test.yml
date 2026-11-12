@@ -41,10 +41,15 @@ jobs:
       - name: Ejecutar pruebas y generar Cobertura
         run: dotnet test SGH.sln -c Release --no-build --collect:"XPlat Code Coverage"
 
+      - name: Copiar y normalizar archivo de cobertura
+        run: |
+          mkdir -p TestResults
+          find TestResults -name "coverage.cobertura.xml" -exec cp {} TestResults/coverage.cobertura.xml \;
+
       - name: Report Coverage
         uses: irongut/CodeCoverageSummary@v1.3.0
         with:
-          filename: 'TestResults/**/*.xml'
+          filename: TestResults/coverage.cobertura.xml
           badge: true
           fail_below_min: true
           format: markdown
