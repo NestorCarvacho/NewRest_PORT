@@ -22,7 +22,7 @@ export function definirPantallasCenso(censo) {
     var modulos = {
         censo: pantalla(
             "Censo",
-            ["Nº", "Fecha", "Módulo", "Piso", "Habitación", "Estado Censo", "Estado Habitación", "N° Camas", "Camas ocupadas", "Camas ocupadas (CheckIn)"],
+            ["Nº", "Fecha", "Módulo", "Piso", "Habitación", "Estado Censo", "Estado Habitación", "N° Camas", "Camas ocupadas", "Cam. ocupadas (CheckIn)"],
             censo.filtros,
             null,
             { titulo: "Censo", boton: "Guardar", confirmar: "Guardar" },

@@ -9,10 +9,17 @@ using Microsoft.AspNetCore.RateLimiting;
 using SGH.Infrastructure.DependencyInjection;
 using SGH.Web.Cuenta;
 using SGH.Web.Autorizacion;
+using SGH.Application.Navegacion;
+using SGH.Web.Infraestructura;
+using SGH.Web.Mid;
+using SGH.Web.Configuracion;
+using SGH.Web.Transversal;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AgregarAlmacenSecretosPorAmbiente();
 
 builder.Services.AddInfraestructura(builder.Configuration);
+builder.Services.AddServiciosTransversalesWeb();
 builder.Services.AddLocalization();
 var culturasSoportadas = new[]
 {
@@ -27,6 +34,8 @@ builder.Services.Configure<RequestLocalizationOptions>(opciones =>
     opciones.SupportedCultures = culturasSoportadas;
     opciones.SupportedUICultures = culturasSoportadas;
 });
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<EjecutorPeticionMid>();
 builder.Services.AddMemoryCache();
 builder.Services.AddAntiforgery(opciones =>
 {
@@ -77,7 +86,7 @@ builder.Services.AddRateLimiter(opciones =>
     };
     opciones.AddPolicy("ingreso", contexto =>
     {
-        if (!HttpMethods.IsPost(contexto.Request.Method))
+        if (!PoliticaLimiteIngreso.CuentaHaciaLimitePorIp(contexto))
             return RateLimitPartition.GetNoLimiter("lectura");
 
         var direccion = contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocido";
@@ -90,16 +99,32 @@ builder.Services.AddRateLimiter(opciones =>
     });
 });
 builder.Services.AddSingleton<IAuthorizationHandler, PerfilAutorizacionHandler>();
+builder.Services.AddScoped<IAuthorizationHandler, MenuAccesoAuthorizationHandler>();
 builder.Services.AddAuthorization(opciones =>
 {
     opciones.AddPolicy(PoliticasAplicacion.AdministrarUsuarios, politica =>
-        politica.RequireAuthenticatedUser().AddRequirements(new PerfilAutorizacionRequirement(false)));
+        politica.RequireAuthenticatedUser()
+            .AddRequirements(new PerfilAutorizacionRequirement(false), new MenuAccesoRequirement(MenuClaves.Usuarios)));
     opciones.AddPolicy(PoliticasAplicacion.GestionarReservas, politica =>
-        politica.RequireAuthenticatedUser().AddRequirements(new PerfilAutorizacionRequirement(true)));
+        politica.RequireAuthenticatedUser()
+            .AddRequirements(
+                new PerfilAutorizacionRequirement(true),
+                new MenuAccesoRequirement(MenuClaves.Solicitud, MenuClaves.Reserva)));
     opciones.AddPolicy(PoliticasAplicacion.EjecutarCheckInOut, politica =>
-        politica.RequireAuthenticatedUser().AddRequirements(new PerfilAutorizacionRequirement(false)));
+        politica.RequireAuthenticatedUser()
+            .AddRequirements(
+                new PerfilAutorizacionRequirement(false),
+                new MenuAccesoRequirement(MenuClaves.Reserva)));
     opciones.AddPolicy(PoliticasAplicacion.GestionarCensos, politica =>
-        politica.RequireAuthenticatedUser().AddRequirements(new PerfilAutorizacionRequirement(false)));
+        politica.RequireAuthenticatedUser()
+            .AddRequirements(
+                new PerfilAutorizacionRequirement(false),
+                new MenuAccesoRequirement(MenuClaves.Censo, MenuClaves.CensoQr)));
+    opciones.AddPolicy(PoliticasAplicacion.GestionarHabitaciones, politica =>
+        politica.RequireAuthenticatedUser()
+            .AddRequirements(
+                new PerfilAutorizacionRequirement(false),
+                new MenuAccesoRequirement(MenuClaves.Habitaciones, MenuClaves.Banos, MenuClaves.Censo)));
 });
 builder.Services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(opciones =>
 {
@@ -115,6 +140,8 @@ builder.Services.AddRazorPages(opciones =>
 {
     opciones.Conventions.AuthorizeFolder("/");
     opciones.Conventions.AuthorizePage("/Cuenta/Usuarios", PoliticasAplicacion.AdministrarUsuarios);
+    opciones.Conventions.AuthorizePage("/Habitacion/Datos", PoliticasAplicacion.GestionarHabitaciones);
+    opciones.Conventions.AuthorizePage("/Habitacion/Banos", PoliticasAplicacion.GestionarHabitaciones);
     opciones.Conventions.AllowAnonymousToPage("/Cuenta/Login");
     opciones.Conventions.AllowAnonymousToPage("/Cuenta/CambiarClave");
     opciones.Conventions.AllowAnonymousToPage("/Cuenta/Salir");
@@ -126,6 +153,9 @@ builder.Services.AddRazorPages(opciones =>
 }).AddMvcOptions(opciones => opciones.Filters.AddService<FiltroPilaAvisos>());
 
 var app = builder.Build();
+app.ValidarSecretosObligatorios();
+
+app.UseMiddleware<CorrelacionSolicitudMiddleware>();
 
 if (!app.Environment.IsDevelopment())
 {
@@ -141,8 +171,7 @@ app.UseRateLimiter();
 app.Use(async (contexto, siguiente) =>
 {
     var ruta = contexto.Request.Path;
-    var ingreso = ruta.StartsWithSegments("/Cuenta/Login") || ruta.StartsWithSegments("/Cuenta/CambiarClave");
-    if (ingreso && HttpMethods.IsPost(contexto.Request.Method))
+    if (PoliticaLimiteIngreso.CuentaHaciaLimitePorIp(contexto))
     {
         var direccion = contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocido";
         var registro = contexto.RequestServices.GetRequiredService<RegistroVentanaIngreso>();
@@ -172,3 +201,5 @@ static Task ResponderSesion(Microsoft.AspNetCore.Authentication.RedirectContext<
     contexto.Response.Redirect(contexto.RedirectUri);
     return Task.CompletedTask;
 }
+
+public partial class Program;

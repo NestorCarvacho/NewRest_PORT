@@ -322,5 +322,8 @@ BEGIN
         @usuario = @UsuarioId,
         @operacion = @Operacion,
         @ret = @Ret OUTPUT;
+
+    IF @Operacion = 'O' AND ISNULL(@Ret, 0) > 0
+        EXEC dbo.sp_Reserva_FinalizarCheckout @ReservaId = @ReservaId, @UsuarioId = @UsuarioId;
 END
 GO

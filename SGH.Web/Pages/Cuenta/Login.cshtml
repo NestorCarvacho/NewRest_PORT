@@ -1,5 +1,6 @@
 @page
 @model SGH.Web.Pages.Cuenta.LoginModel
+@using SGH.Domain.Alcance
 @{
     Layout = "_LoginLayout";
     ViewData["Title"] = "Ingreso";
@@ -51,6 +52,12 @@
                     <option value="@perfil.Id">@perfil.Etiqueta</option>
                 }
             </select>
+        </div>
+    }
+    @if (Model.Paso == "perfil")
+    {
+        <div class="login-links">
+            <a class="login-link" asp-page="/Cuenta/Login" asp-page-handler="Reiniciar" asp-route-returnUrl="@Model.ReturnUrl">Volver a identificarse</a>
         </div>
     }
 

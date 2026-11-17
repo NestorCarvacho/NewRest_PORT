@@ -19,8 +19,15 @@ using SGH.Infrastructure.Reserva.Queries;
 using SGH.Application.Solicitud.Interfaces;
 using SGH.Infrastructure.Solicitud.Commands;
 using SGH.Infrastructure.Solicitud.Queries;
-using SGH.Infrastructure.Solicitud.Services;
+using SGH.Application.Configuracion;
+using SGH.Application.Transversal;
+using SGH.Infrastructure.Transversal;
 using SGH.Infrastructure.Solicitud.Planillas;
+using SGH.Domain.Navegacion.Interfaces;
+using SGH.Infrastructure.Navegacion.Queries;
+using SGH.Domain.Habitacion.Interfaces;
+using SGH.Infrastructure.Habitacion.Commands;
+using SGH.Infrastructure.Habitacion.Queries;
 
 namespace SGH.Infrastructure.DependencyInjection;
 
@@ -50,13 +57,24 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IComandoReserva, ComandoReserva>();
         services.AddScoped<IConsultaSolicitudAlojamiento, ConsultaSolicitudAlojamiento>();
         services.AddScoped<IComandoSolicitudAlojamiento, ComandoSolicitudAlojamiento>();
-        services.AddScoped<INotificadorSolicitud, NotificadorSolicitudSmtp>();
+        services.Configure<OpcionesCorreoSolicitudes>(configuration.GetSection(OpcionesCorreoSolicitudes.Seccion));
+        services.AddScoped<IEnviadorCorreo, EnviadorCorreoSmtp>();
+        services.AddScoped<IGeneradorCodigoQr, GeneradorCodigoQr>();
+        services.AddScoped<IGeneradorPdf, GeneradorPdfDocumento>();
+        services.AddScoped<IExportadorHojaCalculo, ExportadorHojaCalculo>();
         services.AddScoped<IPlanillaPasajeros, PlanillaPasajerosExcel>();
         services.AddScoped<IPlanillaReservaExcel, PlanillaReservaExcel>();
         services.AddScoped<IConsultaCenso, ConsultaCenso>();
         services.AddScoped<IComandoCenso, ComandoCenso>();
         services.AddScoped<IInformesCenso, InformesCenso>();
         services.AddScoped<IInformesEstadoPago, InformesEstadoPago>();
+        services.AddScoped<IConsultaMenuPerfil, ConsultaMenuPerfil>();
+        services.AddScoped<IConsultaHabitacion, ConsultaHabitacion>();
+        services.AddScoped<IComandoHabitacion, ComandoHabitacion>();
+        services.AddScoped<IConsultaBano, ConsultaBano>();
+        services.AddScoped<IComandoBano, ComandoBano>();
+        services.AddScoped<IConsultaCama, ConsultaCama>();
+        services.AddScoped<IComandoCama, ComandoCama>();
         return services;
     }
 }

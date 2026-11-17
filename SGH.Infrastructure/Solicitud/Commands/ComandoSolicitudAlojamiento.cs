@@ -7,6 +7,11 @@ namespace SGH.Infrastructure.Solicitud.Commands;
 
 public sealed class ComandoSolicitudAlojamiento : IComandoSolicitudAlojamiento
 {
+    public Task AsegurarPeriodoImportacionAsync(int solicitudId, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken) =>
+        EjecutarAsync("dbo.sp_Solicitud_AsegurarPeriodo", cancellationToken,
+            ("@SolicitudId", solicitudId), ("@EmpresaMandanteId", empresaMandanteId),
+            ("@CampamentoId", campamentoId), ("@UsuarioId", usuarioId));
+
     public async Task<ResultadoProcedimientoCargaDto> CargarPasajeroAsync(int solicitudId, int empresaMandanteId, int campamentoId,
         int usuarioId, FilaCargaPasajeroDto fila, CancellationToken cancellationToken)
     {
@@ -44,6 +49,11 @@ public sealed class ComandoSolicitudAlojamiento : IComandoSolicitudAlojamiento
     public Task AsignarHabitacionAsync(int solicitudId, int pasajeroId, int habitacionId, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken) =>
         EjecutarAsync("dbo.sp_Solicitud_AsignarHabitacion", cancellationToken,
             ("@SolicitudId", solicitudId), ("@PasajeroId", pasajeroId), ("@HabitacionId", habitacionId),
+            ("@EmpresaMandanteId", empresaMandanteId), ("@CampamentoId", campamentoId), ("@UsuarioId", usuarioId));
+
+    public Task DesasignarHabitacionAsync(int solicitudId, int pasajeroId, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken) =>
+        EjecutarAsync("dbo.sp_Solicitud_DesasignarHabitacion", cancellationToken,
+            ("@SolicitudId", solicitudId), ("@PasajeroId", pasajeroId),
             ("@EmpresaMandanteId", empresaMandanteId), ("@CampamentoId", campamentoId), ("@UsuarioId", usuarioId));
 
     public async Task<int> GenerarReservasAsync(int solicitudId, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken)
