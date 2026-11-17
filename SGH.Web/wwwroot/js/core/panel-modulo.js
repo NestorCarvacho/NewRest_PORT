@@ -1,4 +1,47 @@
 export function crearPanelModulo(dependencias) {
+    function crearMenuExportar(nodo, tituloModulo) {
+        var envoltorio = document.createElement("div");
+        envoltorio.className = "exportar-desplegable";
+        var dispara = dependencias.boton("Exportar", "boton-secundario exportar-desplegable-dispara", function (evento) {
+            evento.stopPropagation();
+            var abierto = envoltorio.classList.toggle("abierto");
+            dispara.setAttribute("aria-expanded", abierto ? "true" : "false");
+        });
+        dispara.setAttribute("aria-haspopup", "menu");
+        dispara.setAttribute("aria-expanded", "false");
+        var panel = document.createElement("div");
+        panel.className = "exportar-desplegable-panel";
+        panel.setAttribute("role", "menu");
+        function alElegir(tipo) {
+            return function () {
+                envoltorio.classList.remove("abierto");
+                dispara.setAttribute("aria-expanded", "false");
+                if (!nodo._tabla) {
+                    dependencias.mostrarAviso("No hay datos para exportar.", "warning");
+                    return;
+                }
+                var avisoVacio = function () { dependencias.mostrarAviso("No hay datos para exportar.", "warning"); };
+                if (tipo === "excel") dependencias.exportarTabla.exportarExcel(nodo, tituloModulo, avisoVacio);
+                else dependencias.exportarTabla.exportarCsv(nodo, tituloModulo, avisoVacio);
+            };
+        }
+        [["Exportar Excel", "excel"], ["Exportar CSV", "csv"]].forEach(function (par) {
+            var item = dependencias.boton(par[0], "exportar-desplegable-opcion", alElegir(par[1]));
+            item.setAttribute("role", "menuitem");
+            item.type = "button";
+            panel.append(item);
+        });
+        envoltorio.append(dispara, panel);
+        document.addEventListener("click", function (evento) {
+            if (!envoltorio.classList.contains("abierto")) return;
+            if (!envoltorio.contains(evento.target)) {
+                envoltorio.classList.remove("abierto");
+                dispara.setAttribute("aria-expanded", "false");
+            }
+        });
+        return envoltorio;
+    }
+
     function crear(id, modulo) {
         var nodo = document.createElement("section");
         nodo.className = "modulo modulo-" + id;
@@ -10,6 +53,12 @@ export function crearPanelModulo(dependencias) {
         estado.hidden = true;
         var barra = document.createElement("div");
         barra.className = "modulo-barra";
+        barra.append(dependencias.boton("Actualizar", "boton-secundario", function () {
+            dependencias.cargar(id).catch(function (error) {
+                dependencias.mostrarEstado(nodo, error.message);
+            });
+        }));
+        barra.append(crearMenuExportar(nodo, modulo.titulo));
         barra.append(dependencias.boton("Filtros", "boton-secundario", function () {
             dependencias.prepararCatalogo(modulo.modo).then(function () {
                 dependencias.abrirPanel("Filtros de " + modulo.titulo, dependencias.formulario(
@@ -40,6 +89,16 @@ export function crearPanelModulo(dependencias) {
             guardar.hidden = true;
             nodo._guardar = guardar;
             barra.append(guardar);
+        }
+        if (modulo.modo === "habitaciones" && dependencias.habitacion) {
+            barra.append(dependencias.boton("Nueva habitación", "boton-primario", function () {
+                dependencias.habitacion.abrirNuevaHabitacion();
+            }));
+        }
+        if (modulo.modo === "banos" && dependencias.habitacion) {
+            barra.append(dependencias.boton("Nuevo baño", "boton-primario", function () {
+                dependencias.habitacion.abrirNuevoBano();
+            }));
         }
         nodo.append(estado, barra, dependencias.crearTabla(modulo.columnas));
         return nodo;

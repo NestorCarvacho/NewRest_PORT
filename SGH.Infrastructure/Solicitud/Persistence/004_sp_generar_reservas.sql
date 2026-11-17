@@ -32,6 +32,12 @@ BEGIN
             SELECT 1 FROM dbo.Turnos WHERE Id = @TurnoId AND DiasTrabajados > 0 AND DiasLibres >= 0)
             THROW 51052, 'El turno de la solicitud no tiene una duración válida.', 1;
 
+        EXEC dbo.sp_Solicitud_AsegurarPeriodo
+            @SolicitudId = @SolicitudId,
+            @EmpresaMandanteId = @EmpresaMandanteId,
+            @CampamentoId = @CampamentoId,
+            @UsuarioId = @UsuarioId;
+
         DECLARE @Disponibles TABLE (
             pabellonId int, pabellonName nvarchar(100), moduloId int, moduloName nvarchar(100),
             habitacionId int, habitacionName nvarchar(100), totalCamas int, sexo nvarchar(100),
@@ -47,6 +53,20 @@ BEGIN
             GROUP BY p.HabitacionId, d.habitacionId, d.cantidadCamasDisponibles
             HAVING d.habitacionId IS NULL OR COUNT(*) > d.cantidadCamasDisponibles)
             THROW 51056, 'La disponibilidad de las habitaciones cambió. Revise las asignaciones antes de generar reservas.', 1;
+
+        UPDATE r
+        SET r.FechaSalida = COALESCE(r.FechaSalida, r.CheckOut),
+            r.Estado = 'F',
+            r.FechaActualizacion = GETDATE(),
+            r.UsuarioActualizacionId = @UsuarioId
+        FROM dbo.Reservas AS r
+        INNER JOIN dbo.PasajerosSolicitudAlojamiento AS p ON p.UsuarioPasajeroId = r.PasajeroId
+        INNER JOIN dbo.Campamentos AS camp ON camp.Id = r.CampamentoId
+        INNER JOIN dbo.Empresas AS emprCamp ON emprCamp.Id = camp.EmpresaMandanteId
+        INNER JOIN dbo.Empresas AS e ON e.Id = @EmpresaMandanteId AND emprCamp.MineraId = e.MineraId
+        WHERE p.SolicitudAlojamientoId = @SolicitudId
+          AND r.CheckOut IS NOT NULL
+          AND r.Estado = 'A';
 
         DECLARE @Conflictos TABLE (PasajeroId int, PasajeroNombre varchar(1000), ReservaId int, Tipo int);
         INSERT INTO @Conflictos

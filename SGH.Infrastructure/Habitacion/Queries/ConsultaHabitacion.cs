@@ -1,0 +1,78 @@
+using System.Data;
+using Dapper;
+using SGH.Domain.Habitacion.Interfaces;
+using SGH.Infrastructure.Persistence;
+
+namespace SGH.Infrastructure.Habitacion.Queries;
+
+public sealed class ConsultaHabitacion(IFabricaConexionSql fabrica) : IConsultaHabitacion
+{
+    public async Task<IReadOnlyList<HabitacionListada>> ListarAsync(
+        FiltroListadoHabitacion filtro, int usuarioId, CancellationToken cancellationToken)
+    {
+        using var conexion = fabrica.Crear();
+        var filas = await conexion.QueryAsync<HabitacionListada>(new CommandDefinition(
+            "dbo.sp_Habitacion_Listar",
+            new
+            {
+                filtro.EmpresaMandanteId,
+                filtro.CampamentoId,
+                filtro.PabellonId,
+                filtro.ModuloId,
+                filtro.TipoInstalacionId,
+                filtro.Estado,
+                filtro.SoloActivas,
+                filtro.SoloReservables
+            },
+            commandType: CommandType.StoredProcedure,
+            commandTimeout: 120,
+            cancellationToken: cancellationToken));
+        return filas.AsList();
+    }
+
+    public async Task<HabitacionDetalle?> ObtenerAsync(int id, int campamentoId, CancellationToken cancellationToken)
+    {
+        using var conexion = fabrica.Crear();
+        return await conexion.QuerySingleOrDefaultAsync<HabitacionDetalle>(new CommandDefinition(
+            "dbo.sp_Habitacion_Obtener",
+            new { Id = id, CampamentoId = campamentoId },
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken));
+    }
+
+    public async Task<CatalogoHabitacion> CatalogoAsync(int campamentoId, int empresaMandanteId, CancellationToken cancellationToken)
+    {
+        using var conexion = fabrica.Crear();
+        using var multi = await conexion.QueryMultipleAsync(new CommandDefinition(
+            "dbo.sp_Habitacion_Catalogo",
+            new { CampamentoId = campamentoId, MineraId = empresaMandanteId },
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken));
+
+        var pabellones = (await multi.ReadAsync<OpcionCatalogo>()).AsList();
+        var modulos = (await multi.ReadAsync<OpcionCatalogo>()).AsList();
+        var sexos = (await multi.ReadAsync<OpcionListaFila>()).Select(f => new OpcionLista(f.Id, f.Etiqueta)).ToList();
+        var estados = (await multi.ReadAsync<OpcionListaFila>()).Select(f => new OpcionLista(f.Id, f.Etiqueta)).ToList();
+        var tipos = (await multi.ReadAsync<OpcionCatalogo>()).AsList();
+        var standards = (await multi.ReadAsync<OpcionCatalogo>()).AsList();
+        IReadOnlyList<OpcionCatalogo> banos = [];
+        if (!multi.IsConsumed)
+        {
+            try
+            {
+                banos = (await multi.ReadAsync<OpcionCatalogo>()).AsList();
+            }
+            catch (InvalidOperationException)
+            {
+                /* catálogo sin 7.º result set (pre-002) */
+            }
+        }
+        return new CatalogoHabitacion(pabellones, modulos, sexos, estados, tipos, standards, banos);
+    }
+
+    private sealed class OpcionListaFila
+    {
+        public string Id { get; set; } = "";
+        public string Etiqueta { get; set; } = "";
+    }
+}

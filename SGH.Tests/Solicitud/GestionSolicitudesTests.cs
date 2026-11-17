@@ -40,6 +40,7 @@ public class GestionSolicitudesTests
         Assert.Equal(1, _falso.Guardados);
         Assert.Equal(datos.GrupoId, _falso.Datos!.GrupoId);
         Assert.Equal(datos.FechaCheckIn, _falso.Datos.FechaCheckIn);
+        Assert.Equal(datos.FechaCheckIn, _falso.Datos.FechaCheckOut);
     }
 
     [Fact]
@@ -126,6 +127,14 @@ public class GestionSolicitudesTests
     }
 
     [Fact]
+    public async Task DesasignacionValidaPasajeroYTransmiteAlcance()
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() => Caso.DesasignarHabitacionAsync(42, 0, 2, 3, 7, CancellationToken.None));
+        await Caso.DesasignarHabitacionAsync(42, 9, 2, 3, 7, CancellationToken.None);
+        Assert.Equal((42, 9, 2, 3, 7), _falso.Desasignacion);
+    }
+
+    [Fact]
     public async Task CargaNormalizaRutYReportaRechazoPorFila()
     {
         var filas = new[]
@@ -142,6 +151,7 @@ public class GestionSolicitudesTests
         Assert.Equal("rut", _falso.FilasCargadas[0].TipoIdentificador);
         Assert.Equal("F", _falso.FilasCargadas[0].Genero);
         Assert.Equal(2, _falso.FilasCargadas.Count);
+        Assert.Equal((42, 2, 3, 7), _falso.PeriodoImportacion);
     }
 
     private static DatosSolicitudDto Crear() => new(
@@ -163,7 +173,9 @@ public class GestionSolicitudesTests
         public GuardarPasajeroSolicitudDto? PasajeroGuardado { get; private set; }
         public (int, int, int, int) Generacion { get; private set; }
         public (int, int, int, int, int, int) Asignacion { get; private set; }
+        public (int, int, int, int, int) Desasignacion { get; private set; }
         public List<FilaCargaPasajeroDto> FilasCargadas { get; } = [];
+        public (int, int, int, int)? PeriodoImportacion { get; private set; }
 
         public Task<IReadOnlyList<SolicitudListadaDto>> BuscarAsync(FiltroSolicitudesDto filtro, CancellationToken cancellationToken)
         {
@@ -221,6 +233,12 @@ public class GestionSolicitudesTests
             return Task.FromResult(9);
         }
 
+        public Task AsegurarPeriodoImportacionAsync(int solicitudId, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken)
+        {
+            PeriodoImportacion = (solicitudId, empresaMandanteId, campamentoId, usuarioId);
+            return Task.CompletedTask;
+        }
+
         public Task<ResultadoProcedimientoCargaDto> CargarPasajeroAsync(int id, int empresa, int campamento,
             int usuario, FilaCargaPasajeroDto fila, CancellationToken cancellationToken)
         {
@@ -237,6 +255,12 @@ public class GestionSolicitudesTests
         public Task AsignarHabitacionAsync(int id, int pasajero, int habitacion, int empresa, int campamento, int usuario, CancellationToken cancellationToken)
         {
             Asignacion = (id, pasajero, habitacion, empresa, campamento, usuario);
+            return Task.CompletedTask;
+        }
+
+        public Task DesasignarHabitacionAsync(int id, int pasajero, int empresa, int campamento, int usuario, CancellationToken cancellationToken)
+        {
+            Desasignacion = (id, pasajero, empresa, campamento, usuario);
             return Task.CompletedTask;
         }
 
