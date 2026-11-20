@@ -1,6 +1,7 @@
 import { crearEntornoBase } from "./entorno-base.js";
 import { crearCargador } from "./cargador.js";
 import { crearPanelModulo } from "./panel-modulo.js";
+import { crearFiltrosModulo } from "./filtros-modulo.js";
 import { crearRenderizadorModulos } from "./renderizador-modulos.js";
 import { paquetesParaPantallas, INSTALADORES, PROPIEDADES_PAQUETE } from "./registro-paquetes.js";
 
@@ -49,37 +50,64 @@ export function ensamblarEntorno(idsPantalla) {
         habitacion: instancia.habitacion,
         movimientosHabitacion: instancia.movimientosHabitacion
     });
-    var crearPanel = crearPanelModulo({
-        boton: base.boton,
+    var abrirFiltrosModulo = crearFiltrosModulo({
         prepararCatalogo: base.prepararCatalogo,
         abrirPanel: base.abrirPanel,
+        cerrarPanel: base.cerrarPanel,
         formulario: base.formulario,
         contenido: base.contenido,
         cargar: base.cargar,
         mostrarEstado: base.mostrarEstado,
+        normalizarFiltroPeriodo: base.normalizarFiltroPeriodo,
+        aOpcion: base.aOpcion,
+        leerFormulario: base.leerFormulario,
+        enlazarPeriodoFiltro: base.enlazarPeriodoFiltro,
+        inicializarSelectores: base.inicializarSelectores,
+        obtenerCatalogoHabitacion: base.catalogos.obtenerHabitacion,
+        obtenerCatalogoReserva: base.catalogos.obtenerReserva,
+        obtenerCatalogoCenso: base.catalogos.obtenerCenso,
+        obtenerCatalogoSolicitud: base.catalogos.obtenerSolicitud,
+        enlazarFiltrosCenso: instancia.censo ? instancia.censo.enlazar.bind(instancia.censo) : null,
+        sincronizarFiltrosCenso: instancia.censo ? instancia.censo.sincronizarFiltros.bind(instancia.censo) : null,
+        enlazarPeriodoCenso: instancia.censo ? instancia.censo.enlazarPeriodoCenso.bind(instancia.censo) : null,
+        sincronizarPeriodoCenso: instancia.censo ? instancia.censo.sincronizarPeriodoCenso.bind(instancia.censo) : null,
+        actualizarBotonGuardarCenso: instancia.censo ? instancia.censo.actualizarBotonGuardar.bind(instancia.censo) : null,
+        refrescarPeriodoFiltro: base.refrescarPeriodoFiltro,
+        actualizarSelector: base.actualizarSelector
+    }).abrir;
+
+    var crearPanel = crearPanelModulo({
+        prepararCatalogo: base.prepararCatalogo,
+        abrirPanel: base.abrirPanel,
+        cargar: base.cargar,
+        mostrarEstado: base.mostrarEstado,
         mostrarAviso: base.mostrarAviso,
         exportarTabla: base.exportarTabla,
-        reserva: instancia.reserva,
         solicitud: instancia.solicitud,
         censo: instancia.censo,
         censoQr: instancia.censoQr,
         habitacion: instancia.habitacion,
-        crearTabla: base.tablas.crear
+        abrirFiltrosModulo: abrirFiltrosModulo
     });
 
     function enlazarCargador(obtenerNodo) {
         var cargador = crearCargador({
             obtenerNodo: obtenerNodo,
             obtenerModulo: function (id) { return modulos[id]; },
+            enviar: base.enviar,
             pedir: base.pedir,
             censo: instancia.censo,
             reserva: instancia.reserva,
             solicitud: instancia.solicitud,
             habitacion: instancia.habitacion,
             mostrarEstado: base.mostrarEstado,
+            mostrarAviso: base.mostrarAviso,
+            bloquearPantalla: base.bloquearPantalla,
+            desbloquearPantalla: base.desbloquearPantalla,
             pintar: renderizador.pintar
         });
         base.cargarDeferido.enlazar(function (id) { return cargador.cargar(id); });
+        return cargador;
     }
 
     function enlazarPanelesLaterales() {
@@ -89,6 +117,19 @@ export function ensamblarEntorno(idsPantalla) {
         if (velo) velo.addEventListener("click", base.cerrarPanel);
     }
 
+    var cancelarCargaNodo = function () { };
+
+    var enlazarSincronizacion = {
+        sincronizarFila: renderizador.sincronizarFila.bind(renderizador),
+        quitarFila: renderizador.quitarFila.bind(renderizador)
+    };
+    if (instancia.habitacion && typeof instancia.habitacion.enlazarSincronizacionListado === "function") {
+        instancia.habitacion.enlazarSincronizacionListado(enlazarSincronizacion);
+    }
+    if (instancia.reserva && typeof instancia.reserva.enlazarSincronizacionListado === "function") {
+        instancia.reserva.enlazarSincronizacionListado(enlazarSincronizacion);
+    }
+
     return Object.assign(instancia, {
         modulos: modulos,
         renderizador: renderizador,
@@ -96,7 +137,11 @@ export function ensamblarEntorno(idsPantalla) {
         tablas: base.tablas,
         prepararCatalogo: base.prepararCatalogo,
         cargar: base.cargar,
-        enlazarCargador: enlazarCargador,
+        enlazarCargador: function (obtenerNodo) {
+            var cargador = enlazarCargador(obtenerNodo);
+            cancelarCargaNodo = cargador.cancelarCargaNodo;
+        },
+        cancelarCargaNodo: function (nodo) { cancelarCargaNodo(nodo); },
         mostrarEstado: base.mostrarEstado,
         cerrarPanel: base.cerrarPanel,
         panelLateral: base.panelLateral,

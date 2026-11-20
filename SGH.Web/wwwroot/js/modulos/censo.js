@@ -1,29 +1,60 @@
+import { renderizadorCeldaTruncada } from "../core/celda-truncada.js";
+
 export function crearCenso(dependencias) {
-    function buscarUltimoMes(filtro) {
-        var fechas = [];
-        var fecha = new Date();
-        for (var indice = 0; indice <= 30; indice += 1) {
-            var dia = new Date(fecha);
-            dia.setDate(fecha.getDate() - indice);
-            fechas.push(dia.getFullYear() + "-" + String(dia.getMonth() + 1).padStart(2, "0") + "-" + String(dia.getDate()).padStart(2, "0"));
-        }
-        return Promise.all(fechas.map(function (dia) {
-            return dependencias.enviar("/Censo/Mid/MidCenso.cs", {
-                opcion: "listar",
-                moduloId: filtro.modulo,
-                pisoId: filtro.piso,
-                habitacionId: filtro.habitacion,
-                fecha: dia,
-                turno: filtro.turno,
-                EmpresaMandanteId: filtro.EmpresaMandanteId,
-                campamentoId: filtro.campamentoId
-                
-            });
-        })).then(function (respuestas) {
-            var filas = [];
-            respuestas.forEach(function (respuesta) { filas.push.apply(filas, respuesta.filas || []); });
-            return filas;
+    function combinarFilas(respuestas) {
+        var filas = [];
+        respuestas.forEach(function (respuesta) { filas.push.apply(filas, respuesta.filas || []); });
+        return filas;
+    }
+
+    function esVerdadero(valor) {
+        return valor === true || valor === "true" || valor === "on" || valor === 1 || valor === "1";
+    }
+
+    function normalizarFiltroRango(filtro) {
+        var base = dependencias.normalizarFiltroPeriodo
+            ? dependencias.normalizarFiltroPeriodo(filtro)
+            : filtro || {};
+        if (!esVerdadero(base.censoSoloHoy)) return base;
+        var hoy = dependencias.fechaActual();
+        return Object.assign({}, base, {
+            censoSoloHoy: true,
+            periodoPorRango: false,
+            desde: hoy,
+            hasta: hoy
         });
+    }
+
+    function payloadRangoCenso(filtro) {
+        var payload = normalizarFiltroRango(filtro);
+        return {
+            opcion: "listarrango",
+            moduloId: payload.modulo,
+            pisoId: payload.piso,
+            habitacionId: payload.habitacion,
+            desde: payload.desde,
+            hasta: payload.hasta,
+            turno: payload.turno || "D"
+        };
+    }
+
+    function payloadRangoMisCensos(filtro) {
+        var payload = normalizarFiltroRango(filtro);
+        return {
+            opcion: "miscensosrango",
+            desde: payload.desde,
+            hasta: payload.hasta
+        };
+    }
+
+    function buscarRango(filtro, enviarMid) {
+        var enviar = enviarMid || dependencias.enviar;
+        return enviar("/Censo/Mid/MidCenso.cs", payloadRangoCenso(filtro));
+    }
+
+    function buscarMiosRango(filtro, enviarMid) {
+        var enviar = enviarMid || dependencias.enviar;
+        return enviar("/Censo/Mid/MidCenso.cs", payloadRangoMisCensos(filtro));
     }
 
     function buscar(filtro) {
@@ -43,49 +74,158 @@ export function crearCenso(dependencias) {
 
     function filtros() {
         var catalogo = dependencias.obtenerCatalogo() || { modulos: [], pisos: [], habitaciones: [] };
-        return [
+        return dependencias.camposPeriodoFiltro(dependencias.campo, { etiquetaPeriodo: "Período (fecha censo)" }).concat([
             dependencias.campo("modulo", "Módulo", "select", dependencias.aOpcion(catalogo.modulos), { requerido: true }),
             dependencias.campo("piso", "Piso", "select", dependencias.aOpcion(catalogo.pisos), { requerido: true }),
             dependencias.campo("habitacion", "Habitación", "select", dependencias.aOpcion(catalogo.habitaciones)),
-            dependencias.campo("turno", "Tipo Turno", "select", [{ value: "D", text: "Día" }, { value: "N", text: "Noche" }], { sinVacio: true }),
-            dependencias.campo("fecha", "Fecha Censo", "date")
-        ];
+            dependencias.campo("turno", "Tipo Turno", "select", [{ value: "D", text: "Día" }, { value: "N", text: "Noche" }], { sinVacio: true })
+        ]);
     }
 
     function filtrosMisCensos() {
-        return [dependencias.campo("fecha", "Fecha de censo", "date", [], { requerido: true })];
+        return dependencias.camposPeriodoFiltro(dependencias.campo, { etiquetaPeriodo: "Período (fecha censo)" });
     }
 
-    function enlazar(form) {
-        var catalogo = dependencias.obtenerCatalogo();
+    function opcionesFiltradas(select, padre) {
+        var todas = select._opciones || [];
+        if (!padre) return todas;
+        return todas.filter(function (opcion) {
+            return String(opcion.padre) === String(padre);
+        });
+    }
+
+    function llenarSelectDependiente(select, opciones) {
+        var valorPrevio = select.value;
+        var vacio = document.createElement("option");
+        vacio.value = "";
+        vacio.textContent = "Todos";
+        select.replaceChildren(vacio);
+        (opciones || []).forEach(function (opcion) {
+            var item = document.createElement("option");
+            item.value = String(opcion.value);
+            item.textContent = opcion.text;
+            select.append(item);
+        });
+        if (valorPrevio && Array.from(select.options).some(function (o) { return o.value === valorPrevio; })) {
+            select.value = valorPrevio;
+        }
+        if (dependencias.actualizarSelector) dependencias.actualizarSelector(select);
+    }
+
+    function sincronizarFiltros(form) {
         var modulo = form.querySelector("[name='modulo']");
         var piso = form.querySelector("[name='piso']");
         var habitacion = form.querySelector("[name='habitacion']");
-        if (!modulo || !piso || !habitacion || !catalogo) return;
-        function llenar(select, padre) {
-            var vacio = select.querySelector("option[value='']");
-            select.replaceChildren();
-            if (vacio) select.append(vacio);
-            (select._opciones || []).forEach(function (opcion) {
-                if (padre && opcion.padre !== padre) return;
-                var item = document.createElement("option");
-                item.value = opcion.value;
-                item.textContent = opcion.text;
-                select.append(item);
+        if (!modulo || !piso || !habitacion) return;
+        llenarSelectDependiente(piso, opcionesFiltradas(piso, modulo.value));
+        llenarSelectDependiente(habitacion, opcionesFiltradas(habitacion, piso.value));
+    }
+
+    function camposPeriodoCenso(form) {
+        return [
+            form.querySelector("[name='periodoPorRango']"),
+            form.querySelector("[name='periodo']"),
+            form.querySelector("[name='desde']"),
+            form.querySelector("[name='hasta']")
+        ].map(function (control) {
+            return control ? control.closest(".campo") : null;
+        });
+    }
+
+    function enlazarPeriodoCenso(form) {
+        if (form.dataset.enlazadoPeriodoCenso === "1") return;
+        form.dataset.enlazadoPeriodoCenso = "1";
+        var soloHoy = form.querySelector("[name='censoSoloHoy']");
+        if (!soloHoy) return;
+        var porRango = form.querySelector("[name='periodoPorRango']");
+        var periodo = form.querySelector("[name='periodo']");
+        var desde = form.querySelector("[name='desde']");
+        var hasta = form.querySelector("[name='hasta']");
+
+        function aplicarModoSoloHoy() {
+            var hoy = dependencias.fechaActual();
+            var activo = soloHoy.checked;
+            camposPeriodoCenso(form).forEach(function (campo) {
+                if (campo) campo.hidden = activo;
             });
+            if (activo) {
+                if (desde) {
+                    desde.value = hoy;
+                    desde.readOnly = true;
+                }
+                if (hasta) {
+                    hasta.value = hoy;
+                    hasta.readOnly = true;
+                }
+                if (porRango) {
+                    porRango.checked = false;
+                    porRango.disabled = true;
+                }
+                if (periodo) periodo.disabled = true;
+                return;
+            }
+            if (porRango) porRango.disabled = false;
+            if (periodo) periodo.disabled = false;
+            if (desde) desde.readOnly = false;
+            if (hasta) hasta.readOnly = false;
+            if (dependencias.refrescarPeriodoFiltro) dependencias.refrescarPeriodoFiltro(form);
         }
+
+        soloHoy.addEventListener("change", aplicarModoSoloHoy);
+        form._aplicarCensoSoloHoy = aplicarModoSoloHoy;
+        aplicarModoSoloHoy();
+    }
+
+    function sincronizarPeriodoCenso(form) {
+        if (form && typeof form._aplicarCensoSoloHoy === "function") {
+            form._aplicarCensoSoloHoy();
+        }
+    }
+
+    function permiteGuardarCenso(filtro) {
+        return !!fechaUnicaCenso(filtro);
+    }
+
+    function actualizarBotonGuardar(nodo) {
+        if (!nodo || !nodo._guardar) return;
+        var filas = nodo._filas || [];
+        var filtro = normalizarFiltroRango(nodo._filtro || {});
+        var puedeGuardar = permiteGuardarCenso(filtro);
+        nodo._guardar.hidden = filas.length === 0;
+        nodo._guardar.disabled = !puedeGuardar;
+        nodo._guardar.title = puedeGuardar
+            ? ""
+            : "Para guardar, filtre un solo día (active «Solo hoy» o iguale desde y hasta).";
+    }
+
+    function enlazar(form) {
+        if (form.dataset.enlazadoCenso === "1") return;
+        form.dataset.enlazadoCenso = "1";
+        var modulo = form.querySelector("[name='modulo']");
+        var piso = form.querySelector("[name='piso']");
+        var habitacion = form.querySelector("[name='habitacion']");
+        if (!modulo || !piso || !habitacion) return;
         modulo.addEventListener("change", function () {
-            llenar(piso, modulo.value);
-            llenar(habitacion, "");
+            llenarSelectDependiente(piso, opcionesFiltradas(piso, modulo.value));
+            llenarSelectDependiente(habitacion, []);
         });
         piso.addEventListener("change", function () {
-            llenar(habitacion, piso.value);
+            llenarSelectDependiente(habitacion, opcionesFiltradas(habitacion, piso.value));
         });
     }
 
     function filtroInicial(modo) {
-        if (modo === "misCensos") return { fecha: dependencias.fechaActual() };
-        if (modo === "censo") return { censoUltimoMes: true, turno: "D" };
+        if (modo === "misCensos") return dependencias.filtroInicialPeriodo();
+        if (modo === "censo") {
+            var hoy = dependencias.fechaActual();
+            return {
+                censoSoloHoy: true,
+                periodoPorRango: false,
+                desde: hoy,
+                hasta: hoy,
+                turno: "D"
+            };
+        }
         return null;
     }
 
@@ -120,67 +260,138 @@ export function crearCenso(dependencias) {
         };
     }
 
+    function prioridadColumnaCenso(clave) {
+        if (clave === "habitacion") return 1;
+        if (clave === "ocupadas") return 2;
+        if (clave === "camas") return 3;
+        if (clave === "ocupadasCheckIn") return 4;
+        if (clave === "fecha") return 10007;
+        if (clave === "turno") return 10008;
+        if (clave === "numero") return 10001;
+        if (clave === "modulo" || clave === "campamento") return 10002;
+        if (clave === "piso") return 10003;
+        if (clave === "estadoCenso") return 10005;
+        if (clave === "estadoHabitacion") return 10006;
+        return 10000;
+    }
+
     function columnas(modo) {
+        var renderTruncada = renderizadorCeldaTruncada();
+        var celdaTextoAncho = { modulo: true, piso: true, habitacion: true, campamento: true };
+        var celdaCompacta = { numero: true, camas: true, estadoCenso: true, estadoHabitacion: true, ocupadasCheckIn: true };
+
         if (modo === "censo") {
             return ["numero", "fecha", "modulo", "piso", "habitacion", "estadoCenso", "estadoHabitacion", "camas", "ocupadas", "ocupadasCheckIn"].map(function (clave) {
-                if (clave !== "ocupadas") return { data: clave };
-                return {
+                if (clave === "ocupadas") {
+                    return {
+                        data: clave,
+                        className: "col-ocupadas-censo",
+                        responsivePriority: prioridadColumnaCenso(clave),
+                        createdCell: function (td, valor, row) {
+                            var input = document.createElement("input");
+                            input.type = "number";
+                            input.min = "0";
+                            input.className = "cama-ocupada";
+                            input.inputMode = "numeric";
+                            input.value = row._fila.camasOcupadas || "0";
+                            input.addEventListener("input", function () { row._fila.camasOcupadas = input.value; });
+                            td.replaceChildren(input);
+                        }
+                    };
+                }
+                var columna = {
                     data: clave,
-                    createdCell: function (td, valor, row) {
-                        var input = document.createElement("input");
-                        input.type = "number";
-                        input.min = "0";
-                        input.className = "cama-ocupada";
-                        input.value = row._fila.camasOcupadas || "0";
-                        input.addEventListener("input", function () { row._fila.camasOcupadas = input.value; });
-                        td.replaceChildren(input);
-                    }
+                    responsivePriority: prioridadColumnaCenso(clave)
                 };
+                if (celdaTextoAncho[clave]) columna.render = renderTruncada;
+                if (clave === "habitacion") columna.className = "col-habitacion-censo";
+                else if (celdaCompacta[clave]) columna.className = "col-compacta-censo";
+                return columna;
             });
         }
         if (modo === "misCensos") {
             return ["numero", "fecha", "campamento", "modulo", "piso", "habitacion", "camas", "ocupadas", "turno"]
-                .map(function (clave) { return { data: clave }; });
+                .map(function (clave) {
+                    var columna = {
+                        data: clave,
+                        responsivePriority: prioridadColumnaCenso(clave)
+                    };
+                    if (celdaTextoAncho[clave]) columna.render = renderTruncada;
+                    if (clave === "habitacion") columna.className = "col-habitacion-censo";
+                    else if (clave === "camas" || clave === "ocupadas" || clave === "turno") {
+                        columna.className = "col-compacta-censo";
+                    }
+                    return columna;
+                });
         }
         return null;
     }
 
+    function camasComoEntero(valor) {
+        var convertido = parseInt(String(valor).trim(), 10);
+        return Number.isFinite(convertido) ? convertido : NaN;
+    }
+
     function validarCamasOcupadas(fila) {
-        return fila.camasOcupadas <= fila.numeroCamas;
+        var ocupadas = camasComoEntero(fila.camasOcupadas);
+        var total = camasComoEntero(fila.numeroCamas);
+        if (!Number.isFinite(ocupadas) || !Number.isFinite(total)) return false;
+        return ocupadas >= 0 && ocupadas <= total;
+    }
+
+    function fechaUnicaCenso(filtro) {
+        if (!filtro) return null;
+        var normalizado = normalizarFiltroRango(filtro);
+        if (esVerdadero(normalizado.censoSoloHoy)) return dependencias.fechaActual();
+        if (normalizado.fecha) return String(normalizado.fecha).slice(0, 10);
+        var desde = (normalizado.desde || "").slice(0, 10);
+        var hasta = (normalizado.hasta || "").slice(0, 10);
+        if (desde && desde === hasta) return desde;
+        return null;
     }
 
     function guardar(nodo) {
-        // Validar que las camas ocupadas no superen el número de camas y que no sean menor a 0
-        // pero pueden ser = 0
         for (var i = 0; i < (nodo._filas || []).length; i++) {
             var fila = nodo._filas[i];
-            if (!validarCamasOcupadas(fila) || fila.camasOcupadas < 0) {
+            if (!validarCamasOcupadas(fila)) {
                 dependencias.mostrarEstado(nodo, "Las camas ocupadas deben estar entre 0 y el número de camas, revisar id: " + (fila.id) + "");
                 return Promise.reject(new Error("Las camas ocupadas deben estar entre 0 y el número de camas"));
             }
         }
         var filtro = nodo._filtro || {};
+        var fecha = fechaUnicaCenso(filtro);
+        if (!fecha) {
+            var mensaje = "Para guardar, el período del filtro debe ser un solo día de censo.";
+            dependencias.mostrarEstado(nodo, mensaje);
+            return Promise.reject(new Error(mensaje));
+        }
         var filas = (nodo._filas || []).map(function (fila) {
             return {
                 id: fila.id,
                 habitacionId: dependencias.numero(fila.habitacionId),
-                cantidad: fila.camasOcupadas,
+                cantidad: camasComoEntero(fila.camasOcupadas),
                 turno: fila.turno || filtro.turno || "D"
             };
         });
         dependencias.mostrarEstado(nodo, "");
-        return dependencias.enviar("/Censo/Mid/MidCenso.cs", { opcion: "guardar", fecha: filtro.fecha, filas: filas })
-            .then(function () { return dependencias.cargar("censo"); })
+        return dependencias.enviar("/Censo/Mid/MidCenso.cs", { opcion: "guardar", fecha: fecha, filas: filas })
+            .then(function () { return dependencias.cargar("censo", { bloquearPantalla: false }); })
             .catch(function (error) { dependencias.mostrarEstado(nodo, error.message); });
     }
 
     return {
         filtros: filtros,
         filtrosMisCensos: filtrosMisCensos,
-        buscarUltimoMes: buscarUltimoMes,
+        buscarRango: buscarRango,
+        buscarMiosRango: buscarMiosRango,
         buscar: buscar,
         buscarMios: buscarMios,
         enlazar: enlazar,
+        enlazarPeriodoCenso: enlazarPeriodoCenso,
+        sincronizarPeriodoCenso: sincronizarPeriodoCenso,
+        sincronizarFiltros: sincronizarFiltros,
+        actualizarBotonGuardar: actualizarBotonGuardar,
+        permiteGuardarCenso: permiteGuardarCenso,
         filtroInicial: filtroInicial,
         filaCenso: filaCenso,
         filaMisCensos: filaMisCensos,

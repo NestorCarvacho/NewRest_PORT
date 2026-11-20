@@ -8,21 +8,22 @@ export function crearSolicitud(d) {
     }
     function filtros() {
         var catalogo = d.obtenerCatalogo() || {};
-        return [
-            d.campo("desde", "Desde", "date", [], { requerido: true }),
-            d.campo("hasta", "Hasta", "date", [], { requerido: true }),
+        return d.camposPeriodoFiltro(d.campo, { etiquetaPeriodo: "Período" }).concat([
             d.campo("grupoId", "Grupo empresa", "select", opciones(catalogo.grupos)),
             d.campo("solicitanteId", "Solicitante", "select", opciones(catalogo.solicitantes)),
             d.campo("estado", "Estado", "select", opciones(catalogo.estados)),
             d.campo("numero", "Número", "number")
-        ];
+        ]);
     }
     function filtroInicial() {
-        var rango = d.rangoInicial();
-        return { desde: rango.reservaDesde, hasta: rango.reservaHasta };
+        return d.filtroInicialPeriodo();
     }
-    function buscar(filtro) {
-        return mid("listar", filtro);
+    function buscar(filtro, enviarMid) {
+        var payload = d.normalizarFiltroPeriodo
+            ? d.normalizarFiltroPeriodo(filtro)
+            : (d.aplicarPresetPeriodo ? d.aplicarPresetPeriodo(filtro, filtro && filtro.periodo) : filtro);
+        var enviar = enviarMid || function (url, cuerpo) { return d.enviar(url, cuerpo); };
+        return enviar(ruta, Object.assign({ opcion: "listar" }, payload));
     }
     function boton(texto, accion) {
         var el = document.createElement("button");
@@ -157,7 +158,7 @@ export function crearSolicitud(d) {
             mid(edicion ? "editar" : "crear", cuerpo)
                 .then(function (resultado) {
                     d.mostrarAviso("Solicitud guardada N° " + resultado.id + ".", "success");
-                    d.cargar("solicitud");
+                    d.cargar("solicitud", { bloquearPantalla: false });
                     abrirDetalle(resultado.id);
                 }).catch(function (ex) { errorEn(ex); }).finally(function () { guardar.disabled = false; });
         });
@@ -208,7 +209,10 @@ export function crearSolicitud(d) {
             accionesSolicitud.append(boton("Editar solicitud", function () { abrirFormulario(detalle); }));
             var anular = boton("Anular solicitud", function () {
                 if (!window.confirm("¿Anular esta solicitud?")) return;
-                ejecutar(anular, "anular", { id: detalle.id }, function () { d.cargar("solicitud"); abrirDetalle(detalle.id); });
+                ejecutar(anular, "anular", { id: detalle.id }, function () {
+                    d.cargar("solicitud", { bloquearPantalla: false });
+                    abrirDetalle(detalle.id);
+                });
             });
             accionesSolicitud.append(anular);
         }
@@ -250,7 +254,7 @@ export function crearSolicitud(d) {
                 ejecutar(generar, "generar", { id: detalle.id }, function (resultado) {
                     d.mostrarAviso("Reservas generadas. Primera reserva N° " + resultado.primeraReservaId + ".", "success");
                     if (resultado.advertenciaCorreo) d.mostrarAviso(resultado.advertenciaCorreo, "error");
-                    d.cargar("solicitud");
+                    d.cargar("solicitud", { bloquearPantalla: false });
                     abrirDetalle(detalle.id);
                 });
             });

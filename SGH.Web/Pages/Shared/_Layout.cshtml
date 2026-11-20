@@ -16,6 +16,7 @@
     <script src="~/js/core/tema.js" asp-append-version="true"></script>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" />
     <link rel="stylesheet" href="https://cdn.datatables.net/2.2.2/css/dataTables.dataTables.min.css" />
+    <link rel="stylesheet" href="https://cdn.datatables.net/responsive/3.0.4/css/responsive.dataTables.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/escritorio.css" asp-append-version="true" />
@@ -25,6 +26,14 @@
 <body class="app-body">
     <header class="app-cromo">
         <div class="navbar-app">
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <button type="button" class="menu-hamburguesa" id="menu-hamburguesa" aria-expanded="false" aria-controls="menu-modulos-lateral" aria-label="Abrir menú de módulos">
+                    <span class="menu-hamburguesa-linea" aria-hidden="true"></span>
+                    <span class="menu-hamburguesa-linea" aria-hidden="true"></span>
+                    <span class="menu-hamburguesa-linea" aria-hidden="true"></span>
+                </button>
+            }
             <a class="marca" asp-page="/Index">
                 <img src="~/img/hosteat-logo-vertical.svg" alt="" />
                 <span title="Gestión Hotelera - @nombreEmpresa">Gestión Hotelera - @nombreEmpresa</span>
@@ -86,6 +95,7 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script src="https://cdn.datatables.net/2.2.2/js/dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/responsive/3.0.4/js/dataTables.responsive.min.js"></script>
     <script src="~/js/core/idioma.js" asp-append-version="true"></script>
     <script src="~/js/aviso-cookies.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)

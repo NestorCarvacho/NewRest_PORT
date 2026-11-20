@@ -11,6 +11,11 @@ export function instalarReserva(base) {
         seccion: base.seccion,
         momentoLocal: base.momentoLocal,
         rangoReservaInicial: base.rangoReservaInicial,
+        presetsPeriodo: base.presetsPeriodo,
+        aplicarPresetPeriodo: base.aplicarPresetPeriodo,
+        normalizarFiltroPeriodo: base.normalizarFiltroPeriodo,
+        camposPeriodoFiltro: base.camposPeriodoFiltro,
+        filtroInicialPeriodo: base.filtroInicialPeriodo,
         fechaListadoAInput: base.fechaListadoAInput,
         formulario: base.formulario,
         numero: numero,
@@ -21,6 +26,8 @@ export function instalarReserva(base) {
         consulta: base.consulta
     });
     var movimientosReserva = crearMovimientosReserva({
+        refrescarFilaReserva: reserva.refrescarFilaEnListado.bind(reserva),
+        cerrarPanel: base.cerrarPanel,
         boton: base.boton,
         prepararCatalogo: base.prepararCatalogo,
         abrirEdicion: reserva.abrirEdicion,

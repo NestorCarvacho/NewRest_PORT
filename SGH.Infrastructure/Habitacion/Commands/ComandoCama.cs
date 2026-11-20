@@ -18,13 +18,18 @@ public sealed class ComandoCama(IFabricaConexionSql fabrica) : IComandoCama
         parametros.Add("@Habilitada", datos.Habilitada);
         parametros.Add("@Orden", datos.Orden);
         parametros.Add("@IsActive", datos.IsActive);
+        parametros.Add("@TipoCamaId", datos.TipoCamaId);
+        parametros.Add("@FechaColchon", datos.FechaColchon?.Date);
+        parametros.Add("@ColchonObservacion", datos.ColchonObservacion);
+        parametros.Add("@FechaCambioRopa", datos.FechaCambioRopa?.Date);
+        parametros.Add("@RopaCamaObservacion", datos.RopaCamaObservacion);
         parametros.Add("@CampamentoId", campamentoId);
         parametros.Add("@UsuarioId", datos.UsuarioId);
         parametros.Add("@IdResultado", dbType: DbType.Int32, direction: ParameterDirection.Output);
         parametros.Add("@Mensaje", dbType: DbType.String, size: 500, direction: ParameterDirection.Output);
 
         await conexion.ExecuteAsync(new CommandDefinition(
-            "dbo.sp_Cama_Guardar",
+            "dbo.he_sp_cama_guardar",
             parametros,
             commandType: CommandType.StoredProcedure,
             commandTimeout: 120,

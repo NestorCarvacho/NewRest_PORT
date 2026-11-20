@@ -1,4 +1,5 @@
 import { numero } from "../../core/numeros.js";
+import { encabezadosModulo } from "../../core/encabezados-tabla.js";
 import { crearHabitacion } from "../habitacion.js";
 import { crearMovimientosHabitacion } from "../movimientos-habitacion.js";
 
@@ -7,19 +8,23 @@ export function definirPantallasHabitacion(habitacion) {
         habitaciones: {
             titulo: "Habitaciones",
             modo: "habitaciones",
-            columnas: [
-                "Acciones", "Código", "Sexo", "Baño", "Pabellón", "Módulo",
-                "Camas", "Hab./total", "Por turnos", "Exclusivo", "Estado"
-            ],
+            columnas: encabezadosModulo("habitaciones"),
             filtros: function () { return habitacion.filtros("habitaciones"); },
             filtroInicial: function () { return habitacion.filtroInicial("habitaciones"); }
         },
         banos: {
             titulo: "Baños",
             modo: "banos",
-            columnas: ["Acciones", "Código", "Ubicación", "Sexo", "Estado", "Habitaciones"],
+            columnas: encabezadosModulo("banos"),
             filtros: function () { return habitacion.filtros("banos"); },
             filtroInicial: function () { return habitacion.filtroInicial("banos"); }
+        },
+        tiposcama: {
+            titulo: "Tipos de cama",
+            modo: "tiposcama",
+            columnas: encabezadosModulo("tiposcama"),
+            filtros: function () { return habitacion.filtros("tiposcama"); },
+            filtroInicial: function () { return habitacion.filtroInicial("tiposcama"); }
         }
     };
 }
@@ -27,6 +32,7 @@ export function definirPantallasHabitacion(habitacion) {
 export function instalarHabitacion(base) {
     var habitacion = crearHabitacion({
         enviar: base.enviar,
+        enviarArchivo: base.api.enviarArchivo,
         obtenerCatalogoHabitacion: base.catalogos.obtenerHabitacion,
         invalidarCatalogoHabitacion: base.catalogos.invalidarHabitacion,
         campo: base.campo,
@@ -37,8 +43,10 @@ export function instalarHabitacion(base) {
         mostrarAviso: base.mostrarAviso,
         prepararCatalogo: base.prepararCatalogo,
         cargar: base.cargar,
+        cerrarPanel: base.cerrarPanel,
         numero: numero,
-        actualizarSelector: base.actualizarSelector
+        actualizarSelector: base.actualizarSelector,
+        boton: base.boton
     });
     var movimientosHabitacion = crearMovimientosHabitacion({
         boton: base.boton,

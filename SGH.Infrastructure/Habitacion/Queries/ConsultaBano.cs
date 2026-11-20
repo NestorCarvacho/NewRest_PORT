@@ -8,12 +8,12 @@ namespace SGH.Infrastructure.Habitacion.Queries;
 public sealed class ConsultaBano(IFabricaConexionSql fabrica) : IConsultaBano
 {
     public async Task<IReadOnlyList<BanoListado>> ListarAsync(
-        int campamentoId, int soloActivos, CancellationToken cancellationToken)
+        int campamentoId, int soloActivos, int banoId = 0, CancellationToken cancellationToken = default)
     {
         using var conexion = fabrica.Crear();
         var filas = await conexion.QueryAsync<BanoListado>(new CommandDefinition(
-            "dbo.sp_Bano_Listar",
-            new { CampamentoId = campamentoId, SoloActivos = soloActivos },
+            "dbo.he_sp_bano_listar",
+            new { CampamentoId = campamentoId, SoloActivos = soloActivos, BanoId = banoId },
             commandType: CommandType.StoredProcedure,
             commandTimeout: 120,
             cancellationToken: cancellationToken));
@@ -25,7 +25,7 @@ public sealed class ConsultaBano(IFabricaConexionSql fabrica) : IConsultaBano
     {
         using var conexion = fabrica.Crear();
         var filas = await conexion.QueryAsync<HabitacionVinculadaBano>(new CommandDefinition(
-            "dbo.sp_Bano_HabitacionesActivasPorBano",
+            "dbo.he_sp_bano_habitaciones_activas_por_bano",
             new { BanoId = banoId, CampamentoId = campamentoId },
             commandType: CommandType.StoredProcedure,
             commandTimeout: 120,

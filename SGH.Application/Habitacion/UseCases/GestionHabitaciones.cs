@@ -1,6 +1,7 @@
+using SGH.Application.Habitacion.DTOs;
+using SGH.Application.Habitacion.Interfaces;
 using SGH.Domain.Habitacion;
 using SGH.Domain.Habitacion.Interfaces;
-using SGH.Application.Habitacion.Interfaces;
 
 namespace SGH.Application.Habitacion.UseCases;
 
@@ -10,7 +11,9 @@ public sealed class GestionHabitaciones(
     IConsultaBano consultaBano,
     IComandoBano comandoBano,
     IConsultaCama consultaCama,
-    IComandoCama comandoCama) : IGestionHabitaciones
+    IComandoCama comandoCama,
+    IConsultaTipoCama consultaTipoCama,
+    IComandoTipoCama comandoTipoCama) : IGestionHabitaciones
 {
     public Task<IReadOnlyList<HabitacionListada>> ListarAsync(
         FiltroListadoHabitacion filtro, int usuarioId, CancellationToken cancellationToken) =>
@@ -45,7 +48,7 @@ public sealed class GestionHabitaciones(
 
         if (datos.BanoId is > 0)
         {
-            var banos = await consultaBano.ListarAsync(campamentoId, 0, cancellationToken);
+            var banos = await consultaBano.ListarAsync(campamentoId, 0, 0, cancellationToken);
             var bano = banos.FirstOrDefault(b => b.Id == datos.BanoId);
             if (bano is null || (!bano.IsActive && !string.Equals(bano.Estado, "ACTIVO", StringComparison.OrdinalIgnoreCase)))
                 return new ResultadoGuardarHabitacion(false, "El baño seleccionado no es válido para el campamento.", datos.Id);
@@ -63,8 +66,9 @@ public sealed class GestionHabitaciones(
         return await comando.GuardarAsync(datos, campamentoId, cancellationToken);
     }
 
-    public Task<IReadOnlyList<BanoListado>> ListarBanosAsync(int campamentoId, int soloActivos, CancellationToken cancellationToken) =>
-        consultaBano.ListarAsync(campamentoId, soloActivos, cancellationToken);
+    public Task<IReadOnlyList<BanoListado>> ListarBanosAsync(
+        int campamentoId, int soloActivos, int banoId = 0, CancellationToken cancellationToken = default) =>
+        consultaBano.ListarAsync(campamentoId, soloActivos, banoId, cancellationToken);
 
     public async Task<ResultadoGuardarBano> GuardarBanoAsync(
         DatosGuardarBano datos, int campamentoId, CancellationToken cancellationToken)
@@ -89,8 +93,8 @@ public sealed class GestionHabitaciones(
     }
 
     public Task<IReadOnlyList<CamaListada>> ListarCamasAsync(
-        int habitacionId, int campamentoId, CancellationToken cancellationToken) =>
-        consultaCama.ListarPorHabitacionAsync(habitacionId, campamentoId, cancellationToken);
+        int habitacionId, int campamentoId, int soloActivas, CancellationToken cancellationToken) =>
+        consultaCama.ListarPorHabitacionAsync(habitacionId, campamentoId, soloActivas, cancellationToken);
 
     public async Task<ResultadoGuardarCama> GuardarCamaAsync(
         DatosGuardarCama datos, int campamentoId, CancellationToken cancellationToken)
@@ -104,6 +108,101 @@ public sealed class GestionHabitaciones(
         if (habitacion is null)
             return new ResultadoGuardarCama(false, "La habitación no existe en el campamento.", datos.Id);
 
+        if (datos.Id > 0)
+        {
+            var habitacionCama = await consultaCama.ObtenerHabitacionIdDeCamaAsync(datos.Id, campamentoId, cancellationToken);
+            var mensajeAlcance = ReglasCama.ValidarPerteneceHabitacion(
+                datos.Id, habitacionCama ?? 0, datos.HabitacionId);
+            if (mensajeAlcance is not null)
+                return new ResultadoGuardarCama(false, mensajeAlcance, datos.Id);
+        }
+
         return await comandoCama.GuardarAsync(datos, campamentoId, cancellationToken);
+    }
+
+    public Task<IReadOnlyList<TipoCamaListado>> ListarTiposCamaAsync(
+        int campamentoId, int soloActivos, int tipoCamaId = 0, CancellationToken cancellationToken = default) =>
+        consultaTipoCama.ListarAsync(campamentoId, soloActivos, tipoCamaId, cancellationToken);
+
+    public async Task<ResultadoGuardarTipoCama> GuardarTipoCamaAsync(
+        DatosGuardarTipoCama datos, int campamentoId, CancellationToken cancellationToken)
+    {
+        var mensaje = ReglasTipoCama.ValidarGuardar(datos.Nombre, datos.AnchoCm, datos.LargoCm);
+        if (mensaje is not null)
+            return new ResultadoGuardarTipoCama(false, mensaje, datos.Id);
+
+        return await comandoTipoCama.GuardarAsync(datos, campamentoId, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ResultadoCargaCamaDto>> CargarCamasAsync(
+        int campamentoId, int usuarioId, IReadOnlyList<FilaCargaCamaDto> filas, CancellationToken cancellationToken)
+    {
+        if (usuarioId <= 0)
+            throw new ArgumentException("Indique un usuario válido.");
+
+        var tiposValidos = (await consultaTipoCama.ListarAsync(campamentoId, 0, 0, cancellationToken))
+            .ToDictionary(t => t.Id);
+        var resultados = new List<ResultadoCargaCamaDto>();
+
+        foreach (var fila in filas)
+        {
+            if (string.IsNullOrWhiteSpace(fila.CodigoHabitacion))
+            {
+                resultados.Add(new ResultadoCargaCamaDto(fila.NumeroFila, false, "CodigoHabitacion es obligatorio."));
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(fila.CodigoCama))
+            {
+                resultados.Add(new ResultadoCargaCamaDto(fila.NumeroFila, false, "CodigoCama es obligatorio."));
+                continue;
+            }
+
+            if (fila.CodigoCama.Length > 50)
+            {
+                resultados.Add(new ResultadoCargaCamaDto(fila.NumeroFila, false, "CodigoCama no puede superar 50 caracteres."));
+                continue;
+            }
+
+            var habitacionId = await consulta.ObtenerIdPorNombreEnCampamentoAsync(
+                campamentoId, fila.CodigoHabitacion, cancellationToken);
+            if (habitacionId is null or <= 0)
+            {
+                resultados.Add(new ResultadoCargaCamaDto(
+                    fila.NumeroFila, false, "No se encontró la habitación en el campamento."));
+                continue;
+            }
+
+            if (fila.TipoCamaId is int tipoId)
+            {
+                if (!tiposValidos.TryGetValue(tipoId, out var tipo) || !tipo.IsActive)
+                {
+                    resultados.Add(new ResultadoCargaCamaDto(fila.NumeroFila, false, "TipoCamaId no válido para el campamento."));
+                    continue;
+                }
+            }
+
+            var datos = new DatosGuardarCama(
+                0,
+                habitacionId.Value,
+                fila.CodigoCama.Trim(),
+                fila.Habilitada,
+                fila.Orden > 0 ? fila.Orden : 1,
+                true,
+                fila.TipoCamaId,
+                fila.FechaColchon,
+                fila.ColchonObservacion,
+                fila.FechaCambioRopa,
+                fila.RopaCamaObservacion,
+                usuarioId);
+
+            var guardado = await GuardarCamaAsync(datos, campamentoId, cancellationToken);
+            resultados.Add(new ResultadoCargaCamaDto(
+                fila.NumeroFila,
+                guardado.Exito,
+                guardado.Exito ? "Procesada" : (string.IsNullOrWhiteSpace(guardado.Mensaje) ? "No se pudo guardar la cama." : guardado.Mensaje)));
+        }
+
+        return resultados;
     }
 }
