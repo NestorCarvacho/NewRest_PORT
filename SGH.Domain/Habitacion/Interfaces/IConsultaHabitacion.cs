@@ -8,7 +8,8 @@ public sealed record FiltroListadoHabitacion(
     int TipoInstalacionId,
     string? Estado,
     int SoloActivas,
-    int? SoloReservables);
+    int? SoloReservables,
+    int HabitacionId = 0);
 
 public sealed record HabitacionListada(
     int Id,
@@ -61,11 +62,13 @@ public sealed record CatalogoHabitacion(
     IReadOnlyList<OpcionLista> EstadosHabitacion,
     IReadOnlyList<OpcionCatalogo> TiposInstalacion,
     IReadOnlyList<OpcionCatalogo> Standards,
-    IReadOnlyList<OpcionCatalogo> Banos);
+    IReadOnlyList<OpcionCatalogo> Banos,
+    IReadOnlyList<OpcionCatalogo> TiposCama);
 
 public interface IConsultaHabitacion
 {
     Task<IReadOnlyList<HabitacionListada>> ListarAsync(FiltroListadoHabitacion filtro, int usuarioId, CancellationToken cancellationToken);
     Task<HabitacionDetalle?> ObtenerAsync(int id, int campamentoId, CancellationToken cancellationToken);
+    Task<int?> ObtenerIdPorNombreEnCampamentoAsync(int campamentoId, string nombre, CancellationToken cancellationToken);
     Task<CatalogoHabitacion> CatalogoAsync(int campamentoId, int empresaMandanteId, CancellationToken cancellationToken);
 }

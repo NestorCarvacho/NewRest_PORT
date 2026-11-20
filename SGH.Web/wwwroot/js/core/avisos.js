@@ -1,6 +1,37 @@
 var validacionEnlazada = false;
 
 export function crearAvisos() {
+    var capaBloqueo = null;
+    var referenciasBloqueo = 0;
+
+    function bloquearPantalla(mensaje) {
+        referenciasBloqueo += 1;
+        if (!capaBloqueo) {
+            capaBloqueo = document.createElement("div");
+            capaBloqueo.className = "carga-bloqueo-pantalla";
+            capaBloqueo.setAttribute("role", "status");
+            capaBloqueo.setAttribute("aria-live", "polite");
+            var texto = document.createElement("p");
+            texto.className = "carga-bloqueo-texto";
+            texto.textContent = mensaje || "Cargando datos…";
+            var spinner = document.createElement("div");
+            spinner.className = "carga-bloqueo-spinner";
+            spinner.setAttribute("aria-hidden", "true");
+            capaBloqueo.append(spinner, texto);
+            capaBloqueo._texto = texto;
+            document.body.append(capaBloqueo);
+        } else if (capaBloqueo._texto && mensaje) {
+            capaBloqueo._texto.textContent = mensaje;
+        }
+    }
+
+    function desbloquearPantalla() {
+        if (referenciasBloqueo > 0) referenciasBloqueo -= 1;
+        if (referenciasBloqueo > 0 || !capaBloqueo) return;
+        capaBloqueo.remove();
+        capaBloqueo = null;
+    }
+
     function mostrarAviso(mensaje, tipo) {
         var contenedor = document.getElementById("avisos-escritorio");
         if (!contenedor) return;
@@ -54,5 +85,10 @@ export function crearAvisos() {
         }, true);
     }
 
-    return { mostrarAviso: mostrarAviso, mostrarEstado: mostrarEstado };
+    return {
+        mostrarAviso: mostrarAviso,
+        mostrarEstado: mostrarEstado,
+        bloquearPantalla: bloquearPantalla,
+        desbloquearPantalla: desbloquearPantalla
+    };
 }

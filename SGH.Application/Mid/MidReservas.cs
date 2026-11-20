@@ -1,6 +1,7 @@
 using SGH.Application.Reserva.DTOs;
 using SGH.Application.Reserva.Interfaces;
 using SGH.Application.Sesion;
+using SGH.Domain.Consulta;
 
 namespace SGH.Application.Mid;
 
@@ -17,12 +18,12 @@ public sealed class MidReservas(
 
     public static readonly IReadOnlyList<AccionApi> Opciones =
     [
-        Accion("listar", "Listar", "sp_Reserva_Buscar", "Devuelve las reservas del campamento de la sesión."),
-        Accion("catalogo", "Catálogo", "sp_Reserva_ListarCatalogo", "Devuelve grupos, orígenes, pasajeros, habitaciones y turnos."),
-        Accion("crear", "Crear", "dbo.sp_Reserva_Crear", "Inserta una reserva."),
-        Accion("editar", "Editar", "dbo.sp_Reserva_Actualizar", "Actualiza una reserva."),
-        Accion("movimiento", "Movimiento", "dbo.sp_Reserva_RegistrarMovimiento", "Registra check-in o check-out."),
-        Accion("importar", "Importar", "dbo.sp_Reserva_Crear", "Crea reservas desde una planilla."),
+        Accion("listar", "Listar", "he_sp_reserva_buscar", "Devuelve las reservas del campamento de la sesión."),
+        Accion("catalogo", "Catálogo", "he_sp_reserva_listar_catalogo", "Devuelve grupos, orígenes, pasajeros, habitaciones y turnos."),
+        Accion("crear", "Crear", "dbo.he_sp_reserva_crear", "Inserta una reserva."),
+        Accion("editar", "Editar", "dbo.he_sp_reserva_actualizar", "Actualiza una reserva."),
+        Accion("movimiento", "Movimiento", "dbo.he_sp_reserva_registrar_movimiento", "Registra check-in o check-out."),
+        Accion("importar", "Importar", "dbo.he_sp_reserva_crear", "Crea reservas desde una planilla."),
         Accion("plantilla", "Plantilla", "planilla", "Devuelve la planilla de importación.")
     ];
 
@@ -66,6 +67,29 @@ public sealed class MidReservas(
 
     private async Task<EjecucionMid> ListarAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
+        var fechaReserva = FechaDia(LecturaPeticion.Texto(filtro, "fechaReserva"));
+        var fechaReservaDesde = FechaDia(LecturaPeticion.Texto(filtro, "fechaReservaDesde"));
+        var fechaReservaHasta = FechaDia(LecturaPeticion.Texto(filtro, "fechaReservaHasta"));
+        var fechaLlegada = FechaDia(LecturaPeticion.Texto(filtro, "fechaLlegada"));
+        var fechaSalida = FechaDia(LecturaPeticion.Texto(filtro, "fechaSalida"));
+        var checkIn = FechaDia(LecturaPeticion.Texto(filtro, "checkIn"));
+        var checkOut = FechaDia(LecturaPeticion.Texto(filtro, "checkOut"));
+
+        if (ReglasConsultaListado.RangoReservaVacío(
+                fechaReserva, fechaReservaDesde, fechaReservaHasta, fechaLlegada, fechaSalida, checkIn, checkOut)
+            || (fechaReservaDesde is null && fechaReservaHasta is null && fechaReserva is null))
+        {
+            var rango = ReglasConsultaListado.NormalizarRango(null, null);
+            fechaReservaDesde = rango.Desde;
+            fechaReservaHasta = rango.Hasta;
+        }
+        else if (fechaReservaDesde is null || fechaReservaHasta is null)
+        {
+            var rango = ReglasConsultaListado.NormalizarRango(fechaReservaDesde, fechaReservaHasta);
+            fechaReservaDesde = rango.Desde;
+            fechaReservaHasta = rango.Hasta;
+        }
+
         var resultado = await buscar.EjecutarAsync(new SolicitudBuscarReservas(
             sesion.EmpresaMandanteId,
             sesion.CampamentoId,
@@ -74,20 +98,20 @@ public sealed class MidReservas(
             LecturaPeticion.Texto(filtro, "origen") ?? "0",
             LecturaPeticion.Entero(filtro, "solicitudId"),
             LecturaPeticion.Texto(filtro, "estado") ?? "0",
-            FechaDia(LecturaPeticion.Texto(filtro, "fechaReserva")),
-            FechaDia(LecturaPeticion.Texto(filtro, "fechaReservaDesde")),
-            FechaDia(LecturaPeticion.Texto(filtro, "fechaReservaHasta")),
-            FechaDia(LecturaPeticion.Texto(filtro, "fechaLlegada")),
-            FechaDia(LecturaPeticion.Texto(filtro, "fechaSalida")),
-            FechaDia(LecturaPeticion.Texto(filtro, "checkIn")),
-            FechaDia(LecturaPeticion.Texto(filtro, "checkOut")),
+            fechaReserva,
+            fechaReservaDesde,
+            fechaReservaHasta,
+            fechaLlegada,
+            fechaSalida,
+            checkIn,
+            checkOut,
             LecturaPeticion.Entero(filtro, "pasajeroId"),
             LecturaPeticion.Entero(filtro, "habitacionId"),
             string.IsNullOrWhiteSpace(LecturaPeticion.Texto(filtro, "tieneAgua")) ? "0" : LecturaPeticion.Texto(filtro, "tieneAgua")!), cancellationToken);
 
         return resultado switch
         {
-            ResultadoBusquedaReservas.Lista lista => EjecucionMid.Ok(new { filas = lista.Filas }),
+            ResultadoBusquedaReservas.Lista lista => EjecucionMid.Ok(RespuestaListado.ConTope(lista.Filas)),
             ResultadoBusquedaReservas.Rechazada rechazada => EjecucionMid.Fallo(400, rechazada.Mensaje),
             _ => EjecucionMid.Fallo(400, "No se pudo consultar las reservas.")
         };

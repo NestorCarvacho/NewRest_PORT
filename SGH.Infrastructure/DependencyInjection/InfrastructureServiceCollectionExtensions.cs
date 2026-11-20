@@ -16,12 +16,14 @@ using SGH.Infrastructure.Cuenta.Security;
 using SGH.Infrastructure.Reserva.Commands;
 using SGH.Infrastructure.Reserva.Planillas;
 using SGH.Infrastructure.Reserva.Queries;
+using SGH.Application.Habitacion.Interfaces;
 using SGH.Application.Solicitud.Interfaces;
 using SGH.Infrastructure.Solicitud.Commands;
 using SGH.Infrastructure.Solicitud.Queries;
 using SGH.Application.Configuracion;
 using SGH.Application.Transversal;
 using SGH.Infrastructure.Transversal;
+using SGH.Infrastructure.Habitacion.Planillas;
 using SGH.Infrastructure.Solicitud.Planillas;
 using SGH.Domain.Navegacion.Interfaces;
 using SGH.Infrastructure.Navegacion.Queries;
@@ -63,6 +65,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IGeneradorPdf, GeneradorPdfDocumento>();
         services.AddScoped<IExportadorHojaCalculo, ExportadorHojaCalculo>();
         services.AddScoped<IPlanillaPasajeros, PlanillaPasajerosExcel>();
+        services.AddScoped<IPlanillaCamas, PlanillaCamasExcel>();
         services.AddScoped<IPlanillaReservaExcel, PlanillaReservaExcel>();
         services.AddScoped<IConsultaCenso, ConsultaCenso>();
         services.AddScoped<IComandoCenso, ComandoCenso>();
@@ -75,6 +78,8 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IComandoBano, ComandoBano>();
         services.AddScoped<IConsultaCama, ConsultaCama>();
         services.AddScoped<IComandoCama, ComandoCama>();
+        services.AddScoped<IConsultaTipoCama, ConsultaTipoCama>();
+        services.AddScoped<IComandoTipoCama, ComandoTipoCama>();
         return services;
     }
 }

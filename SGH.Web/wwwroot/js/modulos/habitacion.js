@@ -1,3 +1,5 @@
+import { renderizadorCeldaTruncada } from "../core/celda-truncada.js";
+
 var rutaMid = "/Habitacion/Mid/MidHabitaciones.cs";
 
 function siNo(valor) {
@@ -23,12 +25,45 @@ function opcionesTipoSexoBano() {
 }
 
 export function crearHabitacion(dependencias) {
-    function mid(opcion, datos) {
-        return dependencias.enviar(rutaMid, Object.assign({ opcion: opcion }, datos || {}));
+    function mid(opcion, datos, enviarMid) {
+        var enviar = enviarMid || dependencias.enviar;
+        return enviar(rutaMid, Object.assign({ opcion: opcion }, datos || {}));
     }
 
     function obtenerCatalogo() {
         return dependencias.obtenerCatalogoHabitacion ? dependencias.obtenerCatalogoHabitacion() : null;
+    }
+
+    var recargaSinBloqueo = { bloquearPantalla: false };
+    var sincronizacionListado = null;
+
+    function enlazarSincronizacionListado(deps) {
+        sincronizacionListado = deps;
+    }
+
+    function recargarModuloVisible() {
+        var activo = document.querySelector(".modulo:not([hidden])");
+        return activo ? dependencias.cargar(activo.dataset.id, recargaSinBloqueo) : null;
+    }
+
+    function filasDeRespuesta(respuesta) {
+        if (!respuesta) return [];
+        if (Array.isArray(respuesta)) return respuesta;
+        if (Array.isArray(respuesta.filas)) return respuesta.filas;
+        return [];
+    }
+
+    function modoDeIdModulo(idModulo) {
+        if (idModulo === "banos") return "banos";
+        if (idModulo === "tiposcama") return "tiposcama";
+        return "habitaciones";
+    }
+
+    function contextoListadoVisible() {
+        var activo = document.querySelector(".modulo:not([hidden])");
+        if (!activo) return null;
+        var idModulo = activo.dataset.id;
+        return { nodo: activo, idModulo: idModulo, modo: modoDeIdModulo(idModulo) };
     }
 
     function opcionesSexo(catalogo) {
@@ -71,34 +106,61 @@ export function crearHabitacion(dependencias) {
         ];
     }
 
+    function filtrosTiposCama() {
+        return [
+            dependencias.campo("soloActivos", "Solo activos", "select", [
+                { value: "1", text: "Sí" },
+                { value: "0", text: "No (todos)" }
+            ], { valor: "0" })
+        ];
+    }
+
     function filtros(modo) {
         if (modo === "banos") return filtrosBanos();
+        if (modo === "tiposcama") return filtrosTiposCama();
         return filtrosHabitaciones();
     }
 
     function filtroInicial(modo) {
-        if (modo === "banos") return { soloActivos: 0 };
+        if (modo === "banos" || modo === "tiposcama") return { soloActivos: 0 };
         return { soloActivas: 0 };
     }
 
-    function buscarHabitaciones(filtro) {
+    function buscarHabitaciones(filtro, enviarMid) {
         return mid("listar", {
             pabellonId: dependencias.numero(filtro.pabellonId) || null,
             moduloId: dependencias.numero(filtro.moduloId) || null,
             estado: filtro.estado || null,
             soloActivas: dependencias.numero(filtro.soloActivas) ?? 0
-        });
+        }, enviarMid);
     }
 
-    function buscarBanos(filtro) {
+    function buscarBanos(filtro, enviarMid) {
         return mid("listarbanos", {
             soloActivos: dependencias.numero(filtro.soloActivos) ?? 0
-        });
+        }, enviarMid);
     }
 
-    function buscar(filtro, modo) {
-        if (modo === "banos") return buscarBanos(filtro);
-        return buscarHabitaciones(filtro);
+    function buscarTiposCama(filtro, enviarMid) {
+        return mid("listartiposcama", {
+            soloActivos: dependencias.numero(filtro.soloActivos) ?? 0
+        }, enviarMid);
+    }
+
+    function buscar(filtro, modo, enviarMid) {
+        if (modo === "banos") return buscarBanos(filtro, enviarMid);
+        if (modo === "tiposcama") return buscarTiposCama(filtro, enviarMid);
+        return buscarHabitaciones(filtro, enviarMid);
+    }
+
+    function fechaCampo(valor) {
+        if (!valor) return "";
+        var s = String(valor);
+        return s.length >= 10 ? s.substring(0, 10) : s;
+    }
+
+    function opcionesTiposCama(catalogo) {
+        return dependencias.aOpcion(catalogo.tiposCama || []);
     }
 
     function filaHabitacion(fila) {
@@ -130,33 +192,57 @@ export function crearHabitacion(dependencias) {
         };
     }
 
+    function filaTipoCama(fila) {
+        var medidas = (fila.anchoCm || 0) + " × " + (fila.largoCm || 0) + " cm";
+        return {
+            acciones: fila,
+            nombre: fila.nombre || "",
+            medidas: medidas,
+            camas: fila.camasVinculadas || 0,
+            estado: fila.isActive ? "Activo" : "Inactivo",
+            _fila: fila
+        };
+    }
+
     function fila(origen, modo) {
         if (modo === "banos") return filaBano(origen);
+        if (modo === "tiposcama") return filaTipoCama(origen);
         return filaHabitacion(origen);
     }
 
+    function columnaDatos(clave) {
+        return { data: clave, render: renderizadorCeldaTruncada() };
+    }
+
+    function columnaAcciones(crearAcciones, modo) {
+        return {
+            data: "acciones",
+            orderable: false,
+            defaultContent: "",
+            render: function () { return ""; },
+            createdCell: function (td, cellData, rowData) {
+                var registro = rowData && rowData._fila != null ? rowData : { _fila: cellData };
+                td.replaceChildren(crearAcciones(registro, modo));
+            }
+        };
+    }
+
     function columnas(modo, crearAcciones) {
+        if (modo === "tiposcama") {
+            return ["acciones", "nombre", "medidas", "camas", "estado"].map(function (clave) {
+                if (clave !== "acciones") return columnaDatos(clave);
+                return columnaAcciones(crearAcciones, modo);
+            });
+        }
         if (modo === "banos") {
             return ["acciones", "codigo", "ubicacion", "sexo", "estado", "habitaciones"].map(function (clave) {
-                if (clave !== "acciones") return { data: clave, render: DataTable.render.text() };
-                return {
-                    data: clave,
-                    orderable: false,
-                    createdCell: function (td, cellData, rowData) {
-                        td.replaceChildren(crearAcciones(rowData || cellData, modo));
-                    }
-                };
+                if (clave !== "acciones") return columnaDatos(clave);
+                return columnaAcciones(crearAcciones, modo);
             });
         }
         return ["acciones", "codigo", "sexo", "bano", "pabellon", "modulo", "camas", "habilitadas", "turnos", "exclusivo", "estado"].map(function (clave) {
-            if (clave !== "acciones") return { data: clave, render: DataTable.render.text() };
-            return {
-                data: clave,
-                orderable: false,
-                createdCell: function (td, cellData, rowData) {
-                    td.replaceChildren(crearAcciones(rowData || cellData, modo));
-                }
-            };
+            if (clave !== "acciones") return columnaDatos(clave);
+            return columnaAcciones(crearAcciones, modo);
         });
     }
 
@@ -249,10 +335,10 @@ export function crearHabitacion(dependencias) {
                 minutosMin: dependencias.numero(datos.minutosMin) || 0,
                 tiempoHigienizacionMin: dependencias.numero(datos.minutosMin) || 0
             };
-            return mid(opcion, payload).then(function () {
+            return mid(opcion, payload).then(function (resultado) {
                 if (dependencias.invalidarCatalogoHabitacion) dependencias.invalidarCatalogoHabitacion();
-                var activo = document.querySelector(".modulo:not([hidden])");
-                return activo ? dependencias.cargar(activo.dataset.id) : null;
+                var id = fila ? fila.id : (resultado && resultado.id);
+                return refrescarFilaEnListado(id, "habitaciones");
             }).then(function () {
                 dependencias.mostrarAviso("Habitación guardada.", "success");
             });
@@ -301,10 +387,10 @@ export function crearHabitacion(dependencias) {
                 codigoNombre: (datos.codigoNombre || "").trim(),
                 ubicacion: (datos.ubicacion || "").trim(),
                 tipoSexo: datos.tipoSexo
-            }).then(function () {
+            }).then(function (resultado) {
                 if (dependencias.invalidarCatalogoHabitacion) dependencias.invalidarCatalogoHabitacion();
-                var activo = document.querySelector(".modulo:not([hidden])");
-                return activo ? dependencias.cargar(activo.dataset.id) : null;
+                var id = fila ? fila.id : (resultado && resultado.id);
+                return refrescarFilaEnListado(id, "banos");
             }).then(function () {
                 dependencias.mostrarAviso("Baño guardado.", "success");
             });
@@ -314,8 +400,7 @@ export function crearHabitacion(dependencias) {
 
     function inactivarHabitacion(id) {
         return mid("inactivar", { id: id }).then(function () {
-            var activo = document.querySelector(".modulo:not([hidden])");
-            return activo ? dependencias.cargar(activo.dataset.id) : null;
+            return refrescarFilaEnListado(id, "habitaciones");
         }).then(function () {
             dependencias.mostrarAviso("Habitación inactivada.", "success");
         });
@@ -324,8 +409,7 @@ export function crearHabitacion(dependencias) {
     function inactivarBano(id) {
         return mid("inactivarbano", { id: id }).then(function () {
             if (dependencias.invalidarCatalogoHabitacion) dependencias.invalidarCatalogoHabitacion();
-            var activo = document.querySelector(".modulo:not([hidden])");
-            return activo ? dependencias.cargar(activo.dataset.id) : null;
+            return refrescarFilaEnListado(id, "banos");
         }).then(function () {
             dependencias.mostrarAviso("Baño inactivado.", "success");
         });
@@ -334,8 +418,7 @@ export function crearHabitacion(dependencias) {
     function activarBano(id) {
         return mid("activarbano", { id: id }).then(function () {
             if (dependencias.invalidarCatalogoHabitacion) dependencias.invalidarCatalogoHabitacion();
-            var activo = document.querySelector(".modulo:not([hidden])");
-            return activo ? dependencias.cargar(activo.dataset.id) : null;
+            return refrescarFilaEnListado(id, "banos");
         }).then(function () {
             dependencias.mostrarAviso("Baño activado.", "success");
         });
@@ -353,6 +436,307 @@ export function crearHabitacion(dependencias) {
         return activarBano(fila.id);
     }
 
+    function tipoCamaEstaActivo(fila) {
+        return fila.isActive === true || fila.isActive === 1;
+    }
+
+    function debeOcultarPorFiltro(nodo, modo, fila) {
+        var f = nodo._filtro || {};
+        if (modo === "habitaciones") {
+            var soloActivas = dependencias.numero(f.soloActivas);
+            if (soloActivas === 1 && (fila.isActive === false || fila.isActive === 0)) return true;
+        }
+        if (modo === "banos") {
+            var soloActivos = dependencias.numero(f.soloActivos);
+            if (soloActivos === 1 && !banoEstaActivo(fila)) return true;
+        }
+        if (modo === "tiposcama") {
+            var soloTipos = dependencias.numero(f.soloActivos);
+            if (soloTipos === 1 && !tipoCamaEstaActivo(fila)) return true;
+        }
+        return false;
+    }
+
+    function obtenerFilaListado(id, modo) {
+        if (modo === "habitaciones") {
+            return mid("listar", {
+                habitacionId: id,
+                soloActivas: 0,
+                pabellonId: 0,
+                moduloId: 0
+            }).then(filasDeRespuesta).then(function (filas) { return filas[0] || null; });
+        }
+        if (modo === "banos") {
+            return mid("listarbanos", { banoId: id, soloActivos: 0 }).then(filasDeRespuesta).then(function (filas) {
+                return filas[0] || null;
+            });
+        }
+        if (modo === "tiposcama") {
+            return mid("listartiposcama", { tipoCamaId: id, soloActivos: 0 }).then(filasDeRespuesta).then(function (filas) {
+                return filas[0] || null;
+            });
+        }
+        return Promise.resolve(null);
+    }
+
+    function refrescarFilaEnListado(id, modo) {
+        var ctx = contextoListadoVisible();
+        if (!ctx || ctx.modo !== modo || !sincronizacionListado) {
+            return recargarModuloVisible();
+        }
+        return obtenerFilaListado(id, modo).then(function (fila) {
+            if (!fila || debeOcultarPorFiltro(ctx.nodo, modo, fila)) {
+                sincronizacionListado.quitarFila(ctx.nodo, id);
+                return;
+            }
+            sincronizacionListado.sincronizarFila(ctx.nodo, id, fila, modo);
+        }).catch(function () {
+            return recargarModuloVisible();
+        });
+    }
+
+    function abrirNuevoTipoCama() {
+        abrirFormularioTipoCama("creartipocama", null);
+    }
+
+    function abrirEdicionTipoCama(fila) {
+        abrirFormularioTipoCama("editartipocama", fila);
+    }
+
+    function abrirFormularioTipoCama(opcion, fila) {
+        var esAlta = opcion === "creartipocama";
+        var titulo = esAlta ? "Nuevo tipo de cama" : "Editar tipo de cama";
+        var form = dependencias.formulario([
+            dependencias.seccion("", [
+                dependencias.campo("nombre", "Nombre (ej. 1 plaza)", "text", [], {
+                    requerido: true,
+                    valor: fila ? fila.nombre : ""
+                }),
+                dependencias.campo("anchoCm", "Ancho (cm)", "number", [], {
+                    requerido: true,
+                    valor: fila ? fila.anchoCm : ""
+                }),
+                dependencias.campo("largoCm", "Largo (cm)", "number", [], {
+                    requerido: true,
+                    valor: fila ? fila.largoCm : ""
+                })
+            ])
+        ], "Guardar", true, function (datos) {
+            return mid(opcion, {
+                id: fila ? fila.id : 0,
+                nombre: (datos.nombre || "").trim(),
+                anchoCm: dependencias.numero(datos.anchoCm),
+                largoCm: dependencias.numero(datos.largoCm)
+            }).then(function (resultado) {
+                if (dependencias.invalidarCatalogoHabitacion) dependencias.invalidarCatalogoHabitacion();
+                var id = fila ? fila.id : (resultado && resultado.id);
+                return refrescarFilaEnListado(id, "tiposcama");
+            }).then(function () {
+                dependencias.mostrarAviso("Tipo de cama guardado.", "success");
+            });
+        });
+        dependencias.abrirPanel(titulo, form);
+    }
+
+    function inactivarTipoCama(id) {
+        return mid("inactivartipocama", { id: id }).then(function () {
+            if (dependencias.invalidarCatalogoHabitacion) dependencias.invalidarCatalogoHabitacion();
+            return refrescarFilaEnListado(id, "tiposcama");
+        }).then(function () {
+            dependencias.mostrarAviso("Tipo de cama inactivado.", "success");
+        });
+    }
+
+    function activarTipoCama(id) {
+        return mid("activartipocama", { id: id }).then(function () {
+            if (dependencias.invalidarCatalogoHabitacion) dependencias.invalidarCatalogoHabitacion();
+            return refrescarFilaEnListado(id, "tiposcama");
+        }).then(function () {
+            dependencias.mostrarAviso("Tipo de cama activado.", "success");
+        });
+    }
+
+    function alternarEstadoTipoCama(fila) {
+        if (tipoCamaEstaActivo(fila)) return inactivarTipoCama(fila.id);
+        return activarTipoCama(fila.id);
+    }
+
+    function abrirCamasHabitacion(fila) {
+        dependencias.prepararCatalogo("habitaciones").then(function () {
+            var catalogo = obtenerCatalogo() || { tiposCama: [] };
+            return mid("listarcamas", { habitacionId: fila.id, soloActivas: 0 }).then(function (resultado) {
+                var camas = resultado.filas || [];
+                var contenedor = document.createElement("div");
+                contenedor.className = "panel-camas-habitacion";
+                var tituloHab = document.createElement("p");
+                tituloHab.textContent = "Habitación " + (fila.nombre || fila.id) + " — inventario por plaza";
+                contenedor.appendChild(tituloHab);
+                if (!camas.length) {
+                    var vacio = document.createElement("p");
+                    vacio.textContent = "No hay camas activas. Guarde la habitación con N° camas para generarlas.";
+                    contenedor.appendChild(vacio);
+                }
+                camas.forEach(function (cama) {
+                    var tarjeta = document.createElement("div");
+                    tarjeta.className = "tarjeta-cama";
+                    var resumen = document.createElement("p");
+                    var tipo = cama.tipoCamaNombre
+                        ? cama.tipoCamaNombre + " (" + (cama.tipoCamaAnchoCm || "?") + "×" + (cama.tipoCamaLargoCm || "?") + " cm)"
+                        : "Sin tipo asignado";
+                    var estadoPlaza = cama.isActive === false || cama.isActive === 0 ? " — Plaza inactiva (IsActive)" : "";
+                    resumen.textContent = (cama.codigoCama || "Cama") + " — " + tipo
+                        + (cama.habilitada ? " — Habilitada" : " — No habilitada")
+                        + estadoPlaza;
+                    tarjeta.appendChild(resumen);
+                    var editar = dependencias.boton ? dependencias.boton("Editar inventario", "accion-fila", function () {
+                        abrirFormularioCama(fila, cama, catalogo);
+                    }) : document.createElement("button");
+                    if (!dependencias.boton) {
+                        editar.textContent = "Editar inventario";
+                        editar.addEventListener("click", function () { abrirFormularioCama(fila, cama, catalogo); });
+                    }
+                    tarjeta.appendChild(editar);
+                    contenedor.appendChild(tarjeta);
+                });
+                dependencias.abrirPanel("Camas de la habitación", contenedor);
+            });
+        }).catch(function (error) { dependencias.mostrarAviso(error.message, "error"); });
+    }
+
+    function abrirFormularioCama(habitacion, cama, catalogo) {
+        var tiposOpts = opcionesTiposCama(catalogo);
+        var form = dependencias.formulario([
+            dependencias.seccion("Plaza", [
+                dependencias.campo("codigoCama", "Código", "text", [], {
+                    requerido: true,
+                    valor: cama.codigoCama || ""
+                }),
+                dependencias.campo("tipoCamaId", "Tipo de cama", "select", tiposOpts, {
+                    valor: cama.tipoCamaId ? String(cama.tipoCamaId) : ""
+                }),
+                dependencias.campo("habilitada", "Habilitada (operativa)", "select", [
+                    { value: "1", text: "Sí" },
+                    { value: "0", text: "No" }
+                ], { valor: cama.habilitada ? "1" : "0" }),
+                dependencias.campo("plazaActiva", "Plaza activa (IsActive)", "select", [
+                    { value: "1", text: "Sí — en inventario de la habitación" },
+                    { value: "0", text: "No — baja lógica" }
+                ], { valor: cama.isActive === false || cama.isActive === 0 ? "0" : "1" })
+            ]),
+            dependencias.seccion("Colchón", [
+                dependencias.campo("fechaColchon", "Fecha cambio colchón", "date", [], {
+                    valor: fechaCampo(cama.fechaColchon)
+                }),
+                dependencias.campo("colchonObservacion", "Observación colchón", "textarea", [], {
+                    valor: cama.colchonObservacion || ""
+                })
+            ]),
+            dependencias.seccion("Ropa de cama", [
+                dependencias.campo("fechaCambioRopa", "Fecha cambio ropa", "date", [], {
+                    valor: fechaCampo(cama.fechaCambioRopa)
+                }),
+                dependencias.campo("ropaCamaObservacion", "Observación ropa", "textarea", [], {
+                    valor: cama.ropaCamaObservacion || ""
+                })
+            ])
+        ], "Guardar", true, function (datos) {
+            return mid("guardarcama", {
+                id: cama.id,
+                habitacionId: habitacion.id,
+                codigoCama: (datos.codigoCama || "").trim(),
+                tipoCamaId: dependencias.numero(datos.tipoCamaId) || null,
+                habilitada: datos.habilitada === "1",
+                inactivo: datos.plazaActiva === "0",
+                orden: cama.orden || 0,
+                fechaColchon: datos.fechaColchon || null,
+                colchonObservacion: (datos.colchonObservacion || "").trim() || null,
+                fechaCambioRopa: datos.fechaCambioRopa || null,
+                ropaCamaObservacion: (datos.ropaCamaObservacion || "").trim() || null
+            }).then(function () {
+                dependencias.mostrarAviso("Cama guardada.", "success");
+                return abrirCamasHabitacion(habitacion);
+            });
+        });
+        dependencias.abrirPanel("Editar cama — " + (habitacion.nombre || ""), form);
+    }
+
+  function pintarResultadoImportacion(contenedor, datos) {
+        contenedor.replaceChildren();
+        var rechazadas = (datos.filas || []).filter(function (fila) { return !fila.procesada; });
+        var titulo = document.createElement("h3");
+        titulo.textContent = "Resultado de la importación";
+        var resumen = document.createElement("dl");
+        resumen.className = "importacion-resumen";
+        [
+            ["Total de filas", datos.filas.length],
+            ["Procesadas", datos.filas.length - rechazadas.length],
+            ["No procesadas", rechazadas.length]
+        ].forEach(function (dato) {
+            var tarjeta = document.createElement("div");
+            var etiqueta = document.createElement("dt");
+            var cantidad = document.createElement("dd");
+            etiqueta.textContent = dato[0];
+            cantidad.textContent = dato[1];
+            tarjeta.append(etiqueta, cantidad);
+            resumen.append(tarjeta);
+        });
+        contenedor.append(titulo, resumen);
+        if (!rechazadas.length) {
+            var completo = document.createElement("p");
+            completo.className = "importacion-completa";
+            completo.textContent = "No hay filas pendientes de revisión.";
+            contenedor.append(completo);
+            return;
+        }
+        dependencias.mostrarAviso("Hay filas de la importación pendientes de revisión.", "error");
+        var subtitulo = document.createElement("h4");
+        subtitulo.textContent = "Detalle de filas no procesadas";
+        var lista = document.createElement("ol");
+        lista.className = "importacion-errores";
+        rechazadas.forEach(function (x) {
+            var item = document.createElement("li");
+            var fila = document.createElement("span");
+            fila.className = "importacion-fila";
+            fila.textContent = "Fila " + x.numeroFila;
+            var mensaje = document.createElement("span");
+            mensaje.textContent = x.mensaje;
+            item.append(fila, mensaje);
+            lista.append(item);
+        });
+        contenedor.append(subtitulo, lista);
+    }
+
+    function abrirImportacionCamas() {
+        var form = document.querySelector("form[data-formulario='importacion-camas']");
+        if (!form) {
+            dependencias.mostrarAviso("No se encontró el formulario de importación en la página.", "error");
+            return;
+        }
+        var clon = form.cloneNode(true);
+        clon.hidden = false;
+        clon.removeAttribute("aria-hidden");
+        var resultado = clon.querySelector(".importacion-resultado");
+        var importar = clon.querySelector("button[type='submit']");
+        clon.querySelector("[data-accion='cerrar-panel']").addEventListener("click", dependencias.cerrarPanel);
+        clon.addEventListener("submit", function (evento) {
+            evento.preventDefault();
+            if (!clon.reportValidity()) return;
+            var archivoInput = clon.querySelector("input[name='archivo']");
+            if (!archivoInput.files[0]) return;
+            importar.disabled = true;
+            resultado.replaceChildren();
+            dependencias.enviarArchivo(rutaMid, archivoInput.files[0], {}).then(function (info) {
+                var datos = info.registros || info;
+                pintarResultadoImportacion(resultado, datos);
+                var activo = document.querySelector(".modulo.modulo-habitaciones:not([hidden])");
+                if (activo) dependencias.cargar(activo.dataset.id, recargaSinBloqueo);
+            }).catch(function (error) {
+                dependencias.mostrarAviso(error.message, "error");
+            }).finally(function () { importar.disabled = false; });
+        });
+        dependencias.abrirPanel("Carga masiva de camas", clon);
+    }
+
     return {
         filtros: filtros,
         filtroInicial: filtroInicial,
@@ -366,6 +750,12 @@ export function crearHabitacion(dependencias) {
         inactivarHabitacion: inactivarHabitacion,
         inactivarBano: inactivarBano,
         activarBano: activarBano,
-        alternarEstadoBano: alternarEstadoBano
+        alternarEstadoBano: alternarEstadoBano,
+        abrirNuevoTipoCama: abrirNuevoTipoCama,
+        abrirEdicionTipoCama: abrirEdicionTipoCama,
+        alternarEstadoTipoCama: alternarEstadoTipoCama,
+        abrirCamasHabitacion: abrirCamasHabitacion,
+        abrirImportacionCamas: abrirImportacionCamas,
+        enlazarSincronizacionListado: enlazarSincronizacionListado
     };
 }

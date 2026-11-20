@@ -1,17 +1,28 @@
+import { encabezadosModulo } from "./encabezados-tabla.js";
+import { enlazarTooltipsCelda, ocultarTooltipCelda } from "./celda-truncada.js";
+
 export function crearTablas() {
-    function crear(columnas) {
+    /** Fallback cuando el panel no viene anclado desde Razor: arma la misma tabla “tonta” que _TablaModulo.cshtml. */
+    function crear(encabezados, modo) {
+        var titulos = encabezados;
+        if ((!titulos || !titulos.length) && modo) titulos = encabezadosModulo(modo);
         var tabla = document.createElement("table");
-        tabla.className = "tabla";
+        tabla.className = "tabla modulo-tabla";
+        if (modo) tabla.dataset.modulo = modo;
         var cabecera = document.createElement("thead");
         var fila = document.createElement("tr");
-        columnas.forEach(function (columna) {
+        (titulos || []).forEach(function (columna) {
             var th = document.createElement("th");
+            th.scope = "col";
             th.textContent = columna;
             fila.append(th);
         });
         cabecera.append(fila);
         tabla.append(cabecera, document.createElement("tbody"));
-        return tabla;
+        var envoltorio = document.createElement("div");
+        envoltorio.className = "modulo-tabla-contenedor";
+        envoltorio.append(tabla);
+        return envoltorio;
     }
 
     function inicializar(nodo, columnas, ordenInicial) {
@@ -21,6 +32,7 @@ export function crearTablas() {
 
         var opciones = {
             columns: columnas,
+            autoWidth: false,
             language: {
                 emptyTable: t("No hay registros para mostrar"),
                 search: t("Buscar:"),
@@ -31,11 +43,71 @@ export function crearTablas() {
                 paginate: { previous: t("Anterior"), next: t("Siguiente") }
             }
         };
+        if (window.DataTable && DataTable.Responsive) {
+            opciones.responsive = {
+                breakpoints: [
+                    { name: "desktop", width: Infinity },
+                    { name: "tablet", width: 1024 },
+                    { name: "mobile", width: 768 }
+                ],
+                details: {
+                    type: "column",
+                    target: "tr"
+                }
+            };
+            opciones.columnDefs = (columnas || []).map(function (columna, indice) {
+                var prioridad = columna && columna.responsivePriority != null
+                    ? columna.responsivePriority
+                    : (indice < 2 ? indice + 1 : 100 + indice);
+                return { targets: indice, responsivePriority: prioridad };
+            });
+        }
         if (ordenInicial) opciones.order = ordenInicial;
-        var tabla = new DataTable(nodo.querySelector("table"), opciones);
-        tabla.on("draw", function () { completarFilas(tabla); });
+        var elementoTabla = nodo.querySelector("table.modulo-tabla, table.tabla");
+        if (!elementoTabla) {
+            throw new Error("No hay tabla en el panel del módulo.");
+        }
+        var tabla = new DataTable(elementoTabla, opciones);
+        tabla.on("draw", function () {
+            completarFilas(tabla);
+            enlazarTooltipsCelda(nodo);
+            ocultarTooltipCelda();
+        });
         completarFilas(tabla);
+        enlazarTooltipsCelda(nodo);
         return tabla;
+    }
+
+    function idRegistro(fila) {
+        if (!fila) return null;
+        var id = fila.id != null ? fila.id : fila.Id;
+        return id == null ? null : Number(id);
+    }
+
+    function idDesdeDatosFila(datos) {
+        if (!datos) return null;
+        if (datos._fila != null) return idRegistro(datos._fila);
+        if (datos.acciones != null && typeof datos.acciones === "object") return idRegistro(datos.acciones);
+        return idRegistro(datos);
+    }
+
+    function indiceEnFilas(filas, id) {
+        for (var i = 0; i < filas.length; i++) {
+            if (idRegistro(filas[i]) === id) return i;
+        }
+        return -1;
+    }
+
+    function filaApiPorId(api, id) {
+        var numeroId = Number(id);
+        var encontrada = null;
+        api.rows().every(function () {
+            if (idDesdeDatosFila(this.data()) === numeroId) {
+                encontrada = this;
+                return false;
+            }
+        });
+        return encontrada;
     }
 
     function pintar(nodo, filas, mapear) {
@@ -44,6 +116,47 @@ export function crearTablas() {
         api.clear();
         filas.forEach(function (fila) { api.row.add(mapear(fila)); });
         api.draw();
+    }
+
+    function quitarFila(nodo, id) {
+        if (id == null) return;
+        var numeroId = Number(id);
+        var filas = nodo._filas || [];
+        var idx = indiceEnFilas(filas, numeroId);
+        if (idx >= 0) filas.splice(idx, 1);
+        nodo._filas = filas;
+        var api = nodo._tabla;
+        if (!api) return;
+        var fila = filaApiPorId(api, numeroId);
+        if (fila) fila.remove();
+        api.draw(false);
+    }
+
+  /** Actualiza una fila en memoria y en DataTables sin repintar todo el listado. */
+    function sincronizarFila(nodo, id, filaOrigen, mapear, repintarAcciones) {
+        if (id == null || !filaOrigen) return;
+        var numeroId = Number(id);
+        var filas = nodo._filas || [];
+        var idx = indiceEnFilas(filas, numeroId);
+        if (idx >= 0) filas[idx] = filaOrigen;
+        else filas.push(filaOrigen);
+        nodo._filas = filas;
+        var api = nodo._tabla;
+        if (!api) return;
+        var mapeada = mapear(filaOrigen);
+        var fila = filaApiPorId(api, numeroId);
+        if (fila) {
+            fila.data(mapeada);
+            fila.invalidate();
+            api.draw(false);
+            var indice = fila.index();
+            if (repintarAcciones) {
+                var celdaAcciones = api.cell(indice, 0).node();
+                if (celdaAcciones) celdaAcciones.replaceChildren(repintarAcciones(mapeada));
+            }
+            return;
+        }
+        api.row.add(mapeada).draw(false);
     }
 
     function completarFilas(api) {
@@ -83,5 +196,12 @@ export function crearTablas() {
         if (nodo._tabla) nodo._tabla.destroy();
     }
 
-    return { crear: crear, inicializar: inicializar, pintar: pintar, destruir: destruir };
+    return {
+        crear: crear,
+        inicializar: inicializar,
+        pintar: pintar,
+        sincronizarFila: sincronizarFila,
+        quitarFila: quitarFila,
+        destruir: destruir
+    };
 }

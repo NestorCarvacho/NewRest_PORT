@@ -12,7 +12,7 @@ public sealed class ConsultaHabitacion(IFabricaConexionSql fabrica) : IConsultaH
     {
         using var conexion = fabrica.Crear();
         var filas = await conexion.QueryAsync<HabitacionListada>(new CommandDefinition(
-            "dbo.sp_Habitacion_Listar",
+            "dbo.he_sp_habitacion_listar",
             new
             {
                 filtro.EmpresaMandanteId,
@@ -22,7 +22,8 @@ public sealed class ConsultaHabitacion(IFabricaConexionSql fabrica) : IConsultaH
                 filtro.TipoInstalacionId,
                 filtro.Estado,
                 filtro.SoloActivas,
-                filtro.SoloReservables
+                filtro.SoloReservables,
+                HabitacionId = filtro.HabitacionId
             },
             commandType: CommandType.StoredProcedure,
             commandTimeout: 120,
@@ -34,8 +35,21 @@ public sealed class ConsultaHabitacion(IFabricaConexionSql fabrica) : IConsultaH
     {
         using var conexion = fabrica.Crear();
         return await conexion.QuerySingleOrDefaultAsync<HabitacionDetalle>(new CommandDefinition(
-            "dbo.sp_Habitacion_Obtener",
+            "dbo.he_sp_habitacion_obtener",
             new { Id = id, CampamentoId = campamentoId },
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken));
+    }
+
+    public async Task<int?> ObtenerIdPorNombreEnCampamentoAsync(
+        int campamentoId, string nombre, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(nombre))
+            return null;
+        using var conexion = fabrica.Crear();
+        return await conexion.QuerySingleOrDefaultAsync<int?>(new CommandDefinition(
+            "dbo.he_sp_habitacion_id_por_nombre",
+            new { CampamentoId = campamentoId, Nombre = nombre.Trim() },
             commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));
     }
@@ -44,7 +58,7 @@ public sealed class ConsultaHabitacion(IFabricaConexionSql fabrica) : IConsultaH
     {
         using var conexion = fabrica.Crear();
         using var multi = await conexion.QueryMultipleAsync(new CommandDefinition(
-            "dbo.sp_Habitacion_Catalogo",
+            "dbo.he_sp_habitacion_catalogo",
             new { CampamentoId = campamentoId, MineraId = empresaMandanteId },
             commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));
@@ -56,6 +70,7 @@ public sealed class ConsultaHabitacion(IFabricaConexionSql fabrica) : IConsultaH
         var tipos = (await multi.ReadAsync<OpcionCatalogo>()).AsList();
         var standards = (await multi.ReadAsync<OpcionCatalogo>()).AsList();
         IReadOnlyList<OpcionCatalogo> banos = [];
+        IReadOnlyList<OpcionCatalogo> tiposCama = [];
         if (!multi.IsConsumed)
         {
             try
@@ -67,7 +82,18 @@ public sealed class ConsultaHabitacion(IFabricaConexionSql fabrica) : IConsultaH
                 /* catálogo sin 7.º result set (pre-002) */
             }
         }
-        return new CatalogoHabitacion(pabellones, modulos, sexos, estados, tipos, standards, banos);
+        if (!multi.IsConsumed)
+        {
+            try
+            {
+                tiposCama = (await multi.ReadAsync<OpcionCatalogo>()).AsList();
+            }
+            catch (InvalidOperationException)
+            {
+                /* catálogo sin 8.º result set (pre CU-HAB-02) */
+            }
+        }
+        return new CatalogoHabitacion(pabellones, modulos, sexos, estados, tipos, standards, banos, tiposCama);
     }
 
     private sealed class OpcionListaFila

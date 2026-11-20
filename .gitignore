@@ -53,28 +53,28 @@ CodeCoverage/
 
 # NUnit
 *.VisualState.xml
+TestResult.xml
 nunit-*.xml
 
 
-# docs
-docs/
-.docs/
-Docs/
-
-# visual studio
-.vs/
-*.user
-
-# app setting bkp
-*.bkp
+# secretos y configuración local (SGH 1.9)
 appsettings.Development.json
-appsettings.Production.json
+appsettings.*.local.json
+**/secrets.json
+**/user-secrets.json
 
-# Docs
+# Copias locales de scripts HOTELDB (raíz del repo; uso personal)
+/scripts-ejecutar/
+
+.slqs/
+slqs/
+
+# IDE and editor folders
+.vs/
+.vscode/
+.vs
+
+# scripts
 Docs/
-
-# demo
-SGH.Demo/
-
-# agent
-.cursor/
+Docs/**/bin/
+Docs/**/obj/

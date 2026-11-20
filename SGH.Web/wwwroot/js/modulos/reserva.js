@@ -1,7 +1,30 @@
 export function crearReserva(dependencias) {
+  var sincronizacionListado = null;
+
+  function enlazarSincronizacionListado(deps) {
+        sincronizacionListado = deps;
+    }
+
+    function filasDeRespuesta(respuesta) {
+        if (!respuesta) return [];
+        if (Array.isArray(respuesta)) return respuesta;
+        if (Array.isArray(respuesta.filas)) return respuesta.filas;
+        return [];
+    }
+
+    function contextoReservaVisible() {
+        var activo = document.querySelector('.modulo[data-id="reserva"]:not([hidden])');
+        if (!activo) activo = document.querySelector(".modulo:not([hidden])");
+        if (!activo || activo.dataset.id !== "reserva") return null;
+        return { nodo: activo };
+    }
+
     function filtros() {
         var catalogo = dependencias.obtenerCatalogo() || { grupos: [], origenes: [], pasajeros: [], habitaciones: [], turnos: [] };
-        return [
+        return dependencias.camposPeriodoFiltro(dependencias.campo, {
+            etiquetaPeriodo: "Período (fecha reserva)",
+            reservaNombres: true
+        }).concat([
             dependencias.campo("grupo", "Grupo Empresa", "select", dependencias.aOpcion(catalogo.grupos)),
             dependencias.campo("origen", "Origen reserva", "select", dependencias.aOpcion(catalogo.origenes)),
             dependencias.campo("solicitud", "# Solicitud"),
@@ -20,12 +43,11 @@ export function crearReserva(dependencias) {
             dependencias.campo("pasajero", "Pasajero", "select", dependencias.aOpcion(catalogo.pasajeros)),
             dependencias.campo("habitacion", "Habitación", "select", dependencias.aOpcion(catalogo.habitaciones)),
             dependencias.campo("agua", "Tiene Agua?", "select", [{ value: "1", text: "SI" }, { value: "2", text: "NO" }])
-        ];
+        ]);
     }
 
     function filtroInicial(modo) {
-        var rango = dependencias.rangoReservaInicial();
-        if (modo === "reserva") return rango;
+        if (modo === "reserva") return dependencias.filtroInicialPeriodo({ reservaNombres: true });
         return null;
     }
 
@@ -96,8 +118,7 @@ export function crearReserva(dependencias) {
                 estado: datos.estado || fila.estadoNumero || "P",
                 tieneAgua: false
             }).then(function () {
-                var activo = document.querySelector(".modulo:not([hidden])");
-                return activo ? dependencias.cargar(activo.dataset.id) : null;
+                return refrescarFilaEnListado(fila.id);
             });
         });
         dependencias.abrirPanel("Editar reserva " + fila.id, form);
@@ -113,29 +134,63 @@ export function crearReserva(dependencias) {
             fechaSalida: datos.salida,
             observacion: datos.observaciones
         }).then(function (resultado) {
-            return dependencias.cargar(id).then(function () {
+            return refrescarFilaEnListado(resultado.id).then(function () {
                 dependencias.mostrarAviso("Reserva creada N° " + resultado.id + ".", "success");
             });
         });
     }
 
-    function buscar(filtro) {
-        return dependencias.enviar("/Reserva/Mid/MidReservas.cs", {
+    function payloadListar(filtro, reservaId) {
+        var payload = dependencias.normalizarFiltroPeriodo
+            ? dependencias.normalizarFiltroPeriodo(filtro)
+            : (dependencias.aplicarPresetPeriodo
+                ? dependencias.aplicarPresetPeriodo(filtro, filtro && filtro.periodo)
+                : filtro);
+        var cuerpo = {
             opcion: "listar",
-            areaId: filtro.grupo,
-            origen: filtro.origen,
-            solicitudId: filtro.solicitud,
-            estado: filtro.estado,
-            fechaReserva: filtro.reserva,
-            fechaReservaDesde: filtro.reservaDesde,
-            fechaReservaHasta: filtro.reservaHasta,
-            fechaLlegada: filtro.llegada,
-            fechaSalida: filtro.salida,
-            checkIn: filtro.checkin,
-            checkOut: filtro.checkout,
-            pasajeroId: filtro.pasajero,
-            habitacionId: filtro.habitacion,
-            tieneAgua: filtro.agua
+            areaId: payload.grupo,
+            origen: payload.origen,
+            solicitudId: payload.solicitud,
+            estado: payload.estado,
+            fechaReserva: payload.reserva,
+            fechaReservaDesde: payload.reservaDesde,
+            fechaReservaHasta: payload.reservaHasta,
+            fechaLlegada: payload.llegada,
+            fechaSalida: payload.salida,
+            checkIn: payload.checkin,
+            checkOut: payload.checkout,
+            pasajeroId: payload.pasajero,
+            habitacionId: payload.habitacion,
+            tieneAgua: payload.agua
+        };
+        if (reservaId) cuerpo.id = reservaId;
+        return cuerpo;
+    }
+
+    function buscar(filtro, enviarMid) {
+        var enviar = enviarMid || dependencias.enviar;
+        return enviar("/Reserva/Mid/MidReservas.cs", payloadListar(filtro, 0));
+    }
+
+    function buscarUnaReserva(reservaId, enviarMid) {
+        var ctx = contextoReservaVisible();
+        var filtro = ctx && ctx.nodo._filtro ? ctx.nodo._filtro : {};
+        var enviar = enviarMid || dependencias.enviar;
+        return enviar("/Reserva/Mid/MidReservas.cs", payloadListar(filtro, reservaId)).then(filasDeRespuesta).then(function (filas) {
+            return filas[0] || null;
+        });
+    }
+
+    function refrescarFilaEnListado(reservaId) {
+        var ctx = contextoReservaVisible();
+        if (!ctx || !sincronizacionListado) {
+            return dependencias.cargar("reserva", { bloquearPantalla: false, avisarConteoFilas: false });
+        }
+        return buscarUnaReserva(reservaId).then(function (fila) {
+            if (!fila) return;
+            sincronizacionListado.sincronizarFila(ctx.nodo, reservaId, fila, "reserva");
+        }).catch(function () {
+            return dependencias.cargar("reserva", { bloquearPantalla: false, avisarConteoFilas: false });
         });
     }
 
@@ -195,6 +250,8 @@ export function crearReserva(dependencias) {
         abrirEdicion: abrirEdicion,
         crear: crear,
         buscar: buscar,
+        refrescarFilaEnListado: refrescarFilaEnListado,
+        enlazarSincronizacionListado: enlazarSincronizacionListado,
         fila: fila,
         columnas: columnas
     };

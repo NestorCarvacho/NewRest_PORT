@@ -11,7 +11,8 @@ export function crearNavegacion(dependencias) {
         if (orden.indexOf(id) < 0) {
             orden.push(id);
             solapas.append(crearSolapa(id, modulo.titulo));
-            paneles.append(dependencias.crearPanel(id, modulo));
+            var panel = dependencias.crearPanel(id, modulo);
+            if (!paneles.contains(panel)) paneles.append(panel);
         }
         activar(id);
     }
@@ -46,6 +47,7 @@ export function crearNavegacion(dependencias) {
         });
         paneles.querySelectorAll(".modulo").forEach(function (nodo) {
             var visible = nodo.dataset.id === id;
+            if (!visible && dependencias.cancelarCargaNodo) dependencias.cancelarCargaNodo(nodo);
             nodo.hidden = !visible;
             if (!visible) return;
             if (!window.DataTable) {
@@ -80,6 +82,7 @@ export function crearNavegacion(dependencias) {
         orden.splice(indice, 1);
         solapas.querySelector('[data-id="' + id + '"]').remove();
         var nodo = paneles.querySelector('[data-id="' + id + '"]');
+        if (dependencias.cancelarCargaNodo) dependencias.cancelarCargaNodo(nodo);
         dependencias.mostrarEstado(nodo, "");
         dependencias.destruirTabla(nodo);
         nodo.remove();
