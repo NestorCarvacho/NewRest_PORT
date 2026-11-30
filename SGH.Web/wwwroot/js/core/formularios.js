@@ -228,8 +228,8 @@ export function crearFormularios(dependencias) {
             });
             form.append(grilla);
         });
-        dependencias.enlazar(form);
         inicializarSelectores(form);
+        dependencias.enlazar(form);
         var pie = document.createElement("div");
         pie.className = "formulario-pie";
         var soloConsulta = !!opciones.soloConsulta;
