@@ -101,7 +101,15 @@ public class AlcanceReservaTests
     public async Task ReservaDeOtroCampamentoNoSeActualiza()
     {
         var comando = new ComandoReservaFalso();
-        var consulta = new ConsultaReservaFalsa { ReservasPropias = [12] };
+        var consulta = new ConsultaReservaFalsa
+        {
+            ReservasPropias = [12],
+            Filas =
+            [
+                new ReservaListada(12, 2, 3, 4, 5, "G", "P", "H", "Asignada", "A",
+                    "01/01/2026", "02/01/2026", null, "", "")
+            ]
+        };
         var caso = new RegistrarMovimientoReserva.ActualizarReserva(comando, consulta);
         var fecha = new DateTime(2026, 11, 7, 10, 0, 0);
 
