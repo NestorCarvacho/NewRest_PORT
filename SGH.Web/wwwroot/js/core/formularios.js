@@ -1,3 +1,12 @@
+var UMBRAL_OPCIONES_SELECT2 = 15;
+
+export function selectUsaSelect2(select) {
+    if (!select || !select.classList.contains("selector-buscable")) return false;
+    if (select.getAttribute("data-catalogo")) return true;
+    if (select.getAttribute("data-select2") === "1") return true;
+    return select.options.length > UMBRAL_OPCIONES_SELECT2;
+}
+
 export function crearFormularios(dependencias) {
     function seccion(titulo, campos) {
         return { titulo: titulo, campos: campos };
@@ -79,8 +88,12 @@ export function crearFormularios(dependencias) {
         var control;
         if (definicion.tipo === "select") {
             control = document.createElement("select");
-            control.className = "selector-buscable";
             control._opciones = opcionesDe(definicion);
+            var vacioExtra = definicion.sinVacio ? 0 : 1;
+            var totalOpciones = control._opciones.length + vacioExtra;
+            if (definicion.busqueda === true || totalOpciones > UMBRAL_OPCIONES_SELECT2) {
+                control.className = "selector-buscable";
+            }
             if (!definicion.sinVacio) {
                 var todos = document.createElement("option");
                 todos.value = "";
@@ -181,7 +194,9 @@ export function crearFormularios(dependencias) {
         }
 
         destruirSelectores(form);
-        window.jQuery(form).find("select.selector-buscable").select2({
+        window.jQuery(form).find("select.selector-buscable").filter(function () {
+            return selectUsaSelect2(this);
+        }).select2({
             width: "100%",
             minimumResultsForSearch: 0,
             language: {
@@ -191,12 +206,6 @@ export function crearFormularios(dependencias) {
             dropdownParent: window.jQuery("#panel-lateral")
         }).on("select2:select select2:unselect", function () {
             this.dispatchEvent(new Event("change", { bubbles: true }));
-        }).on("select2:open", function () {
-            this.blur();
-        }).each(function () {
-            this.addEventListener("mousedown", function (evento) {
-                evento.preventDefault();
-            }, true);
         });
     }
 
