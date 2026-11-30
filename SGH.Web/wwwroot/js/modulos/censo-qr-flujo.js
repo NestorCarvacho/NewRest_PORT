@@ -174,15 +174,9 @@ export function crearCensoQrFlujo(dependencias) {
             cerrar();
             if (alTerminar) alTerminar(estado.fecha);
         }).catch(function (error) {
-            if (!error || !error.sghEncolado) {
-                encolarCensoQr(payload, meta);
-            }
+            encolarCensoQr(payload, meta);
             actualizarBannerOffline();
-            var msg = error && error.message ? error.message : "No se pudo guardar.";
-            if (msg.indexOf("pendiente") === -1) {
-                msg += " El censo quedó pendiente para sincronizar.";
-            }
-            dependencias.mostrarAviso(msg, "warning");
+            dependencias.mostrarAviso(error.message + " El censo quedó pendiente para sincronizar.", "warning");
             cerrar();
             if (alTerminar) alTerminar(estado.fecha);
         });

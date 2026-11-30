@@ -45,10 +45,6 @@
             </div>
             <partial name="_SelectorIdioma" />
             <partial name="_SelectorTema" />
-            @if (User.Identity?.IsAuthenticated == true)
-            {
-                <partial name="_SelectorRed" />
-            }
             <div class="usuario">
                 @if (User.Identity?.IsAuthenticated == true)
                 {
@@ -60,7 +56,7 @@
                         <p>@User.Identity.Name</p>
                         <p class="version">versión @Configuracion["Aplicacion:Version"]</p>
                         <button type="button" data-preferencias-cookies>Preferencias de cookies</button>
-                        <form method="post" asp-page="/Cuenta/Salir" data-accion="cerrar-sesion">
+                        <form method="post" asp-page="/Cuenta/Salir">
                             <button type="submit">Salir</button>
                         </form>
                     </div>
@@ -103,10 +99,6 @@
     <script src="https://cdn.datatables.net/responsive/3.0.4/js/dataTables.responsive.min.js"></script>
     <script src="~/js/core/idioma.js" asp-append-version="true"></script>
     <script src="~/js/aviso-cookies.js" asp-append-version="true"></script>
-    @if (User.Identity?.IsAuthenticated == true)
-    {
-        <script type="module" src="~/js/offline-sesion.js" asp-append-version="true"></script>
-    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
