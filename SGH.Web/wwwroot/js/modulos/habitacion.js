@@ -346,7 +346,10 @@ export function crearHabitacion(dependencias) {
                 vacio.textContent = "—";
                 select.append(vacio);
                 dependencias.aOpcion(filas.map(function (b) {
-                    return { id: b.id, nombre: b.codigoNombre };
+                    return {
+                        id: b.id,
+                        etiqueta: b.codigoNombre || b.CodigoNombre || ("Baño " + b.id)
+                    };
                 })).forEach(function (op) {
                     var opt = document.createElement("option");
                     opt.value = op.value;
@@ -385,7 +388,7 @@ export function crearHabitacion(dependencias) {
                 dependencias.campo("nombre", "Código / nombre", "text", [], { requerido: true, valor: fila ? fila.nombre : "" })
             ]),
             dependencias.seccion("Características", [
-                dependencias.campo("sexo", "Sexo", "select", opcionesSexo(catalogo), { requerido: true, valor: fila ? fila.sexo : "" }),
+                dependencias.campo("sexo", "Género", "select", opcionesSexo(catalogo), { requerido: true, valor: fila ? fila.sexo : "" }),
                 dependencias.campo("tipoInstalacionId", "Tipo de alojamiento", "select", opcionesTiposInstalacion(catalogo), {
                     requerido: true,
                     valor: fila && fila.tipoInstalacionId ? fila.tipoInstalacionId : ""
