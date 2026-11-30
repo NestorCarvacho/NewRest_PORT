@@ -32,3 +32,14 @@ Al usar asignación automática (y opcionalmente al asignar manual), respetar la
 
 - Cambiar sexo de habitación en caliente.
 - Reglas de convivencia por empresa o estándar de habitación más allá del sexo.
+
+## Estado de implementación (nov 2026)
+
+| Fase | Estado |
+|------|--------|
+| 1–2 Género en listado pasajeros (`Genero` vía `Usuarios` + DTO/Mid JSON) | Hecho |
+| 3 `ReglasSolicitudHabitacion` + corrección RN-02A `SexoCompatibleBano` | Hecho en `SGH.Domain` |
+| 4 Validación servidor en `GestionSolicitudes.AsignarHabitacionAsync` | Hecho |
+| 5 Asignar automático en `solicitud.js` (filtro + prioridad + mensajes) | Hecho |
+| 6 Pruebas unitarias dominio y solicitud | Hecho |
+| Listado baños filtrado por sexo habitación (`listarbanos` + formulario habitación) | Hecho |

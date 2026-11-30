@@ -116,10 +116,10 @@ public class GestionSolicitudesTests
         await Assert.ThrowsAsync<ArgumentException>(() => Caso.GenerarReservasAsync(42, 2, 0, 7, CancellationToken.None));
         await Assert.ThrowsAsync<ArgumentException>(() => Caso.GenerarReservasAsync(0, 2, 3, 7, CancellationToken.None));
         var falsoSinHabitacion = new Falso();
-        falsoSinHabitacion.Pasajeros = [new PasajeroSolicitudDto(1, 2, "A", null, null, null, null, null, null, null, null, null)];
+        falsoSinHabitacion.Pasajeros = [new PasajeroSolicitudDto(1, 2, "A", null, null, null, null, null, null, null, null, null, "M")];
         await Assert.ThrowsAsync<ArgumentException>(() =>
             new GestionSolicitudes(falsoSinHabitacion, falsoSinHabitacion).GenerarReservasAsync(42, 2, 3, 7, CancellationToken.None));
-        _falso.Pasajeros = [new PasajeroSolicitudDto(1, 2, "A", null, null, null, null, null, null, 10, "101", null)];
+        _falso.Pasajeros = [new PasajeroSolicitudDto(1, 2, "A", null, null, null, null, null, null, 10, "101", null, "M")];
         Assert.Equal(99, await Caso.GenerarReservasAsync(42, 2, 3, 7, CancellationToken.None));
         Assert.Equal((42, 2, 3, 7), _falso.Generacion);
     }
@@ -127,10 +127,29 @@ public class GestionSolicitudesTests
     [Fact]
     public async Task AsignacionValidaIdentificadoresYTransmiteAlcance()
     {
+        _falso.Pasajeros = [new PasajeroSolicitudDto(9, 2, "Ana", null, null, null, null, null, null, null, null, null, "F")];
+        _falso.HabitacionesDisponibles =
+        [
+            new(1, "P", 1, "M", 10, "101", 2, "F", null, null, 0, 0, 2)
+        ];
         await Assert.ThrowsAsync<ArgumentException>(() => Caso.AsignarHabitacionAsync(42, 9, 0, 2, 3, 7, CancellationToken.None));
         await Assert.ThrowsAsync<ArgumentException>(() => Caso.AsignarHabitacionAsync(42, 9, 10, 2, 0, 7, CancellationToken.None));
         await Caso.AsignarHabitacionAsync(42, 9, 10, 2, 3, 7, CancellationToken.None);
         Assert.Equal((42, 9, 10, 2, 3, 7), _falso.Asignacion);
+    }
+
+    [Fact]
+    public async Task AsignacionRechazaGeneroIncompatibleConSexoHabitacion()
+    {
+        _falso.Pasajeros = [new PasajeroSolicitudDto(9, 2, "Luis", "1-9", null, null, null, null, null, null, null, null, "M")];
+        _falso.HabitacionesDisponibles =
+        [
+            new(1, "P", 1, "M", 10, "102", 2, "F", null, null, 0, 0, 2)
+        ];
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            Caso.AsignarHabitacionAsync(42, 9, 10, 2, 3, 7, CancellationToken.None));
+        Assert.Contains("género", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(default, _falso.Asignacion);
     }
 
     [Fact]
@@ -176,6 +195,7 @@ public class GestionSolicitudesTests
         public (int, int, int, int) Anulacion { get; private set; }
         public (int, int, int) ListadoPasajeros { get; private set; }
         public IReadOnlyList<PasajeroSolicitudDto> Pasajeros { get; set; } = [];
+        public IReadOnlyList<HabitacionDisponibleSolicitudDto> HabitacionesDisponibles { get; set; } = [];
         public (int, int, int, int, int) Cupos { get; private set; }
         public (int, int, int, int) PasajeroEliminado { get; private set; }
         public GuardarPasajeroSolicitudDto? PasajeroGuardado { get; private set; }
@@ -214,7 +234,7 @@ public class GestionSolicitudesTests
 
         public Task<IReadOnlyList<HabitacionDisponibleSolicitudDto>> HabitacionesDisponiblesAsync(
             int id, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<HabitacionDisponibleSolicitudDto>>([]);
+            Task.FromResult(HabitacionesDisponibles);
 
         public Task<CatalogoSolicitudDto> CatalogoAsync(
             int empresaMandanteId, int campamentoId, int grupoId, CancellationToken cancellationToken) =>

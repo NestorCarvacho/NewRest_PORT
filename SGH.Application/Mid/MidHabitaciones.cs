@@ -1,5 +1,6 @@
 using SGH.Application.Habitacion.Interfaces;
 using SGH.Application.Sesion;
+using SGH.Domain.Habitacion;
 using SGH.Domain.Habitacion.Interfaces;
 
 namespace SGH.Application.Mid;
@@ -152,6 +153,12 @@ public sealed class MidHabitaciones(IGestionHabitaciones gestion, IPlanillaCamas
         var soloActivos = LecturaPeticion.EnteroOpcional(filtro, "soloActivos") ?? 1;
         var banoId = LecturaPeticion.Entero(filtro, "banoId");
         var filas = await gestion.ListarBanosAsync(sesion.CampamentoId, soloActivos, banoId, cancellationToken);
+        var sexoHabitacion = LecturaPeticion.Texto(filtro, "sexoHabitacion");
+        if (!string.IsNullOrWhiteSpace(sexoHabitacion))
+        {
+            filas = filas.Where(b =>
+                ReglasHabitacion.SexoCompatibleBano(sexoHabitacion, b.TipoSexo)).ToList();
+        }
         return EjecucionMid.Ok(RespuestaListado.ConTope(filas));
     }
 

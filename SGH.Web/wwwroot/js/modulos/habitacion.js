@@ -316,9 +316,37 @@ export function crearHabitacion(dependencias) {
         abrirFormularioHabitacion("editar", fila);
     }
 
+    function actualizarSelectBanosCompatible(form, sexoHabitacion, valorPreferido) {
+        var select = form.querySelector("[name='banoId']");
+        if (!select) return Promise.resolve();
+        return mid("listarbanos", { soloActivos: 1, sexoHabitacion: sexoHabitacion || "" })
+            .then(filasDeRespuesta)
+            .then(function (filas) {
+                var actual = valorPreferido != null ? String(valorPreferido) : select.value;
+                select.replaceChildren();
+                var vacio = document.createElement("option");
+                vacio.value = "";
+                vacio.textContent = "—";
+                select.append(vacio);
+                dependencias.aOpcion(filas.map(function (b) {
+                    return { id: b.id, nombre: b.codigoNombre };
+                })).forEach(function (op) {
+                    var opt = document.createElement("option");
+                    opt.value = op.value;
+                    opt.textContent = op.text;
+                    select.append(opt);
+                });
+                if (actual && Array.from(select.options).some(function (o) { return o.value === actual; })) {
+                    select.value = actual;
+                } else {
+                    select.value = "";
+                }
+                dependencias.actualizarSelector(select);
+            });
+    }
+
     function abrirFormularioHabitacion(opcion, fila) {
         var catalogo = obtenerCatalogo() || { pabellones: [], modulos: [], sexos: [], estadosHabitacion: [], tiposInstalacion: [], banos: [] };
-        var banosOpts = dependencias.aOpcion(catalogo.banos || []);
         var esAlta = opcion === "crear";
         var titulo = esAlta ? "Nueva habitación" : "Editar habitación";
         var estados = opcionesEstado(catalogo);
@@ -340,7 +368,7 @@ export function crearHabitacion(dependencias) {
                     requerido: true,
                     valor: fila && fila.tipoInstalacionId ? fila.tipoInstalacionId : ""
                 }),
-                dependencias.campo("banoId", "Baño", "select", banosOpts, { valor: fila && fila.banoId ? fila.banoId : "" }),
+                dependencias.campo("banoId", "Baño", "select", [{ value: "", text: "—" }], { valor: fila && fila.banoId ? fila.banoId : "" }),
                 dependencias.campo("cantidadCamas", "N° camas", "number", [], { requerido: true, valor: fila ? fila.cantidadCamas : 1 }),
                 dependencias.campo("estado", "Estado", "select", estados, {
                     sinVacio: estados.length > 0,
@@ -388,16 +416,28 @@ export function crearHabitacion(dependencias) {
             });
         });
         enlazarPabellonModulo(form, catalogo, fila ? fila.pabellonId : null, fila ? fila.moduloId : null);
+        var sexoCampo = form.querySelector("[name='sexo']");
+        function sincronizarBanosCompatibles(valorBano) {
+            var sexo = sexoCampo ? sexoCampo.value : (fila ? fila.sexo : "");
+            var preferido = valorBano != null ? valorBano : (fila && fila.banoId ? fila.banoId : "");
+            return actualizarSelectBanosCompatible(form, sexo, preferido);
+        }
+        if (sexoCampo) {
+            sexoCampo.addEventListener("change", function () {
+                sincronizarBanosCompatibles("").catch(function (error) {
+                    dependencias.mostrarAviso(error.message, "error");
+                });
+            });
+        }
+        sincronizarBanosCompatibles(fila && fila.banoId ? fila.banoId : "").catch(function (error) {
+            dependencias.mostrarAviso(error.message, "error");
+        });
         if (!esAlta && fila) {
             mid("obtener", { id: fila.id }).then(function (det) {
                 var min = form.querySelector("[name='minutosMin']");
                 if (min) min.value = String(det.tiempoHigienizacionMin || det.minutosMin || 0);
                 if (det.banoId) {
-                    var bano = form.querySelector("[name='banoId']");
-                    if (bano) {
-                        bano.value = String(det.banoId);
-                        dependencias.actualizarSelector(bano);
-                    }
+                    sincronizarBanosCompatibles(det.banoId).catch(function () { });
                 }
                 if (det.tipoInstalacionId) {
                     var tipoAloj = form.querySelector("[name='tipoInstalacionId']");

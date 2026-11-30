@@ -32,10 +32,48 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
             new { SolicitudId = id },
             commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
         var reservasPorPasajero = reservas.ToDictionary(r => r.PasajeroSolicitudId, r => r.NumeroReserva);
+        var generosPorUsuario = await CargarGenerosPasajerosAsync(
+            conexion, empresaMandanteId, filas, cancellationToken);
         return filas.Select(p => new PasajeroSolicitudDto(
             p.Id, p.UsuarioPasajeroId, p.NombrePasajero, p.Rut, p.TipoIdentificador,
             p.Empresa, p.Cargo, p.CheckIn, p.CheckOut, p.HabitacionId, p.Habitacion,
-            reservasPorPasajero.GetValueOrDefault(p.Id))).ToList();
+            reservasPorPasajero.GetValueOrDefault(p.Id),
+            p.UsuarioPasajeroId is > 0
+                ? generosPorUsuario.GetValueOrDefault(p.UsuarioPasajeroId.Value)
+                : NormalizarGeneroFila(p.Genero))).ToList();
+    }
+
+    private static string? NormalizarGeneroFila(string? genero)
+    {
+        if (string.IsNullOrWhiteSpace(genero))
+            return null;
+        var normalizado = genero.Trim().ToUpperInvariant();
+        return normalizado is "M" or "F" or "O" ? normalizado : null;
+    }
+
+    private static async Task<IReadOnlyDictionary<int, string?>> CargarGenerosPasajerosAsync(
+        IDbConnection conexion,
+        int empresaMandanteId,
+        IEnumerable<PasajeroFila> filas,
+        CancellationToken cancellationToken)
+    {
+        var ids = filas.Where(f => f.UsuarioPasajeroId is > 0)
+            .Select(f => f.UsuarioPasajeroId!.Value)
+            .Distinct()
+            .ToArray();
+        if (ids.Length == 0)
+            return new Dictionary<int, string?>();
+        var generos = await conexion.QueryAsync<GeneroUsuarioFila>(new CommandDefinition(
+            """
+            SELECT u.Id, u.Genero
+            FROM dbo.Usuarios AS u
+            WHERE u.EmpresaMandanteId = @empresaMandanteId AND u.Id IN @ids
+            """,
+            new { empresaMandanteId, ids },
+            cancellationToken: cancellationToken));
+        return generos.ToDictionary(
+            g => g.Id,
+            g => NormalizarGeneroFila(g.Genero));
     }
 
     private sealed class ReservaPasajeroFila
@@ -57,6 +95,13 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
         public string? CheckOut { get; set; }
         public int? HabitacionId { get; set; }
         public string? Habitacion { get; set; }
+        public string? Genero { get; set; }
+    }
+
+    private sealed class GeneroUsuarioFila
+    {
+        public int Id { get; set; }
+        public string? Genero { get; set; }
     }
 
     public async Task<IReadOnlyList<SolicitudListadaDto>> BuscarAsync(FiltroSolicitudesDto filtro, CancellationToken cancellationToken)
