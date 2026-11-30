@@ -17,6 +17,9 @@ public sealed class MidInformesCenso(
 {
     public const string Ruta = "Mid/MidInformesCenso.cs";
 
+    /// <summary>
+    /// Opciones disponibles en el Mid de Informes de Censo.
+    /// </summary>
     public static readonly IReadOnlyList<AccionApi> Opciones =
     [
         Accion("gestiondiaria", "Gestión diaria", "INF_GestionDia", "Consulta la gestión diaria del censo."),
@@ -28,6 +31,9 @@ public sealed class MidInformesCenso(
         Accion("descargarservicio", "Descargar servicio", "INF_EstadoPagoServicio", "Excel por servicio.")
     ];
 
+    /// <summary>
+    /// Ejecuta la opción seleccionada en el Mid de Informes de Censo.
+    /// </summary>
     public async Task<EjecucionMid> EjecutarAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         var bloqueo = AlcanceMid.BloquearSiSinAlcance(sesion);
@@ -47,6 +53,9 @@ public sealed class MidInformesCenso(
         };
     }
 
+    /// <summary>
+    /// Consulta la gestión diaria del censo según los datos proporcionados en el filtro.
+    /// </summary>
     private async Task<EjecucionMid> GestionDiariaAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         var fecha = LecturaPeticion.Fecha(LecturaPeticion.Texto(filtro, "fecha"));
@@ -59,6 +68,9 @@ public sealed class MidInformesCenso(
         return EjecucionMid.Ok(new { filas = resultado.Filas });
     }
 
+    /// <summary>
+    /// Genera el informe general del censo según los datos proporcionados en el filtro.
+    /// </summary>
     private async Task<EjecucionMid> InformeGeneralAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         var desde = LecturaPeticion.Fecha(LecturaPeticion.Texto(filtro, "desde"));
@@ -83,6 +95,9 @@ public sealed class MidInformesCenso(
             "application/vnd.ms-excel");
     }
 
+    /// <summary>
+    /// Consulta la ocupabilidad del censo según los datos proporcionados en el filtro.
+    /// </summary>
     private async Task<EjecucionMid> OcupabilidadAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         var desde = LecturaPeticion.Fecha(LecturaPeticion.Texto(filtro, "desde"));
@@ -103,6 +118,9 @@ public sealed class MidInformesCenso(
         return EjecucionMid.Ok(new { filas = resultado.Filas });
     }
 
+    /// <summary>
+    /// Consulta el estado de pago según los datos proporcionados en el filtro.
+    /// </summary>
     private async Task<EjecucionMid> ConsultarEstadoPagoAsync(FiltroPeticion filtro, DatosSesion sesion, bool descargar, CancellationToken cancellationToken)
     {
         var desde = LecturaPeticion.Fecha(LecturaPeticion.Texto(filtro, "desde"));
@@ -121,6 +139,9 @@ public sealed class MidInformesCenso(
             : EjecucionMid.Ok(new { filas = resultado.Filas });
     }
 
+    /// <summary>
+    /// Consulta el estado de pago de servicios según los datos proporcionados en el filtro.
+    /// </summary>
     private async Task<EjecucionMid> ConsultarEstadoPagoServicioAsync(FiltroPeticion filtro, DatosSesion sesion, bool descargar, CancellationToken cancellationToken)
     {
         var desde = LecturaPeticion.Fecha(LecturaPeticion.Texto(filtro, "desde"));

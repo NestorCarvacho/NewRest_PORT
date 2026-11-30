@@ -48,21 +48,13 @@ public static class ReglasHabitacion
         return null;
     }
 
-    /// <summary>RN-02: compatibilidad sexo habitación con tipo de sexo del baño.</summary>
-    public static bool SexoCompatibleBano(string? sexoHabitacion, string? tipoSexoBano)
-    {
-        if (string.IsNullOrWhiteSpace(tipoSexoBano))
-            return true;
-        var b = tipoSexoBano.Trim().ToUpperInvariant();
-        var h = NormalizarSexo(sexoHabitacion);
-        if (b is "MIXTO" or "M" or "F")
-            return true;
-        if (b is "HOMBRE" or "M")
-            return h is "M" or "MIXTO";
-        if (b is "MUJER" or "F")
-            return h is "F" or "MIXTO";
-        return SexoCompatible(sexoHabitacion, tipoSexoBano);
-    }
+    /// <summary>
+    /// RN-02: compatibilidad sexo habitación con tipo de sexo del baño.
+    /// </summary>
+    public static bool SexoCompatibleBano(
+        string? sexoHabitacion,
+        string? tipoSexoBano) =>
+        SexoCompatible(sexoHabitacion, tipoSexoBano);
 
     /// <summary>RN-02 simplificado entre dos códigos de sexo.</summary>
     public static bool SexoCompatible(string? sexoHabitacion, string? sexoComparar)
@@ -71,11 +63,16 @@ public static class ReglasHabitacion
             return true;
         var h = NormalizarSexo(sexoHabitacion);
         var c = NormalizarSexo(sexoComparar);
-        if (h is "MIXTO" or "M" or "F" && c is "MIXTO")
+        if (h == "MIXTO" || c == "MIXTO")
             return true;
+
         return string.Equals(h, c, StringComparison.OrdinalIgnoreCase);
     }
 
+
+    /// <summary>
+    /// Normaliza el código de sexo a un formato estándar.
+    /// </summary>
     private static string NormalizarSexo(string? sexo)
     {
         if (string.IsNullOrWhiteSpace(sexo)) return "MIXTO";
