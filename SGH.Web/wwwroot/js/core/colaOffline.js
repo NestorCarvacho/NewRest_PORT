@@ -9,6 +9,7 @@ var CLAVE_CENSO = "sgh.censos.pendientes";
 var CLAVE_COLA_LEGACY = "sgh.offline.cola";
 var enviarSync = null;
 var sincronizando = false;
+var bannerAvisoCerrado = false;
 
 /** Opciones Mid que solo consultan (combos, listados, informes en pantalla). No se encolan offline. */
 var OPCION_SOLO_LECTURA = {
@@ -232,13 +233,27 @@ export function actualizarBannerOffline() {
     actualizarUiOffline();
 }
 
+function mostrarBannerEnLayout(sinRedOperativo, pendientes) {
+    if (pendientes > 0) return true;
+    if (!sinRedOperativo) return false;
+    return !bannerAvisoCerrado;
+}
+
 export function actualizarUiOffline() {
     actualizarSelectorRed();
     var existente = document.getElementById("banner-offline");
     var sinRedOperativo = !enLineaEfectiva();
     var forzado = forzarOfflineActivo();
     var pendientes = contarPendientes();
-    document.body.classList.toggle("con-banner-offline", sinRedOperativo || pendientes > 0);
+    if (enLineaEfectiva() && pendientes === 0) {
+        bannerAvisoCerrado = false;
+    }
+    var mostrarBanner = mostrarBannerEnLayout(sinRedOperativo, pendientes);
+    document.body.classList.toggle("con-banner-offline", mostrarBanner);
+    if (!mostrarBanner) {
+        if (existente) existente.remove();
+        return;
+    }
     if (!sinRedOperativo && pendientes === 0) {
         if (existente) existente.remove();
         return;
@@ -266,7 +281,7 @@ export function actualizarUiOffline() {
     }
     textoBanner.textContent = partes.join(" ");
     existente.append(textoBanner);
-  if (pendientes > 0) {
+    if (pendientes > 0) {
         var boton = document.createElement("button");
         boton.type = "button";
         boton.className = "boton-secundario banner-offline-sync";
@@ -274,6 +289,18 @@ export function actualizarUiOffline() {
         boton.disabled = sincronizando;
         boton.addEventListener("click", dispararSincronizacion);
         existente.append(boton);
+    }
+    if (sinRedOperativo && pendientes === 0) {
+        var cerrar = document.createElement("button");
+        cerrar.type = "button";
+        cerrar.className = "banner-offline-cerrar";
+        cerrar.setAttribute("aria-label", texto("Cerrar aviso"));
+        cerrar.textContent = "×";
+        cerrar.addEventListener("click", function () {
+            bannerAvisoCerrado = true;
+            actualizarUiOffline();
+        });
+        existente.append(cerrar);
     }
 }
 
