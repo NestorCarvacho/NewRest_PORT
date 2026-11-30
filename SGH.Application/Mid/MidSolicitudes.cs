@@ -238,7 +238,6 @@ public sealed class MidSolicitudes(IGestionSolicitudes gestion, INotificadorSoli
                         nota = "En legado @minera es Empresas.MineraId del mandante; NewRest no lo pasa al V2 (0 implícito). tipoModuloId, tipoInstalacion y grupoServicioId tampoco se envían desde solicitud."
                     })
                 }
-            }   
             }
         });
     }

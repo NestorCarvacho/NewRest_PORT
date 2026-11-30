@@ -35,7 +35,8 @@ public sealed record SolicitudListadaDto(
 public sealed record PasajeroSolicitudDto(
     int Id, int? UsuarioPasajeroId, string? NombrePasajero, string? Rut,
     string? TipoIdentificador, string? Empresa, string? Cargo, string? CheckIn,
-    string? CheckOut, int? HabitacionId, string? Habitacion, int? NumeroReserva);
+    string? CheckOut, int? HabitacionId, string? Habitacion, int? NumeroReserva,
+    string? Genero);
 
 public sealed record GuardarPasajeroSolicitudDto(
     int SolicitudId, int PasajeroId, int UsuarioPasajeroId, int EmpresaMandanteId,

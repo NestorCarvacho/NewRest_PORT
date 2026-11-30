@@ -3,6 +3,7 @@ using SGH.Application.Sesion;
 using SGH.Application.Solicitud.DTOs;
 using SGH.Application.Solicitud.Interfaces;
 using SGH.Domain.Alcance;
+using SGH.Domain.Solicitud;
 
 namespace SGH.Application.Solicitud.UseCases;
 
@@ -156,6 +157,21 @@ public sealed class GestionSolicitudes(IConsultaSolicitudAlojamiento consulta, I
         await ExigirSolicitudDelCampamentoAsync(id, empresaMandanteId, campamentoId, cancellationToken);
         if (pasajeroId <= 0 || habitacionId <= 0 || usuarioId <= 0)
             throw new ArgumentException("Indique un pasajero y una habitación válidos.");
+
+        var pasajeros = await consulta.ListarPasajerosAsync(id, empresaMandanteId, campamentoId, cancellationToken);
+        var pasajero = pasajeros.FirstOrDefault(p => p.Id == pasajeroId)
+            ?? throw new ArgumentException("El pasajero no pertenece a la solicitud.");
+        var habitaciones = await consulta.HabitacionesDisponiblesAsync(id, empresaMandanteId, campamentoId, cancellationToken);
+        var habitacion = habitaciones.FirstOrDefault(h => h.HabitacionId == habitacionId)
+            ?? throw new ArgumentException("La habitación no está disponible para esta solicitud o no tiene camas disponibles.");
+        var referencia = string.IsNullOrWhiteSpace(pasajero.NombrePasajero)
+            ? pasajero.Rut
+            : pasajero.NombrePasajero;
+        var mensajeGenero = ReglasSolicitudHabitacion.MensajeAsignacionIncompatible(
+            pasajero.Genero, habitacion.Sexo, referencia);
+        if (mensajeGenero is not null)
+            throw new ArgumentException(mensajeGenero);
+
         await comando.AsignarHabitacionAsync(id, pasajeroId, habitacionId, empresaMandanteId, campamentoId, usuarioId, cancellationToken);
     }
 

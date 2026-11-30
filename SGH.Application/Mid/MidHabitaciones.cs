@@ -1,5 +1,6 @@
 using SGH.Application.Habitacion.Interfaces;
 using SGH.Application.Sesion;
+using SGH.Domain.Habitacion;
 using SGH.Domain.Habitacion.Interfaces;
 
 namespace SGH.Application.Mid;
@@ -179,9 +180,6 @@ public sealed class MidHabitaciones(IGestionHabitaciones gestion, IPlanillaCamas
             datos, sesion.CampamentoId, sesion.EmpresaMandanteId, cancellationToken);
         if (!resultado.Exito)
             return EjecucionMid.Fallo(400, resultado.Mensaje);
-        return EjecucionMid.Ok(new { resultado = true, id = resultado.Id, mensaje = "Habitación inactivada." });
-    }
-            return EjecucionMid.Fallo(400, resultado.Mensaje);
         return EjecucionMid.Ok(new { resultado = true, mensaje = "Habitación inactivada." });
     }
 
@@ -197,6 +195,12 @@ public sealed class MidHabitaciones(IGestionHabitaciones gestion, IPlanillaCamas
         var soloActivos = LecturaPeticion.EnteroOpcional(filtro, "soloActivos") ?? 1;
         var banoId = LecturaPeticion.Entero(filtro, "banoId");
         var filas = await gestion.ListarBanosAsync(sesion.CampamentoId, soloActivos, banoId, cancellationToken);
+        var sexoHabitacion = LecturaPeticion.Texto(filtro, "sexoHabitacion");
+        if (!string.IsNullOrWhiteSpace(sexoHabitacion))
+        {
+            filas = filas.Where(b =>
+                ReglasHabitacion.SexoCompatibleBano(sexoHabitacion, b.TipoSexo)).ToList();
+        }
         return EjecucionMid.Ok(RespuestaListado.ConTope(filas));
     }
 
@@ -218,14 +222,8 @@ public sealed class MidHabitaciones(IGestionHabitaciones gestion, IPlanillaCamas
             return EjecucionMid.Fallo(400, resultado.Mensaje);
         return EjecucionMid.Ok(new { resultado = true, id = resultado.Id, mensaje = "Baño guardado." });
     }
-    /// <summary>
-    /// Guarda los datos de un baño, ya sea creando uno nuevo o actualizando uno existente.
-    /// </summary>
-    /// <param name="filtro">El filtro con los parámetros de la solicitud.</param>
-    /// <param name="sesion">Los datos de la sesión del usuario.</param>
-    /// <param name="esAlta">Indica si es una creación (true) o actualización (false).</param>
-    /// <param name="cancellationToken">El token de cancelación.</param>
-    /// <returns>El resultado de la operación de guardado del baño.</returns>
+
+    /// <summary>Inactiva un baño del campamento.</summary>
     private async Task<EjecucionMid> InactivarBanoAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         var id = LecturaPeticion.Entero(filtro, "id");

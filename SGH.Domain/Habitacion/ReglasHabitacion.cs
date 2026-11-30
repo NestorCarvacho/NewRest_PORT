@@ -48,34 +48,41 @@ public static class ReglasHabitacion
         return null;
     }
 
-    /// <summary>
-    /// RN-02: compatibilidad sexo habitación con tipo de sexo del baño.
-    /// </summary>
-    public static bool SexoCompatibleBano(
-        string? sexoHabitacion,
-        string? tipoSexoBano) =>
-        SexoCompatible(sexoHabitacion, tipoSexoBano);
+    /// <summary>RN-02A: compatibilidad sexo habitación con tipo de sexo del baño (listado y guardado).</summary>
+    public static bool SexoCompatibleBano(string? sexoHabitacion, string? tipoSexoBano)
+    {
+        if (string.IsNullOrWhiteSpace(tipoSexoBano))
+            return false;
+        var h = NormalizarCodigoSexo(sexoHabitacion);
+        var b = NormalizarCodigoSexo(tipoSexoBano);
+        if (b == "MIXTO")
+            return h is "M" or "F" or "MIXTO";
+        if (h == "MIXTO")
+            return b == "MIXTO";
+        if (b == "M")
+            return h is "M" or "MIXTO";
+        if (b == "F")
+            return h is "F" or "MIXTO";
+        return string.Equals(h, b, StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>RN-02 simplificado entre dos códigos de sexo.</summary>
     public static bool SexoCompatible(string? sexoHabitacion, string? sexoComparar)
     {
         if (string.IsNullOrWhiteSpace(sexoComparar))
             return true;
-        var h = NormalizarSexo(sexoHabitacion);
-        var c = NormalizarSexo(sexoComparar);
+        var h = NormalizarCodigoSexo(sexoHabitacion);
+        var c = NormalizarCodigoSexo(sexoComparar);
         if (h == "MIXTO" || c == "MIXTO")
             return true;
-
         return string.Equals(h, c, StringComparison.OrdinalIgnoreCase);
     }
 
-
-    /// <summary>
-    /// Normaliza el código de sexo a un formato estándar.
-    /// </summary>
-    private static string NormalizarSexo(string? sexo)
+    /// <summary>Normaliza el código de sexo a un formato estándar.</summary>
+    public static string NormalizarCodigoSexo(string? sexo)
     {
-        if (string.IsNullOrWhiteSpace(sexo)) return "MIXTO";
+        if (string.IsNullOrWhiteSpace(sexo))
+            return "MIXTO";
         var s = sexo.Trim().ToUpperInvariant();
         return s switch
         {
@@ -83,6 +90,7 @@ public static class ReglasHabitacion
             "MUJER" => "F",
             "MASCULINO" => "M",
             "FEMENINO" => "F",
+            "OTROS" => "O",
             _ => s
         };
     }

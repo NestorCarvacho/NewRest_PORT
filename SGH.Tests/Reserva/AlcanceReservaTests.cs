@@ -139,6 +139,9 @@ public class AlcanceReservaTests
 
         public Task<bool> ReservaEstaEnCampamentoAsync(int reservaId, int campamentoId, CancellationToken cancellationToken) =>
             Task.FromResult(ReservasPropias is not null && ReservasPropias.Contains(reservaId));
+
+        public Task<bool> ReservaEstaEnCampamentoMasivoAsync(object reservaId, int campamentoId, CancellationToken cancellationToken) =>
+            Task.FromResult(reservaId is int id && ReservasPropias is not null && ReservasPropias.Contains(id));
     }
 
     private sealed class ComandoReservaFalso : IComandoReserva
@@ -193,6 +196,9 @@ public class AlcanceReservaTests
             Finalizaciones++;
             return Task.CompletedTask;
         }
+
+        public Task FinalizarMasivoAsync(int reservaId, int campamentoId, int usuarioId, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
 
         public Task ReversarMovimientoAsync(int reservaId, int campamentoId, int usuarioId, CancellationToken cancellationToken) =>
             Task.CompletedTask;

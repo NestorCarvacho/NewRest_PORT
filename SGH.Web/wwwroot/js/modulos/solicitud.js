@@ -509,6 +509,7 @@ export function crearSolicitud(d) {
                 if (anterior === id) return true;
                 var habitacion = habitacionesPorId.get(id);
                 if (!habitacion || (ocupacion.get(id) || 0) >= habitacion.cantidadCamasDisponibles) return false;
+                if (!sexoCompatiblePasajero(pasajero.genero, habitacion.sexo)) return false;
                 if (anterior) ocupacion.set(anterior, (ocupacion.get(anterior) || 0) - 1);
                 ocupacion.set(id, (ocupacion.get(id) || 0) + 1);
                 return true;
@@ -566,27 +567,69 @@ export function crearSolicitud(d) {
             function normalizar(texto) {
                 return texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
             }
+            function normalizarCodigoSexo(texto) {
+                if (!texto) return "";
+                var s = String(texto).trim().toUpperCase();
+                if (s === "HOMBRE" || s === "MASCULINO") return "M";
+                if (s === "MUJER" || s === "FEMENINO") return "F";
+                if (s === "OTROS") return "O";
+                return s;
+            }
+            function sexoCompatiblePasajero(generoPasajero, sexoHabitacion) {
+                var p = normalizarCodigoSexo(generoPasajero);
+                if (!p) return false;
+                var h = normalizarCodigoSexo(sexoHabitacion) || "MIXTO";
+                if (p === "O" || p === "MIXTO") return h === "MIXTO";
+                if (h === "MIXTO") return p === "M" || p === "F";
+                return h === p;
+            }
+            function prioridadHabitacionParaPasajero(habitacion, generoPasajero) {
+                var g = normalizarCodigoSexo(generoPasajero);
+                var s = normalizarCodigoSexo(habitacion.sexo) || "MIXTO";
+                if (g && s === g) return 0;
+                if (s === "MIXTO") return 1;
+                return 2;
+            }
+            function referenciaPasajero(pasajero) {
+                return pasajero.nombrePasajero || pasajero.rut || ("cupo " + pasajero.id);
+            }
             function asignarAutomaticamente() {
                 var propuesta = seleccionadas.slice();
                 var ocupacion = calcularOcupacion(propuesta);
-                var visibles = Array.from(controlesHabitacion.keys());
-                var indiceHabitacion = 0;
-                while (propuesta.length < pasajeros.length && indiceHabitacion < visibles.length) {
-                    var id = visibles[indiceHabitacion];
-                    if (aplicarOcupacion(ocupacion, id, pasajeros[propuesta.length])) {
-                        propuesta.push(id);
-                    } else {
-                        indiceHabitacion++;
+                while (propuesta.length < pasajeros.length) {
+                    var pasajero = pasajeros[propuesta.length];
+                    if (!pasajero.genero) {
+                        d.mostrarAviso(ReglasSolicitudHabitacionSinGenero(pasajero), "error");
+                        return;
                     }
-                }
-                if (propuesta.length !== pasajeros.length) {
-                    d.mostrarAviso("No se pudo completar la asignación automática. Pasajeros pendientes: " +
-                        (pasajeros.length - propuesta.length) + ". Revise las habitaciones y filtros.", "error");
-                    return;
+                    var visibles = Array.from(controlesHabitacion.keys()).sort(function (a, b) {
+                        var ha = habitacionesPorId.get(a);
+                        var hb = habitacionesPorId.get(b);
+                        return prioridadHabitacionParaPasajero(ha, pasajero.genero) -
+                            prioridadHabitacionParaPasajero(hb, pasajero.genero);
+                    });
+                    var asignado = false;
+                    for (var indice = 0; indice < visibles.length; indice++) {
+                        var id = visibles[indice];
+                        if (aplicarOcupacion(ocupacion, id, pasajero)) {
+                            propuesta.push(id);
+                            asignado = true;
+                            break;
+                        }
+                    }
+                    if (!asignado) {
+                        d.mostrarAviso("No hay habitación compatible con el género del pasajero " +
+                            referenciaPasajero(pasajero) + ".", "error");
+                        return;
+                    }
                 }
                 seleccionadas = propuesta;
                 actualizarResumen();
                 guardarAsignaciones();
+            }
+            function ReglasSolicitudHabitacionSinGenero(pasajero) {
+                return "El pasajero " + referenciaPasajero(pasajero) +
+                    " no tiene género registrado; no se puede asignar automáticamente.";
             }
             function actualizarResumen() {
                 contador.textContent = "Pasajeros con habitación seleccionada: " + seleccionadas.length + " de " + pasajeros.length;
