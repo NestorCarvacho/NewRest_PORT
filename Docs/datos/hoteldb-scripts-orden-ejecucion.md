@@ -10,6 +10,7 @@ Convenciones:
 - Ejecutar cada archivo en **SSMS / sqlcmd** contra la misma base que usa `ConnectionStrings:Hoteldb`.
 - Abrir los `.sql` como **UTF-8** (mensajes con tildes).
 - Los scripts con `CREATE OR ALTER` son **re-ejecutables** salvo que el comentario del archivo diga lo contrario.
+- **Un solo archivo (DDL + SP, sin comentarios salvo auditoría):** `Docs/datos/migracion/hoteldb_conglomerado_desde_cero.sql` — ver `hoteldb_conglomerado_LEEME.md`. Regenerar con `python3 tools/generar-conglomerado-hoteldb.py`.
 
 ## 1. Lista maestra (despliegue completo NewRest SQL)
 
