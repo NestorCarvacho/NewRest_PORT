@@ -2102,7 +2102,7 @@ html:not([data-tema="claro"]) .campo-interruptor input:checked {
 }
 
 .campo input,
-.campo select,
+.campo select:not(.select2-hidden-accessible),
 .campo textarea {
   box-sizing: border-box;
   width: 100%;
@@ -2284,7 +2284,7 @@ html:not([data-tema="claro"]) .campo.campo-interruptor input[type="checkbox"]:ch
 }
 
 .campo input:read-only,
-.campo select:disabled,
+.campo select:not(.select2-hidden-accessible):disabled,
 .campo input:disabled {
   background: #f6f3f0;
   color: var(--gray);
@@ -3070,7 +3070,7 @@ html:not([data-tema="claro"]) .panel-cerrar:hover {
 }
 
 html:not([data-tema="claro"]) .campo input,
-html:not([data-tema="claro"]) .campo select,
+html:not([data-tema="claro"]) .campo select:not(.select2-hidden-accessible),
 html:not([data-tema="claro"]) .campo textarea,
 html:not([data-tema="claro"]) .campo .select2-selection--single,
 html:not([data-tema="claro"]) .campo-cantidad-boton,
@@ -3125,7 +3125,7 @@ html:not([data-tema="claro"]) .campo textarea::placeholder {
 }
 
 html:not([data-tema="claro"]) .campo input:read-only,
-html:not([data-tema="claro"]) .campo select:disabled,
+html:not([data-tema="claro"]) .campo select:not(.select2-hidden-accessible):disabled,
 html:not([data-tema="claro"]) .campo input:disabled {
   background: rgba(255, 255, 255, 0.04);
   color: rgba(255, 255, 255, 0.55);
@@ -3173,7 +3173,7 @@ html:not([data-tema="claro"]) .campo-error > span:first-child {
 }
 
 html:not([data-tema="claro"]) .campo-error input,
-html:not([data-tema="claro"]) .campo-error select,
+html:not([data-tema="claro"]) .campo-error select:not(.select2-hidden-accessible),
 html:not([data-tema="claro"]) .campo-error textarea,
 html:not([data-tema="claro"]) .campo-error .select2-selection {
   border-color: #ff8793 !important;
