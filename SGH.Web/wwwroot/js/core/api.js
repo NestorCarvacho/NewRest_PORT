@@ -1,11 +1,5 @@
 import { enLineaEfectiva } from "./estadoRed.js";
-import {
-    debeEncolarOpcion,
-    encolarOperacion,
-    crearErrorEncolado,
-    esOpcionSoloLectura,
-    crearErrorRequiereRed
-} from "./colaOffline.js";
+import { debeEncolarOpcion, encolarOperacion, crearErrorEncolado } from "./colaOffline.js";
 
 export function crearApi() {
     var reintentosRed = 2;
@@ -71,9 +65,6 @@ export function crearApi() {
     function enviar(url, cuerpo, extra) {
         extra = extra || {};
         if (!enLineaEfectiva()) {
-            if (cuerpo && esOpcionSoloLectura(cuerpo.opcion)) {
-                return Promise.reject(crearErrorRequiereRed());
-            }
             var encoladoPrevio = rechazoEncolado(url, cuerpo, extra);
             if (encoladoPrevio) return Promise.reject(encoladoPrevio);
         }

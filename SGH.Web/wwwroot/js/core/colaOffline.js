@@ -10,27 +10,12 @@ var CLAVE_COLA_LEGACY = "sgh.offline.cola";
 var enviarSync = null;
 var sincronizando = false;
 
-/** Opciones Mid que solo consultan (combos, listados, informes en pantalla). No se encolan offline. */
 var OPCION_SOLO_LECTURA = {
-    buscar: true,
-    catalogo: true,
-    consultar: true,
-    consultarservicio: true,
-    detalle: true,
-    descargar: true,
-    descargarservicio: true,
-    gestiondiaria: true,
-    habitaciones: true,
-    informegeneral: true,
     listar: true,
-    listarrango: true,
     obtener: true,
-    obtenerhabitacionqr: true,
-    ocupabilidad: true,
-    organizacion: true,
-    pasajeros: true,
-    plantilla: true,
-    plantillacamas: true
+    catalogo: true,
+    buscar: true,
+    plantilla: true
 };
 
 function almacen() {
@@ -78,30 +63,9 @@ export function contarPendientes() {
     return leerJson(CLAVE_COLA).length + leerJson(CLAVE_CENSO).length;
 }
 
-function normalizarOpcion(opcion) {
-    return opcion && typeof opcion === "string" ? opcion.toLowerCase() : "";
-}
-
-/** true = petición de lectura o catálogo; no va a la cola de sincronización. */
-export function esOpcionSoloLectura(opcion) {
-    var o = normalizarOpcion(opcion);
-    if (!o) return true;
-    if (OPCION_SOLO_LECTURA[o]) return true;
-    if (o.indexOf("listar") === 0) return true;
-    if (o.indexOf("obtener") === 0) return true;
-    if (o.indexOf("consultar") === 0) return true;
-    if (o.indexOf("miscensos") === 0) return true;
-    if (o.indexOf("descargar") === 0) return true;
-    if (o.indexOf("plantilla") === 0) return true;
-    return false;
-}
-
 export function debeEncolarOpcion(opcion) {
-    return !esOpcionSoloLectura(opcion);
-}
-
-export function crearErrorRequiereRed() {
-    return new Error("Sin conexión. Para consultar datos del servidor (listados, catálogos o combos) necesita señal. Las acciones de guardado se pueden encolar y sincronizar después.");
+    if (!opcion || typeof opcion !== "string") return false;
+    return !OPCION_SOLO_LECTURA[opcion.toLowerCase()];
 }
 
 function dispararCambioPendientes() {
