@@ -1,0 +1,30 @@
+<div class="selector-red-wrap">
+    <span class="selector-red-contador" data-offline-contador hidden aria-live="polite"></span>
+    <button type="button"
+            class="selector-red selector-red--en-linea"
+            data-selector-red
+            role="switch"
+            aria-checked="true"
+            aria-label="Conexión con el servidor"
+            title="Sin conexión: los cambios se guardan en esta sesión. Sincronice cuando tenga señal. Si cierra el navegador o cierra sesión, se pierden los datos pendientes.">
+        <span class="selector-red-deslizador" aria-hidden="true"></span>
+        <svg class="selector-red-icono selector-red-icono-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+            <path d="M12 20h.01" />
+            <path d="M2 8.82a15 15 0 0 1 20 0" />
+        </svg>
+        <svg class="selector-red-icono selector-red-icono-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="1" y1="1" x2="23" y2="23" />
+            <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55" />
+            <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39" />
+            <path d="M10.71 5.05A16 16 0 0 1 22.56 9" />
+            <path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88" />
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+            <line x1="12" y1="20" x2="12.01" y2="20" />
+        </svg>
+    </button>
+    <button type="button" class="selector-red-sync boton-secundario" data-offline-sync-cromo hidden>
+        Sincronizar
+    </button>
+</div>

@@ -64,13 +64,19 @@ export function crearCensoQr(dependencias) {
             return dependencias.enviar("/Censo/Mid/MidCenso.cs", Object.assign({ opcion: "guardarqr" }, payload)).then(function () {
                 dependencias.mostrarAviso("Censo QR guardado correctamente.", "success");
             }).catch(function (error) {
-                guardarPendiente(payload, {
-                    habitacion: qr.n || qr.habitacion || ("Habitación " + qr.h),
-                    camasOcupadas: camasDia || camasNoche,
-                    turnoNombre: datos.turno
-                });
+                if (!error || !error.sghEncolado) {
+                    guardarPendiente(payload, {
+                        habitacion: qr.n || qr.habitacion || ("Habitación " + qr.h),
+                        camasOcupadas: camasDia || camasNoche,
+                        turnoNombre: datos.turno
+                    });
+                }
                 actualizarBannerOffline();
-                throw new Error(error.message + " El censo quedó pendiente para sincronizar.");
+                var msg = error && error.message ? error.message : "No se pudo guardar.";
+                if (msg.indexOf("pendiente") === -1) {
+                    msg += " El censo quedó pendiente para sincronizar.";
+                }
+                throw new Error(msg);
             });
         });
         dependencias.abrirPanel("Censo QR", contenidoQr);

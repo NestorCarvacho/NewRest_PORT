@@ -12,6 +12,7 @@
   --alto-navbar: 56px;
   --alto-menu: 48px;
   --alto-cromo: calc(var(--alto-navbar) + var(--alto-menu));
+  --alto-banner-offline: 2.75rem;
 }
 
 [hidden] {
@@ -32,8 +33,14 @@ body.app-body {
   right: 0;
   left: 0;
   z-index: 40;
+  display: flex;
+  flex-direction: column;
   background: var(--white);
   border-bottom: 1px solid var(--blizzard);
+}
+
+body.con-banner-offline .contenido {
+  padding-top: calc(var(--alto-cromo) + var(--alto-banner-offline));
 }
 
 .navbar-app,
@@ -1609,10 +1616,14 @@ html:not([data-tema="claro"]) .tabla-vacia {
   overflow-wrap: anywhere;
 }
 
+.app-cromo .banner-offline {
+  flex: 1 1 100%;
+  box-sizing: border-box;
+  width: 100%;
+  z-index: 2;
+}
+
 .banner-offline {
-  position: sticky;
-  top: 0;
-  z-index: 40;
   margin: 0;
   padding: 0.55rem 1rem;
   background: #4a3b00;

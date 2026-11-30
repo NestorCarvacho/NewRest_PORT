@@ -1,56 +1,132 @@
+import {
+    enLineaEfectiva,
+    forzarOfflineActivo,
+    suscribirEstadoRed
+} from "./estadoRed.js";
+
 var CLAVE_COLA = "sgh.offline.cola";
 var CLAVE_CENSO = "sgh.censos.pendientes";
+var CLAVE_COLA_LEGACY = "sgh.offline.cola";
 var enviarSync = null;
+var sincronizando = false;
+
+var OPCION_SOLO_LECTURA = {
+    listar: true,
+    obtener: true,
+    catalogo: true,
+    buscar: true,
+    plantilla: true
+};
+
+function almacen() {
+    try {
+        return sessionStorage;
+    } catch (_) {
+        return null;
+    }
+}
+
+function migrarDesdeLocalStorage(clave) {
+    var store = almacen();
+    if (!store) return;
+    try {
+        var actual = store.getItem(clave);
+        if (actual) return;
+        var legado = localStorage.getItem(clave);
+        if (legado) {
+            store.setItem(clave, legado);
+            localStorage.removeItem(clave);
+        }
+    } catch (_) { /* ignore */ }
+}
 
 function leerJson(clave) {
+    migrarDesdeLocalStorage(clave);
+    var store = almacen();
+    if (!store) return [];
     try {
-        return JSON.parse(localStorage.getItem(clave) || "[]");
+        return JSON.parse(store.getItem(clave) || "[]");
     } catch (_) {
         return [];
     }
 }
 
-function contarPendientes() {
+function guardarJson(clave, lista) {
+    var store = almacen();
+    if (!store) return;
+    try {
+        store.setItem(clave, JSON.stringify(lista));
+    } catch (_) { /* ignore */ }
+}
+
+export function contarPendientes() {
     return leerJson(CLAVE_COLA).length + leerJson(CLAVE_CENSO).length;
+}
+
+export function debeEncolarOpcion(opcion) {
+    if (!opcion || typeof opcion !== "string") return false;
+    return !OPCION_SOLO_LECTURA[opcion.toLowerCase()];
+}
+
+function dispararCambioPendientes() {
+    window.dispatchEvent(new CustomEvent("sgh-censo-qr-pendientes"));
+}
+
+function notificarEncolado() {
+    import("./avisoOffline.js").then(function (m) {
+        m.notificarPerdidaRed();
+    }).catch(function () { });
 }
 
 export function encolarOperacion(entrada) {
     var pendientes = leerJson(CLAVE_COLA);
-    pendientes.push(Object.assign({ id: Date.now() + "-" + Math.random().toString(16).slice(2) }, entrada));
-    localStorage.setItem(CLAVE_COLA, JSON.stringify(pendientes));
-    actualizarBannerOffline();
+    pendientes.push(Object.assign({
+        id: Date.now() + "-" + Math.random().toString(16).slice(2),
+        creadoEn: new Date().toISOString()
+    }, entrada));
+    guardarJson(CLAVE_COLA, pendientes);
+    actualizarUiOffline();
+    notificarEncolado();
+}
+
+export function crearErrorEncolado(mensaje) {
+    var err = new Error(mensaje);
+    err.sghEncolado = true;
+    return err;
 }
 
 export async function sincronizarCola(enviar) {
-    if (!navigator.onLine) return;
+    if (!enLineaEfectiva()) return false;
     var pendientes = leerJson(CLAVE_COLA);
     for (var i = 0; i < pendientes.length; i++) {
         var item = pendientes[i];
         try {
-            await enviar(item.url, item.cuerpo);
+            await enviar(item.url, item.cuerpo, { omitirEncolado: true });
             pendientes = leerJson(CLAVE_COLA).filter(function (x) { return x.id !== item.id; });
-            localStorage.setItem(CLAVE_COLA, JSON.stringify(pendientes));
+            guardarJson(CLAVE_COLA, pendientes);
         } catch (_) {
-            break;
+            return false;
         }
     }
-    actualizarBannerOffline();
+    actualizarUiOffline();
+    return true;
 }
 
 export async function sincronizarCensoLegado(enviar) {
-    if (!navigator.onLine) return;
+    if (!enLineaEfectiva()) return true;
     var pendientes = leerJson(CLAVE_CENSO);
     for (var i = 0; i < pendientes.length; i++) {
         var item = pendientes[i];
         try {
-            await enviar("/Censo/Mid/MidCenso.cs", Object.assign({ opcion: "guardarqr" }, item.payload));
+            await enviar("/Censo/Mid/MidCenso.cs", Object.assign({ opcion: "guardarqr" }, item.payload), { omitirEncolado: true });
             pendientes = leerJson(CLAVE_CENSO).filter(function (x) { return x.id !== item.id; });
-            localStorage.setItem(CLAVE_CENSO, JSON.stringify(pendientes));
+            guardarJson(CLAVE_CENSO, pendientes);
         } catch (_) {
-            break;
+            return false;
         }
     }
-    actualizarBannerOffline();
+    actualizarUiOffline();
+    return true;
 }
 
 function contarCensoQrEnCola() {
@@ -60,24 +136,74 @@ function contarCensoQrEnCola() {
 }
 
 export async function sincronizarTodo(enviar) {
+    if (sincronizando) return;
+    if (!enLineaEfectiva()) {
+        var aviso = await import("./avisoOffline.js");
+        aviso.notificarSinRedParaSync();
+        return;
+    }
+    sincronizando = true;
+    actualizarUiOffline();
     var pendientesQrAntes = contarCensoQrEnCola();
-    await sincronizarCola(enviar);
-    await sincronizarCensoLegado(enviar);
-    if (pendientesQrAntes !== contarCensoQrEnCola()) {
-        window.dispatchEvent(new CustomEvent("sgh-censo-qr-pendientes"));
+    try {
+        var okCola = await sincronizarCola(enviar);
+        var okLegado = await sincronizarCensoLegado(enviar);
+        if (okCola && okLegado && pendientesQrAntes !== contarCensoQrEnCola()) {
+            dispararCambioPendientes();
+        }
+        if (contarPendientes() === 0) {
+            window.dispatchEvent(new CustomEvent("sgh-offline-sync-ok"));
+        }
+    } finally {
+        sincronizando = false;
+        actualizarUiOffline();
     }
 }
 
+function texto(es) {
+    if (typeof window !== "undefined" && window.SGHI18n && window.SGHI18n.traducir) {
+        return window.SGHI18n.traducir(es);
+    }
+    return es;
+}
+
 function dispararSincronizacion() {
-    if (!enviarSync || !navigator.onLine) return;
+    if (!enviarSync) return;
     sincronizarTodo(enviarSync).catch(function () { });
 }
 
+function actualizarSelectorRed() {
+    var selector = document.querySelector("[data-selector-red]");
+    if (!selector) return;
+    var enLinea = enLineaEfectiva();
+    selector.setAttribute("aria-checked", enLinea ? "true" : "false");
+    selector.classList.toggle("selector-red--en-linea", enLinea);
+    selector.classList.toggle("selector-red--offline", !enLinea);
+    var badge = document.querySelector("[data-offline-contador]");
+    if (badge) {
+        var n = contarPendientes();
+        badge.textContent = n > 0 ? String(n) : "";
+        badge.hidden = n === 0;
+    }
+    var syncCromo = document.querySelector("[data-offline-sync-cromo]");
+    if (syncCromo) {
+        syncCromo.hidden = contarPendientes() === 0;
+        syncCromo.disabled = sincronizando;
+    }
+}
+
 export function actualizarBannerOffline() {
+    actualizarUiOffline();
+}
+
+export function actualizarUiOffline() {
+    actualizarSelectorRed();
     var existente = document.getElementById("banner-offline");
-    var sinRed = !navigator.onLine;
+    var sinRedOperativo = !enLineaEfectiva();
+    var forzado = forzarOfflineActivo();
     var pendientes = contarPendientes();
-    if (!sinRed && pendientes === 0) {
+    document.body.classList.toggle("con-banner-offline", sinRedOperativo || pendientes > 0);
+    if (!sinRedOperativo && pendientes === 0) {
         if (existente) existente.remove();
         return;
     }
@@ -86,21 +212,30 @@ export function actualizarBannerOffline() {
         existente.id = "banner-offline";
         existente.className = "banner-offline";
         existente.setAttribute("role", "status");
-        document.body.prepend(existente);
+        var cromo = document.querySelector(".app-cromo");
+        if (cromo) cromo.appendChild(existente);
+        else document.body.prepend(existente);
     }
     existente.replaceChildren();
-    var texto = document.createElement("span");
-    texto.className = "banner-offline-texto";
+    var textoBanner = document.createElement("span");
+    textoBanner.className = "banner-offline-texto";
     var partes = [];
-    if (sinRed) partes.push("Sin conexión. Los cambios se guardarán localmente cuando aplique.");
-    if (pendientes > 0) partes.push("Pendientes de sincronizar: " + pendientes + ".");
-    texto.textContent = partes.join(" ");
-    existente.append(texto);
-    if (pendientes > 0 && !sinRed) {
+    if (sinRedOperativo) {
+        partes.push(forzado
+            ? texto("Modo sin conexión activado. Los cambios se guardan en esta sesión.")
+            : texto("Sin conexión. Los cambios se guardan en esta sesión."));
+    }
+    if (pendientes > 0) {
+        partes.push(texto("Pendientes de sincronizar: " + pendientes + "."));
+    }
+    textoBanner.textContent = partes.join(" ");
+    existente.append(textoBanner);
+  if (pendientes > 0) {
         var boton = document.createElement("button");
         boton.type = "button";
         boton.className = "boton-secundario banner-offline-sync";
-        boton.textContent = "Sincronizar datos";
+        boton.textContent = texto("Sincronizar datos");
+        boton.disabled = sincronizando;
         boton.addEventListener("click", dispararSincronizacion);
         existente.append(boton);
     }
@@ -108,11 +243,36 @@ export function actualizarBannerOffline() {
 
 export function instalarColaOffline(enviar) {
     enviarSync = enviar;
-    actualizarBannerOffline();
-    window.addEventListener("online", function () {
-        sincronizarTodo(enviar).catch(function () { });
-    });
-    window.addEventListener("offline", actualizarBannerOffline);
+    actualizarUiOffline();
+    suscribirEstadoRed(actualizarUiOffline);
+    window.addEventListener("offline", actualizarUiOffline);
+    window.addEventListener("online", actualizarUiOffline);
+    document.addEventListener("sgh:idioma-cambiado", actualizarUiOffline);
+    if (!window.sghColaOfflineInstalada) {
+        window.sghColaOfflineInstalada = true;
+        var syncCromo = document.querySelector("[data-offline-sync-cromo]");
+        if (syncCromo) {
+            syncCromo.addEventListener("click", dispararSincronizacion);
+        }
+        var selector = document.querySelector("[data-selector-red]");
+        if (selector) {
+            selector.addEventListener("click", function () {
+                import("./estadoRed.js").then(function (mod) {
+                    if (mod.forzarOfflineActivo()) {
+                        if (typeof navigator !== "undefined" && navigator.onLine) {
+                            mod.setForzarOffline(false);
+                        } else {
+                            import("./avisoOffline.js").then(function (m) {
+                                m.notificarSinRedParaSync();
+                            }).catch(function () { });
+                        }
+                    } else {
+                        mod.setForzarOffline(true);
+                    }
+                }).catch(function () { });
+            });
+        }
+    }
     return {
         encolarOperacion: encolarOperacion,
         sincronizar: function () { return sincronizarTodo(enviar); }
