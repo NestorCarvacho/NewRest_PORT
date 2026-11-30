@@ -808,7 +808,7 @@ body.menu-lateral-abierto {
 }
 
 .campo-error input,
-.campo-error select,
+.campo-error select:not(.select2-hidden-accessible),
 .campo-error textarea,
 .campo-error .select2-selection {
   border-color: var(--burgundy) !important;
