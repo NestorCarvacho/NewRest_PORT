@@ -2,10 +2,12 @@ import { inicializarCuenta } from "./modulos/cuenta.js";
 import { crearNavegacion } from "./core/navegacion.js";
 import { inicializarMenuModulos } from "./core/menu-modulos.js";
 import { crearEntornoEscritorio } from "./core/fabrica-escritorio.js";
+import { instalarColaOffline } from "./core/colaOffline.js";
 import { crearApi } from "./core/api.js";
 
 (function () {
     var api = crearApi();
+    var offline = instalarColaOffline(api.enviar.bind(api));
     inicializarCuenta();
     var entorno = crearEntornoEscritorio();
     var solapas = document.getElementById("solapas");
@@ -77,6 +79,11 @@ import { crearApi } from "./core/api.js";
     });
 
     entorno.enlazarPanelesLaterales();
+    if (entorno.censoQrFlujo) {
+        window.addEventListener("online", function () { offline.sincronizar().catch(function () { }); });
+        offline.sincronizar().catch(function () { });
+    }
+
     var inicial = document.getElementById("modulo-inicial");
     if (inicial) navegacion.abrir(inicial.dataset.moduloInicial);
 

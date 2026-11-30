@@ -1,6 +1,3 @@
-import { enLineaEfectiva } from "./estadoRed.js";
-import { debeEncolarOpcion, encolarOperacion, crearErrorEncolado } from "./colaOffline.js";
-
 export function crearApi() {
     var reintentosRed = 2;
     var esperaBaseMs = 400;
@@ -55,19 +52,8 @@ export function crearApi() {
         });
     }
 
-    function rechazoEncolado(url, cuerpo, extra) {
-        if (extra && extra.omitirEncolado) return null;
-        if (!cuerpo || !debeEncolarOpcion(cuerpo.opcion)) return null;
-        encolarOperacion({ url: url, cuerpo: Object.assign({}, cuerpo) });
-        return crearErrorEncolado("Sin conexión. La operación quedó pendiente para sincronizar.");
-    }
-
     function enviar(url, cuerpo, extra) {
         extra = extra || {};
-        if (!enLineaEfectiva()) {
-            var encoladoPrevio = rechazoEncolado(url, cuerpo, extra);
-            if (encoladoPrevio) return Promise.reject(encoladoPrevio);
-        }
         return pedir(url, {
             method: "POST",
             headers: {
@@ -76,14 +62,6 @@ export function crearApi() {
             },
             body: JSON.stringify(cuerpo),
             signal: extra.signal
-        }).catch(function (error) {
-            if (error && error.sghEncolado) throw error;
-            if (extra.omitirEncolado) throw error;
-            if (esFalloRed(error) && cuerpo && debeEncolarOpcion(cuerpo.opcion)) {
-                encolarOperacion({ url: url, cuerpo: Object.assign({}, cuerpo) });
-                throw crearErrorEncolado("Sin conexión. La operación quedó pendiente para sincronizar.");
-            }
-            throw error;
         });
     }
 
