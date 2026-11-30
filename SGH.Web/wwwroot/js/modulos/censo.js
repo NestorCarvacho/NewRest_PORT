@@ -1,4 +1,5 @@
 import { renderizadorCeldaTruncada } from "../core/celda-truncada.js";
+import { sincronizarSelectHabilitado } from "../core/periodo-filtro.js";
 
 export function crearCenso(dependencias) {
     function combinarFilas(respuestas) {
@@ -161,11 +162,11 @@ export function crearCenso(dependencias) {
                     porRango.checked = false;
                     porRango.disabled = true;
                 }
-                if (periodo) periodo.disabled = true;
+                sincronizarSelectHabilitado(periodo, false);
                 return;
             }
             if (porRango) porRango.disabled = false;
-            if (periodo) periodo.disabled = false;
+            sincronizarSelectHabilitado(periodo, true);
             if (desde) desde.readOnly = false;
             if (hasta) hasta.readOnly = false;
             if (dependencias.refrescarPeriodoFiltro) dependencias.refrescarPeriodoFiltro(form);
