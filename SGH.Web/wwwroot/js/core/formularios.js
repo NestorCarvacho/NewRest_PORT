@@ -191,6 +191,12 @@ export function crearFormularios(dependencias) {
             dropdownParent: window.jQuery("#panel-lateral")
         }).on("select2:select select2:unselect", function () {
             this.dispatchEvent(new Event("change", { bubbles: true }));
+        }).on("select2:open", function () {
+            this.blur();
+        }).each(function () {
+            this.addEventListener("mousedown", function (evento) {
+                evento.preventDefault();
+            }, true);
         });
     }
 
@@ -222,8 +228,8 @@ export function crearFormularios(dependencias) {
             });
             form.append(grilla);
         });
-        dependencias.enlazar(form);
         inicializarSelectores(form);
+        dependencias.enlazar(form);
         var pie = document.createElement("div");
         pie.className = "formulario-pie";
         var soloConsulta = !!opciones.soloConsulta;

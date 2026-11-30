@@ -93,11 +93,11 @@ export function crearFiltrosModulo(dependencias) {
             if (modulo.modo === "censo" && dependencias.enlazarFiltrosCenso) {
                 dependencias.enlazarFiltrosCenso(form);
             }
+            dependencias.inicializarSelectores(form);
             dependencias.enlazarPeriodoFiltro(form);
             if (modulo.modo === "censo" && dependencias.enlazarPeriodoCenso) {
                 dependencias.enlazarPeriodoCenso(form);
             }
-            dependencias.inicializarSelectores(form);
             if (modulo.modo === "censo") {
                 if (dependencias.sincronizarPeriodoCenso) dependencias.sincronizarPeriodoCenso(form);
                 if (dependencias.sincronizarFiltrosCenso) dependencias.sincronizarFiltrosCenso(form);

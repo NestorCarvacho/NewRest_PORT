@@ -2,6 +2,18 @@
  * Switch «Por rango»: ON → presets de período y fechas bloqueadas.
  * OFF → calendario día a día (desde / hasta) editables.
  */
+export function sincronizarSelectHabilitado(select, habilitado) {
+    if (!select) return;
+    if (window.jQuery && window.jQuery.fn.select2) {
+        var elemento = window.jQuery(select);
+        if (elemento.hasClass("select2-hidden-accessible")) {
+            elemento.prop("disabled", !habilitado).trigger("change.select2");
+            return;
+        }
+    }
+    select.disabled = !habilitado;
+}
+
 export function crearPeriodoFiltro(fechas) {
     function camposPeriodo(campo, opciones) {
         opciones = opciones || {};
@@ -81,13 +93,13 @@ export function crearPeriodoFiltro(fechas) {
         if (controles.hasta) controles.hasta.type = "date";
 
         if (!porRango) {
-            if (controles.periodo) controles.periodo.disabled = true;
+            sincronizarSelectHabilitado(controles.periodo, false);
             marcarCampoSoloLectura(controles.desde, false);
             marcarCampoSoloLectura(controles.hasta, false);
             return;
         }
 
-        if (controles.periodo) controles.periodo.disabled = false;
+        sincronizarSelectHabilitado(controles.periodo, true);
         var periodo = controles.periodo ? controles.periodo.value : (fechas.periodoDefault || "30");
         var dias = parseInt(periodo, 10);
         if (dias > 0) {
