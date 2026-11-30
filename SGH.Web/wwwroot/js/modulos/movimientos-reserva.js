@@ -3,9 +3,11 @@ export function crearMovimientosReserva(dependencias) {
         var acciones = document.createElement("span");
         acciones.className = "acciones-fila";
         if (modo === "reserva") {
-            acciones.append(dependencias.boton("Editar", "accion-fila", function () {
+            var finalizada = fila.estadoNumero === "F";
+            var etiquetaEdicion = finalizada ? "Revisar detalles" : "Editar";
+            acciones.append(dependencias.boton(etiquetaEdicion, "accion-fila", function () {
                 dependencias.prepararCatalogo("reserva").then(function () {
-                    dependencias.abrirEdicion(fila);
+                    dependencias.abrirEdicion(fila, finalizada);
                 }).catch(function (error) { dependencias.mostrarAviso(error.message, "error"); });
             }));
         }
@@ -62,7 +64,11 @@ export function crearMovimientosReserva(dependencias) {
                         : "checkout"), function () {
             dependencias.abrirPanel(texto, dependencias.formulario([
                 dependencias.seccion("", [
-                    dependencias.campo("fecha", "Fecha", "datetime-local", [], { requerido: true, valor: dependencias.momentoLocal(true) })
+                    dependencias.campo("fecha", "Fecha", "datetime-local", [], {
+                        requerido: true,
+                        soloLectura: true,
+                        valor: dependencias.momentoLocal(true)
+                    })
                 ])
             ], "Continuar", true, function (datos) {
                 return dependencias.enviar("/Reserva/Mid/MidReservas.cs", {

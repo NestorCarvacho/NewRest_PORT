@@ -80,36 +80,72 @@ export function crearReserva(dependencias) {
         ];
     }
 
-    function abrirEdicion(fila) {
+    function abrirEdicion(fila, soloConsulta) {
+        soloConsulta = soloConsulta === true || fila.estadoNumero === "F";
         var catalogo = dependencias.obtenerCatalogo() || { grupos: [], pasajeros: [], habitaciones: [], turnos: [] };
         var fechaReservaInicial = dependencias.fechaListadoAInput(fila.fechaReserva) || dependencias.momentoLocal(false);
         var fechaLlegadaInicial = dependencias.fechaListadoAInput(fila.llegada) || dependencias.fechaListadoAInput(fila.fechaLlegada);
         var fechaSalidaInicial = dependencias.fechaListadoAInput(fila.salida) || dependencias.fechaListadoAInput(fila.fechaSalida);
-        var bloqueada = fila.estadoNumero === "F" || fila.estadoNumero === "N";
+        var bloqueada = soloConsulta || fila.estadoNumero === "N";
+        var tieneCheckIn = fila.checkIn != null && String(fila.checkIn).trim() !== "";
+        var tieneCheckOut = fila.checkOut != null && String(fila.checkOut).trim() !== "";
         var habitaciones = dependencias.aOpcion(catalogo.habitaciones);
         if (habitaciones.length === 1) {
             habitaciones.push({ value: "", text: "No hay habitaciones reservables", deshabilitado: true });
         }
+        var camposEstado = [
+            dependencias.campo("estado", "Estado", "select", [
+                { value: "P", text: "Pre-reserva" },
+                { value: "A", text: "Asignada" },
+                { value: "F", text: "Finalizada" },
+                { value: "N", text: "Anulada" }
+            ], { deshabilitado: true, valor: fila.estadoNumero || "P" }),
+            dependencias.campo("fechaReserva", "Fecha Reserva", "date", [], {
+                valor: fechaReservaInicial,
+                deshabilitado: bloqueada,
+                soloLectura: bloqueada
+            }),
+            dependencias.campo("fechaLlegada", "Fecha Llegada", "date", [], {
+                valor: fechaLlegadaInicial,
+                deshabilitado: bloqueada,
+                soloLectura: bloqueada
+            }),
+            dependencias.campo("fechaSalida", "Fecha Salida", "date", [], {
+                valor: fechaSalidaInicial,
+                deshabilitado: bloqueada,
+                soloLectura: bloqueada
+            })
+        ];
+        if (tieneCheckIn) {
+            camposEstado.push(dependencias.campo("checkIn", "Check In", "text", [], {
+                soloLectura: true,
+                deshabilitado: true,
+                valor: fila.checkIn
+            }));
+        }
+        if (tieneCheckOut) {
+            camposEstado.push(dependencias.campo("checkOut", "Check Out", "text", [], {
+                soloLectura: true,
+                deshabilitado: true,
+                valor: fila.checkOut
+            }));
+        }
+        camposEstado.push(dependencias.campo("observacion", "Observación", "textarea", [], {
+            deshabilitado: bloqueada,
+            soloLectura: bloqueada
+        }));
         var form = dependencias.formulario([
             dependencias.seccion("Asignación", [
                 dependencias.campo("areaId", "Grupo Empresa", "select", dependencias.aOpcion(catalogo.grupos), { sinVacio: false, deshabilitado: true, valor: fila.areaId }),
-                dependencias.campo("pasajeroId", "Nombre", "select", dependencias.aOpcion(catalogo.pasajeros), { requerido: true, deshabilitado: bloqueada, valor: fila.pasajeroId || "" }),
-                dependencias.campo("habitacionId", "Habitación", "select", habitaciones, { deshabilitado: fila.estadoNumero !== "P" && catalogo.habitaciones.length > 0, valor: fila.habitacionId || "" }),
+                dependencias.campo("pasajeroId", "Nombre", "select", dependencias.aOpcion(catalogo.pasajeros), { requerido: !soloConsulta, deshabilitado: bloqueada, valor: fila.pasajeroId || "" }),
+                dependencias.campo("habitacionId", "Habitación", "select", habitaciones, {
+                    deshabilitado: soloConsulta || (fila.estadoNumero !== "P" && catalogo.habitaciones.length > 0),
+                    valor: fila.habitacionId || ""
+                }),
                 dependencias.campo("turnoId", "Turno", "select", dependencias.aOpcion(catalogo.turnos), { deshabilitado: true, valor: fila.turnoId || "" })
             ]),
-            dependencias.seccion("Estado", [
-                dependencias.campo("estado", "Estado", "select", [
-                    { value: "P", text: "Pre-reserva" },
-                    { value: "A", text: "Asignada" },
-                    { value: "F", text: "Finalizada" },
-                    { value: "N", text: "Anulada" }
-                ], { deshabilitado: true, valor: fila.estadoNumero || "P" }),
-                dependencias.campo("fechaReserva", "Fecha Reserva", "date", [], { valor: fechaReservaInicial }),
-                dependencias.campo("fechaLlegada", "Fecha Llegada", "date", [], { valor: fechaLlegadaInicial }),
-                dependencias.campo("fechaSalida", "Fecha Salida", "date", [], { valor: fechaSalidaInicial }),
-                dependencias.campo("observacion", "Observación", "textarea")
-            ])
-        ], "Guardar", true, function (datos) {
+            dependencias.seccion("Estado", camposEstado)
+        ], soloConsulta ? "Cerrar" : "Guardar", true, soloConsulta ? null : function (datos) {
             return dependencias.enviar("/Reserva/Mid/MidReservas.cs", {
                 opcion: "editar",
                 reservaId: fila.id,
@@ -126,8 +162,9 @@ export function crearReserva(dependencias) {
             }).then(function () {
                 return refrescarFilaEnListado(fila.id);
             });
-        });
-        dependencias.abrirPanel("Editar reserva " + fila.id, form);
+        }, soloConsulta ? { soloConsulta: true } : undefined);
+        var titulo = soloConsulta ? "Detalle reserva " + fila.id : "Editar reserva " + fila.id;
+        dependencias.abrirPanel(titulo, form);
     }
 
     function crear(datos, id) {

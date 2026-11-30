@@ -55,6 +55,14 @@ public static class ReglasReserva
         return null;
     }
 
+    public static string? ValidarEditar(string? estado)
+    {
+        if (estado is EstadoAnulada or EstadoFinalizada)
+            return "La reserva ya está anulada o finalizada.";
+
+        return null;
+    }
+
     public static string? ValidarFinalizar(int reservaId, string? estado, string? checkOut)
     {
         if (reservaId <= 0)
