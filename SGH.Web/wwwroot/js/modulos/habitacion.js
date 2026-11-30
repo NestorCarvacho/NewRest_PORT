@@ -6,7 +6,10 @@ function siNo(valor) {
     return valor ? "Sí" : "No";
 }
 
-/** En UI solo MIXTO / HOMBRE / MUJER; el Mid acepta también M/F legados. */
+/*
+ * Documentar las funciones más complejas
+    
+*/
 function tipoSexoBanoParaFormulario(codigo) {
     if (!codigo) return "MIXTO";
     var u = String(codigo).trim().toUpperCase();
@@ -23,6 +26,7 @@ function opcionesTipoSexoBano() {
         { value: "MUJER", text: "Mujer" }
     ];
 }
+
 
 export function crearHabitacion(dependencias) {
     function mid(opcion, datos, enviarMid) {
@@ -173,6 +177,12 @@ export function crearHabitacion(dependencias) {
         return dependencias.aOpcion(catalogo.tiposCama || []);
     }
 
+    /**
+     * Obtiene las opciones de tipos de cama para un formulario, incluyendo la opción seleccionada aunque esté inactiva.
+     * @param {Object} catalogo - El catálogo de tipos de cama.
+     * @param {Object} cama - La cama seleccionada.
+     * @returns {Promise<Array>} - Una promesa que resuelve con la lista de opciones de tipos de cama.
+     */
     function opcionesTiposCamaParaFormulario(catalogo, cama) {
         var desdeCatalogo = opcionesTiposCama(catalogo);
         var promesa = desdeCatalogo.length
@@ -285,6 +295,13 @@ export function crearHabitacion(dependencias) {
         });
     }
 
+    /**
+     * Enlaza los selectores de pabellón y módulo en un formulario, actualizando las opciones de módulo según el pabellón seleccionado.
+     * @param {HTMLFormElement} form - El formulario que contiene los selectores.
+     * @param {Object} catalogo - El catálogo con los pabellones y módulos disponibles.
+     * @param {string|number} pabellonInicial - El valor inicial del pabellón.
+     * @param {string|number} moduloInicial - El valor inicial del módulo.
+     */
     function enlazarPabellonModulo(form, catalogo, pabellonInicial, moduloInicial) {
         var pabellon = form.querySelector("[name='pabellonId']");
         var modulo = form.querySelector("[name='moduloId']");
@@ -345,6 +362,11 @@ export function crearHabitacion(dependencias) {
             });
     }
 
+    /**
+     * Abre el formulario de creación o edición de una habitación.
+     * @param {string} opcion - La opción de formulario ("crear" o "editar").
+     * @param {Object|null} fila - La fila de datos de la habitación a editar, o null para crear una nueva.
+     */
     function abrirFormularioHabitacion(opcion, fila) {
         var catalogo = obtenerCatalogo() || { pabellones: [], modulos: [], sexos: [], estadosHabitacion: [], tiposInstalacion: [], banos: [] };
         var esAlta = opcion === "crear";

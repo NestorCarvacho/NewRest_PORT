@@ -73,11 +73,12 @@ public static class ReglasHabitacion
             return true;
         var h = NormalizarCodigoSexo(sexoHabitacion);
         var c = NormalizarCodigoSexo(sexoComparar);
-        if (h is "MIXTO" or "M" or "F" && c is "MIXTO")
+        if (h == "MIXTO" || c == "MIXTO")
             return true;
         return string.Equals(h, c, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Normaliza el código de sexo a un formato estándar.</summary>
     public static string NormalizarCodigoSexo(string? sexo)
     {
         if (string.IsNullOrWhiteSpace(sexo))
