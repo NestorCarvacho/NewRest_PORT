@@ -153,18 +153,34 @@ export function crearFormularios(dependencias) {
         return etiqueta;
     }
 
+    function destruirSelectores(form) {
+        if (!form || !window.jQuery || !window.jQuery.fn.select2) return;
+        window.jQuery(form).find("select.selector-buscable").each(function () {
+            var elemento = window.jQuery(this);
+            if (elemento.hasClass("select2-hidden-accessible")) {
+                try {
+                    elemento.select2("close");
+                } catch (ignorar) { /* sin instancia activa */ }
+                try {
+                    elemento.select2("destroy");
+                } catch (ignorar) { /* destruido o inconsistente */ }
+            }
+            var hermano = this.nextElementSibling;
+            while (hermano && hermano.classList && hermano.classList.contains("select2-container")) {
+                var eliminar = hermano;
+                hermano = hermano.nextElementSibling;
+                eliminar.remove();
+            }
+        });
+    }
+
     function inicializarSelectores(form) {
         if (!window.jQuery || !window.jQuery.fn.select2) return;
         function t(texto) {
             return window.SGHI18n ? window.SGHI18n.traducir(texto) : texto;
         }
 
-        window.jQuery(form).find("select.selector-buscable").each(function () {
-            var elemento = window.jQuery(this);
-            if (elemento.hasClass("select2-hidden-accessible")) {
-                elemento.select2("destroy");
-            }
-        });
+        destruirSelectores(form);
         window.jQuery(form).find("select.selector-buscable").select2({
             width: "100%",
             minimumResultsForSearch: 0,
@@ -274,6 +290,7 @@ export function crearFormularios(dependencias) {
         contenido: contenido,
         aOpcion: aOpcion,
         inicializarSelectores: inicializarSelectores,
+        destruirSelectores: destruirSelectores,
         actualizarSelector: actualizarSelector,
         leer: leer
     };
