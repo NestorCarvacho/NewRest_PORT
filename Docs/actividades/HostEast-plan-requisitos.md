@@ -57,8 +57,6 @@ Documento para revisión previa a ejecución. Cada requisito incluye estado en N
 
 **Prioridad:** Media-alta (fase 2 si alcance amplio).
 
-**Plan detallado (interruptor en cromo, `sessionStorage`, sync manual, tooltip de sesión):** [`SGH-offline-modo-sesion-plan.md`](./SGH-offline-modo-sesion-plan.md).
-
 ---
 
 ## 2. Mantenedor de camas (nombre + estado 1/0)
