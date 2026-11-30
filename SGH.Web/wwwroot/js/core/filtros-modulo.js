@@ -93,14 +93,17 @@ export function crearFiltrosModulo(dependencias) {
             if (modulo.modo === "censo" && dependencias.enlazarFiltrosCenso) {
                 dependencias.enlazarFiltrosCenso(form);
             }
-            dependencias.inicializarSelectores(form);
-            dependencias.enlazarPeriodoFiltro(form);
             if (modulo.modo === "censo" && dependencias.enlazarPeriodoCenso) {
                 dependencias.enlazarPeriodoCenso(form);
             }
             if (modulo.modo === "censo") {
                 if (dependencias.sincronizarPeriodoCenso) dependencias.sincronizarPeriodoCenso(form);
                 if (dependencias.sincronizarFiltrosCenso) dependencias.sincronizarFiltrosCenso(form);
+            }
+            dependencias.inicializarSelectores(form);
+            dependencias.enlazarPeriodoFiltro(form);
+            if (modulo.modo === "censo") {
+                if (dependencias.sincronizarPeriodoCenso) dependencias.sincronizarPeriodoCenso(form);
             }
             enlazarSubmit(form, nodo, id, modulo);
             form._contenedorPadre = nodo;

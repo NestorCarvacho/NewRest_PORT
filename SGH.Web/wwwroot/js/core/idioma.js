@@ -337,7 +337,16 @@
         ["La operación no corresponde a un check-in ni a un check-out.", "The operation is neither check-in nor check-out.", "A operação não corresponde a check-in nem check-out.", "L'opération ne correspond ni à une arrivée ni à un départ."],
         ["La sesión no tiene un usuario.", "The session has no user.", "A sessão não tem um usuário.", "La session ne contient aucun utilisateur."],
         ["La sesión no tiene un campamento.", "The session has no camp.", "A sessão não tem um acampamento.", "La session ne contient pas de camp."],
-        ["Faltan columnas obligatorias:", "Missing required columns:", "Faltam colunas obrigatórias:", "Colonnes obligatoires manquantes :"]
+        ["Faltan columnas obligatorias:", "Missing required columns:", "Faltam colunas obrigatórias:", "Colonnes obligatoires manquantes :"],
+        ["Conexión con el servidor", "Server connection", "Conexão com o servidor", "Connexion au serveur"],
+        ["Sincronizar", "Sync", "Sincronizar", "Synchroniser"],
+        ["Sincronizar datos", "Sync data", "Sincronizar dados", "Synchroniser les données"],
+        ["Sin conexión", "No connection", "Sem conexão", "Pas de connexion"],
+        ["Entendido", "OK", "Entendido", "Compris"],
+        ["Sin conexión: los cambios se guardan en esta sesión. Sincronice cuando tenga señal. Si cierra el navegador o cierra sesión, se pierden los datos pendientes.", "No connection: changes are saved for this session. Sync when you have signal. Pending data is lost if you close the browser or sign out.", "Sem conexão: as alterações são guardadas nesta sessão. Sincronize quando tiver sinal. Os dados pendentes perdem-se se fechar o navegador ou a sessão.", "Pas de connexion : les modifications sont enregistrées pour cette session. Synchronisez dès que vous avez du réseau. Les données en attente sont perdues si vous fermez le navigateur ou la session."],
+        ["No hay conexión con el servidor. Los cambios se guardan en esta sesión del navegador; use Sincronizar cuando tenga señal. Si cierra el navegador o cierra sesión, se pierden los datos pendientes.", "There is no connection to the server. Changes are saved for this browser session; use Sync when you have signal. Pending data is lost if you close the browser or sign out.", "Sem ligação ao servidor. As alterações ficam guardadas nesta sessão do navegador; use Sincronizar quando tiver sinal. Se fechar o navegador ou a sessão, perde os dados pendentes.", "Pas de connexion au serveur. Les modifications sont enregistrées pour cette session du navigateur ; utilisez Synchroniser dès que vous avez du réseau. Si vous fermez le navigateur ou la session, les données en attente sont perdues."],
+        ["Modo sin conexión activado. Los cambios se guardan en esta sesión.", "Offline mode enabled. Changes are saved for this session.", "Modo sem conexão ativado. As alterações são guardadas nesta sessão.", "Mode hors ligne activé. Les modifications sont enregistrées pour cette session."],
+        ["Sin conexión. Los cambios se guardan en esta sesión.", "No connection. Changes are saved for this session.", "Sem conexão. As alterações são guardadas nesta sessão.", "Pas de connexion. Les modifications sont enregistrées pour cette session."]
     ];
 
     var idiomas = { en: {}, pt: {}, fr: {} };

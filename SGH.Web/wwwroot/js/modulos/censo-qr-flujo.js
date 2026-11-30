@@ -174,9 +174,15 @@ export function crearCensoQrFlujo(dependencias) {
             cerrar();
             if (alTerminar) alTerminar(estado.fecha);
         }).catch(function (error) {
-            encolarCensoQr(payload, meta);
+            if (!error || !error.sghEncolado) {
+                encolarCensoQr(payload, meta);
+            }
             actualizarBannerOffline();
-            dependencias.mostrarAviso(error.message + " El censo quedó pendiente para sincronizar.", "warning");
+            var msg = error && error.message ? error.message : "No se pudo guardar.";
+            if (msg.indexOf("pendiente") === -1) {
+                msg += " El censo quedó pendiente para sincronizar.";
+            }
+            dependencias.mostrarAviso(msg, "warning");
             cerrar();
             if (alTerminar) alTerminar(estado.fecha);
         });
