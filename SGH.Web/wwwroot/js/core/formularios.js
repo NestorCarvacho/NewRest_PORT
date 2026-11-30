@@ -1,5 +1,16 @@
 var UMBRAL_OPCIONES_SELECT2 = 15;
 
+(function bloquearPickerNativoSelect2() {
+    if (typeof window === "undefined" || window._sghBloqueoPickerSelect2) return;
+    window._sghBloqueoPickerSelect2 = true;
+    if (typeof HTMLSelectElement === "undefined" || !HTMLSelectElement.prototype.showPicker) return;
+    var original = HTMLSelectElement.prototype.showPicker;
+    HTMLSelectElement.prototype.showPicker = function () {
+        if (this.classList && this.classList.contains("select2-hidden-accessible")) return;
+        return original.call(this);
+    };
+})();
+
 export function selectUsaSelect2(select) {
     if (!select || !select.classList.contains("selector-buscable")) return false;
     if (select.getAttribute("data-catalogo")) return true;
@@ -166,53 +177,103 @@ export function crearFormularios(dependencias) {
         return etiqueta;
     }
 
-    function destruirSelectores(form) {
-        if (!form || !window.jQuery || !window.jQuery.fn.select2) return;
-        window.jQuery(form).find("select.selector-buscable").each(function () {
-            var elemento = window.jQuery(this);
-            if (elemento.hasClass("select2-hidden-accessible")) {
-                try {
-                    elemento.select2("close");
-                } catch (ignorar) { /* sin instancia activa */ }
-                try {
-                    elemento.select2("destroy");
-                } catch (ignorar) { /* destruido o inconsistente */ }
-            }
-            var hermano = this.nextElementSibling;
-            while (hermano && hermano.classList && hermano.classList.contains("select2-container")) {
-                var eliminar = hermano;
-                hermano = hermano.nextElementSibling;
-                eliminar.remove();
-            }
-        });
+    function textoSelect2(texto) {
+        return window.SGHI18n ? window.SGHI18n.traducir(texto) : texto;
     }
 
-    function inicializarSelectores(form) {
-        if (!window.jQuery || !window.jQuery.fn.select2) return;
-        function t(texto) {
-            return window.SGHI18n ? window.SGHI18n.traducir(texto) : texto;
+    function limpiarContenedorSelect2(select) {
+        var hermano = select.nextElementSibling;
+        while (hermano && hermano.classList && hermano.classList.contains("select2-container")) {
+            var eliminar = hermano;
+            hermano = hermano.nextElementSibling;
+            eliminar.remove();
         }
+    }
 
-        destruirSelectores(form);
-        window.jQuery(form).find("select.selector-buscable").filter(function () {
-            return selectUsaSelect2(this);
-        }).select2({
+    function destruirUnSelect(select) {
+        if (!window.jQuery || !window.jQuery.fn.select2) return;
+        var elemento = window.jQuery(select);
+        if (elemento.hasClass("select2-hidden-accessible")) {
+            try {
+                elemento.select2("close");
+            } catch (ignorar) { /* sin instancia activa */ }
+            try {
+                elemento.select2("destroy");
+            } catch (ignorar) { /* destruido o inconsistente */ }
+        }
+        limpiarContenedorSelect2(select);
+        if (select._sghSelect2Mousedown) {
+            select.removeEventListener("mousedown", select._sghSelect2Mousedown, true);
+            select._sghSelect2Mousedown = null;
+        }
+    }
+
+    function destruirSelectores(form) {
+        if (!form) return;
+        form.querySelectorAll("select.selector-buscable").forEach(destruirUnSelect);
+    }
+
+    function padreDesplegableSelect2(select) {
+        var padre = window.jQuery(select).closest(".campo");
+        if (!padre.length) padre = window.jQuery(select).closest("form");
+        if (!padre.length) padre = window.jQuery("#panel-cuerpo");
+        if (!padre.length) padre = window.jQuery("#panel-lateral");
+        return padre;
+    }
+
+    function enlazarBloqueosSelectNativo(select) {
+        if (select._sghSelect2Mousedown) return;
+        select._sghSelect2Mousedown = function (evento) {
+            evento.preventDefault();
+        };
+        select.addEventListener("mousedown", select._sghSelect2Mousedown, true);
+        select.setAttribute("tabindex", "-1");
+    }
+
+    function iniciarSelect2En(select) {
+        if (!window.jQuery || !window.jQuery.fn.select2 || !selectUsaSelect2(select)) return;
+        var valor = select.value;
+        destruirUnSelect(select);
+        var elemento = window.jQuery(select);
+        elemento.select2({
             width: "100%",
             minimumResultsForSearch: 0,
             language: {
-                noResults: function () { return t("Sin resultados"); },
-                searching: function () { return t("Buscando..."); }
+                noResults: function () { return textoSelect2("Sin resultados"); },
+                searching: function () { return textoSelect2("Buscando..."); }
             },
-            dropdownParent: window.jQuery("#panel-lateral")
-        }).on("select2:select select2:unselect", function () {
+            dropdownParent: padreDesplegableSelect2(select)
+        });
+        elemento.off("select2:select.sgh select2:unselect.sgh select2:open.sgh");
+        elemento.on("select2:select.sgh select2:unselect.sgh", function () {
             this.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+        elemento.on("select2:open.sgh", function () {
+            var nativo = this;
+            nativo.blur();
+            window.setTimeout(function () {
+                var instancia = elemento.data("select2");
+                if (!instancia || !instancia.$dropdown) return;
+                var busqueda = instancia.$dropdown.find(".select2-search__field");
+                if (busqueda.length) busqueda.trigger("focus");
+            }, 0);
+        });
+        enlazarBloqueosSelectNativo(select);
+        if (valor != null && valor !== "") select.value = valor;
+        elemento.trigger("change.select2");
+    }
+
+    function inicializarSelectores(form) {
+        if (!form) return;
+        destruirSelectores(form);
+        form.querySelectorAll("select.selector-buscable").forEach(function (select) {
+            if (selectUsaSelect2(select)) iniciarSelect2En(select);
         });
     }
 
     function actualizarSelector(select) {
-        if (!window.jQuery || !window.jQuery.fn.select2) return;
-        var elemento = window.jQuery(select);
-        if (elemento.hasClass("select2-hidden-accessible")) elemento.trigger("change.select2");
+        if (!select) return;
+        if (selectUsaSelect2(select)) iniciarSelect2En(select);
     }
 
     function crear(secciones, accion, esAlta, alEnviar, opciones) {
