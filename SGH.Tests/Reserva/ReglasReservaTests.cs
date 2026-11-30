@@ -39,6 +39,15 @@ public class ReglasReservaTests
     }
 
     [Fact]
+    public void EditarRechazaReservasCerradas()
+    {
+        Assert.Null(ReglasReserva.ValidarEditar(ReglasReserva.EstadoAsignada));
+        Assert.Null(ReglasReserva.ValidarEditar(ReglasReserva.EstadoPendiente));
+        Assert.NotNull(ReglasReserva.ValidarEditar(ReglasReserva.EstadoAnulada));
+        Assert.NotNull(ReglasReserva.ValidarEditar(ReglasReserva.EstadoFinalizada));
+    }
+
+    [Fact]
     public void FinalizarExigeAsignadaConCheckOut()
     {
         Assert.Null(ReglasReserva.ValidarFinalizar(9, ReglasReserva.EstadoAsignada, "11/11/2026 13:00"));

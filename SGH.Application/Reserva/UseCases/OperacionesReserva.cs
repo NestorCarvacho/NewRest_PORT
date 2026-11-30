@@ -197,12 +197,27 @@ public sealed class RegistrarMovimientoReserva : IRegistrarMovimientoReserva
             if (!propia)
                 return new ResultadoActualizacionReserva.Rechazada(ReglasReserva.ReservaAjena);
 
+            var fila = await ObtenerReservaAsync(solicitud.ReservaId, solicitud.CampamentoId, cancellationToken);
+            if (fila is null)
+                return new ResultadoActualizacionReserva.Rechazada(ReglasReserva.ReservaAjena);
+
+            var bloqueoEdicion = ReglasReserva.ValidarEditar(fila.EstadoNumero);
+            if (bloqueoEdicion is not null)
+                return new ResultadoActualizacionReserva.Rechazada(bloqueoEdicion);
+
             await _comando.ActualizarAsync(
                 solicitud.ReservaId, solicitud.EmpresaMandanteId, solicitud.CampamentoId, solicitud.AreaId,
                 solicitud.FechaReserva, solicitud.FechaLlegada, solicitud.FechaSalida,
                 solicitud.Observacion, solicitud.TurnoId, solicitud.PasajeroId, solicitud.HabitacionId,
                 solicitud.Estado, solicitud.TieneAgua, solicitud.UsuarioId, cancellationToken);
             return new ResultadoActualizacionReserva.Actualizada();
+        }
+
+        private async Task<ReservaListada?> ObtenerReservaAsync(int reservaId, int campamentoId, CancellationToken cancellationToken)
+        {
+            var filas = await _consulta.BuscarAsync(new FiltroReserva(
+                campamentoId, reservaId, 0, "0", 0, "0", null, null, null, null, null, null, null, 0, 0, "0"), cancellationToken);
+            return filas.FirstOrDefault(f => f.Id == reservaId);
         }
     }
 }

@@ -184,7 +184,8 @@ export function crearFormularios(dependencias) {
         if (elemento.hasClass("select2-hidden-accessible")) elemento.trigger("change.select2");
     }
 
-    function crear(secciones, accion, esAlta, alEnviar) {
+    function crear(secciones, accion, esAlta, alEnviar, opciones) {
+        opciones = opciones || {};
         var form = document.createElement("form");
         form.className = "formulario";
         var error = document.createElement("p");
@@ -209,10 +210,16 @@ export function crearFormularios(dependencias) {
         inicializarSelectores(form);
         var pie = document.createElement("div");
         pie.className = "formulario-pie";
-        var guardar = boton(accion, "boton-primario", null);
-        pie.append(boton("Cancelar", "boton-secundario", dependencias.cerrarPanel), guardar);
+        var soloConsulta = !!opciones.soloConsulta;
+        var guardar = soloConsulta ? null : boton(accion, "boton-primario", null);
+        if (soloConsulta) {
+            pie.append(boton("Cerrar", "boton-primario", dependencias.cerrarPanel));
+        } else {
+            pie.append(boton("Cancelar", "boton-secundario", dependencias.cerrarPanel), guardar);
+        }
         form.append(pie);
         var actualizarEstado = function () {
+            if (soloConsulta || !guardar) return;
             var valido = true;
             secciones.forEach(function (grupo) {
                 grupo.campos.forEach(function (definicion) {
@@ -233,6 +240,10 @@ export function crearFormularios(dependencias) {
         window.setTimeout(actualizarEstado, 0);
         form.addEventListener("submit", function (evento) {
             evento.preventDefault();
+            if (soloConsulta) {
+                dependencias.cerrarPanel();
+                return;
+            }
             form.classList.add("validar");
             actualizarEstado();
             if (guardar.disabled) return;
