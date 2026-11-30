@@ -1641,6 +1641,27 @@ html:not([data-tema="claro"]) .tabla-vacia {
   font-size: 0.82rem;
 }
 
+.banner-offline-cerrar {
+  margin-inline-start: auto;
+  padding: 0.15rem 0.45rem;
+  border: none;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: inherit;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.banner-offline-cerrar:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.banner-offline-cerrar:focus-visible {
+  outline: 2px solid #ffda9d;
+  outline-offset: 2px;
+}
+
 .modulo-reserva table.dataTable td.col-seleccion-masiva,
 .modulo-reserva table.dataTable th.col-seleccion-masiva {
   width: 2.75rem;
