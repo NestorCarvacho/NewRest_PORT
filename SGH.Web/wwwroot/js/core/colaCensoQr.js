@@ -5,7 +5,7 @@ var EVENTO = "sgh-censo-qr-pendientes";
 
 function leerCola() {
     try {
-        return JSON.parse(localStorage.getItem(CLAVE_COLA) || "[]");
+        return JSON.parse(sessionStorage.getItem(CLAVE_COLA) || "[]");
     } catch (_) {
         return [];
     }
@@ -30,7 +30,7 @@ export function encolarCensoQr(cuerpo, meta) {
         }, meta || {})
     };
     pendientes.push(entrada);
-    localStorage.setItem(CLAVE_COLA, JSON.stringify(pendientes));
+    sessionStorage.setItem(CLAVE_COLA, JSON.stringify(pendientes));
     actualizarBannerOffline();
     window.dispatchEvent(new CustomEvent(EVENTO));
     return entrada.id;
