@@ -13,7 +13,9 @@ Documento de diseño para revisión antes de implementación. Objetivo: permitir
 | Dónde persistir | **`sessionStorage`**, no `localStorage`. Tooltip honesto: cerrar pestaña/navegador o **Salir** pierde pendientes. |
 | Patrón servidor | Sin opción Mid `sincronizar` masiva: cada ítem de cola es un POST Mid existente (`opcion`, cuerpo). |
 | UI principal | Interruptor en el **cromo** (junto a idioma/tema), verde = en línea efectiva; apagado = **forzar desconexión**. Icono de red + tooltip + badge/contador si hay pendientes. |
-| Complemento UI | Banner compacto opcional cuando hay pendientes o red forzada/caída (evolución del `banner-offline` actual). |
+| Complemento UI | **Banner ámbar se mantiene además del cromo** (contador + **Sincronizar**); en móvil refuerza lo que no cabe en la barra superior. |
+| Pérdida de red con switch ON | **Mismo procedimiento que offline**: encolar el cambio; pasar a modo offline operativo con **popup** que informa al usuario (diseño usable en pantallas pequeñas). |
+| Cerrar pestaña | Si hay pendientes sin sincronizar, **avisar** al usuario (`beforeunload` + mensaje claro en i18n). |
 
 ---
 
@@ -54,7 +56,8 @@ Partial sugerido: `_SelectorRed.cshtml` + módulo `wwwroot/js/core/redSesion.js`
 |---------------|----------------|-------------|
 | ON, track/icono **verde** | `true` | En línea **efectiva**: `navigator.onLine === true` y el usuario **no** forzó offline. |
 | OFF, neutro/gris | `false` | **Forzar desconexión**: aunque haya red, la app se comporta como offline (encolar mutaciones, no listar vía red salvo lecturas cacheadas si existen). |
-| OFF + sin red real | `false` | Mismo comportamiento; el switch puede mostrarse deshabilitado para “encender” hasta que `navigator.onLine` vuelva (opción A) o permitir ON y fallar sync hasta haya red (opción B — **recomendada**: permitir ON siempre; sync valida red). |
+| ON pero sin red real | (intención ON) | Operación **offline**: encolar y popup; cromo sin verde hasta haya señal. El usuario no está obligado a bajar el switch. |
+| OFF + sin red real | `false` | Igual que forzar OFF; coherente con la fila anterior. |
 
 **Icono:** SVG tipo wifi / nube-off (reutilizar estilo `selector-tema-icono`).
 
@@ -66,20 +69,35 @@ Variante corta para `aria-label`: «Conexión con el servidor».
 
 ### 3.2 Botón Sincronizar
 
-- Visible en cromo (junto al switch) **o** en banner cuando `pendientes > 0`.
+- Visible en **cromo y en banner** cuando `pendientes > 0` (ambos controles activos; en móvil el banner evita depender solo de iconos en la barra).
 - Etiqueta: **Sincronizar** (i18n `offline.sincronizar`).
-- Habilitado si: en línea efectiva **y** `pendientes > 0` **y** no hay sync en curso.
-- Durante sync: estado ocupado, deshabilitar acciones que añadan a la cola (opcional fase 1).
+- Habilitado si: hay red real **y** no hay modo forzado offline **y** `pendientes > 0` **y** no hay sync en curso. Si el usuario pulsa sincronizar sin red: **popup** (mismo patrón que pérdida de red) y no se envía la cola.
+- Durante sync: estado ocupado; opcional bloquear nuevas mutaciones hasta terminar.
 
-### 3.3 Feedback al usuario
+### 3.3 Pérdida de red y transición a offline (switch ON)
 
-- Contador: «N pendiente(s)» junto al botón o badge en el switch.
-- Avisos existentes `avisos-escritorio`: éxito parcial/total, error de conflicto, token antifalsificación expirado.
-- Mutación encolada: mensaje tipo warning (como censo QR hoy), no error fatal.
+Aplica en campamentos móviles con señal intermitente:
 
-### 3.4 Cierre de sesión
+1. **Al guardar/cambiar** con switch ON pero sin red (`navigator.onLine === false`, evento `offline`, o fallo de red en `fetch` tras reintentos): encolar la operación (no bloquear con error seco).
+2. **Popup modal** (no solo toast en escritorio): título + texto breve, p. ej. «Sin conexión. Los cambios se guardan en esta sesión; sincronice cuando tenga señal.» Botón **Entendido**. Estilos compactos (`max-width`, padding) y z-index por encima del panel lateral; reutilizar velo si existe.
+3. Actualizar **cromo** (sin verde / badge offline) y **banner** ámbar en el mismo ciclo que `actualizarBannerOffline`.
+4. No sincronizar automáticamente al volver `online`; solo actualizar UI (switch puede volver a verde cuando `navigator.onLine` y el usuario no forzó OFF).
 
-En el formulario `Salir` (`/Cuenta/Salir`): antes del submit o en página de salida, **`sessionStorage` limpia claves `sgh.offline.*`**. Documentar en tooltip.
+Limitar frecuencia del popup (p. ej. una vez por transición «en línea → offline» o cooldown 30 s) para no molestar en bordes de cobertura.
+
+### 3.4 Feedback al usuario
+
+- Contador: «N pendiente(s)» en cromo (badge) y en banner.
+- Avisos `avisos-escritorio`: éxito parcial/total, error de conflicto, token antifalsificación expirado.
+- Mutación encolada: warning en avisos + popup en la primera transición a offline de la secuencia.
+
+### 3.5 Cerrar pestaña o navegador
+
+Si `pendientes > 0`, registrar `beforeunload` con mensaje estándar del navegador (i18n donde el motor lo permita) advirtiendo **datos sin sincronizar que se perderán**. Complementar tooltip y banner; no sustituye la confirmación al cerrar.
+
+### 3.6 Cierre de sesión (**Salir**)
+
+Antes de enviar el formulario: si hay pendientes, **confirmación** explícita (dialog) además del aviso de pestaña. Tras confirmar salida, limpiar `sessionStorage` (`sgh.offline.*`).
 
 ---
 
@@ -92,7 +110,8 @@ enLineaEfectiva = navigator.onLine && !forzarOffline
 ```
 
 - `forzarOffline`: `sessionStorage` clave `sgh.offline.forzar` = `"1"` cuando el switch está OFF.
-- Eventos: `window` `online` / `offline` actualizan UI; no disparan sync.
+- Eventos: `window` `online` / `offline` actualizan UI y pueden disparar el **popup** al pasar a offline; **no** disparan sync.
+- Si switch ON pero `navigator.onLine === false`: `enLineaEfectiva === false` → mismas reglas de encolado que forzar OFF.
 
 ### 4.2 Formato de cola (sessionStorage)
 
@@ -127,15 +146,24 @@ enviar(url, cuerpo)
   si no → fetch actual (reintentos solo si en línea efectiva)
 ```
 
-**Fase 1 — opciones encolables (propuesta):**
+**Fase 1 — infraestructura + censo QR** (primera entrega de código):
 
-| Módulo | `opcion` | Notas |
-|--------|----------|--------|
-| Censo | `guardarqr` | Ya implementado; ajustar storage. |
-| Censo | Otras mutaciones | Fase 2 según negocio. |
-| Reserva / Solicitud / Habitación | `crear`, `editar`, `eliminar`, movimientos | Fase 2; requiere UX optimista o refresco post-sync. |
+| Alcance | Notas |
+|---------|--------|
+| `guardarqr` | Ya encola; migrar a `sessionStorage` y capa común. |
 
-**Lecturas (`listar`, `obtener`)** en offline: fase 2 — cache de último listado en `sessionStorage` por módulo o mensaje «Sin conexión; no hay datos en caché».
+**Fase 2 — todas las mutaciones del escritorio** (decisión producto: *todos los movimientos que se realicen*):
+
+| Área | Ejemplos `opcion` / flujos |
+|------|---------------------------|
+| Censo | Resto de mutaciones Mid además de QR |
+| Reserva | `crear`, `editar`, `eliminar`, anular, finalizar, **check-in**, **movimientosmasivo**, etc. |
+| Solicitud, habitación, camas | altas/ediciones/bajas según catálogo `Opciones` de cada Mid |
+| Otros módulos con POST mutante | Misma regla vía `api.enviar` centralizado |
+
+Criterio técnico: cualquier POST del escritorio cuya `opcion` no sea solo lectura pasa por la política de encolado. Tras sync: refrescar listado del módulo afectado (`sgh-offline-sync-ok`).
+
+**Lecturas (`listar`, `obtener`)** en offline: fase 3 — caché del último listado en `sessionStorage` por módulo o mensaje «Sin conexión; no hay datos en caché».
 
 ### 4.4 Idempotencia y duplicados
 
@@ -157,7 +185,8 @@ Cola vive en la misma pestaña; el token en `#antifalsificacion` debe seguir vá
 | Refactor | `wwwroot/js/core/colaOffline.js` — sessionStorage, sync solo exportada, UI cromo |
 | Ajuste | `wwwroot/js/escritorio.js` — quitar `online` → auto-sync; inicializar `estadoRed` |
 | Ajuste | `wwwroot/js/core/colaCensoQr.js` — misma clave sessionStorage |
-| Estilos | `wwwroot/css/escritorio.css` — `.selector-red`, variante `--activo-verde` |
+| Nuevo / ajuste | `wwwroot/js/core/avisoOffline.js` — popup transición, cooldown, `beforeunload`, confirm en **Salir** |
+| Estilos | `wwwroot/css/escritorio.css` — `.selector-red`, `.modal-offline`, banner responsive móvil |
 | i18n | `wwwroot/js/core/idioma.js` — claves `offline.*` |
 | Doc layout | `Docs/prompt-proyecto/layout-escritorio.md` — mencionar `_SelectorRed` |
 | Logout | `Pages/Cuenta/Salir` o script en layout: limpiar cola |
@@ -207,12 +236,15 @@ sequenceDiagram
 
 1. Usuario autenticado ve interruptor de red en cromo; invitado no.
 2. Switch OFF fuerza comportamiento offline aunque DevTools Network esté «Online».
-3. Switch ON y red disponible: POST normales; sin encolar salvo fallo de red transitorio (política: encolar en fallo de red incluso si switch ON — **recomendado**).
-4. Con pendientes, **Sincronizar** envía en orden; al terminar, contador en cero y UI coherente (p. ej. Mis Censos QR).
-5. Cerrar pestaña y abrir nueva sesión login: cola vacía.
-6. **Salir**: cola vacía.
-7. Tooltip y textos i18n coherentes con pérdida de datos al cerrar sesión/navegador.
-8. No hay sync automática al reconectar sin pulsar **Sincronizar**.
+3. Switch ON sin red al guardar o al sincronizar: encolar (si aplica) o abortar sync; **popup** informativo; UI pasa a estado offline operativo.
+4. Switch ON con red: POST normales; si falla la red tras reintentos, encolar y popup.
+5. Con pendientes, **Sincronizar** (cromo o banner) envía en orden; al terminar, contador en cero y UI coherente.
+6. **Banner ámbar** visible junto con controles del cromo cuando hay offline/pendientes.
+7. Cerrar pestaña con pendientes: aviso del navegador; **Salir** con pendientes: diálogo de confirmación; tras salir, cola vacía.
+8. Reabrir pestaña / nueva sesión: cola vacía (`sessionStorage`).
+9. Tooltip y textos i18n coherentes con pérdida de datos al cerrar sesión/navegador.
+10. No hay sync automática al reconectar sin pulsar **Sincronizar**.
+11. Layout usable en viewport móvil (cromo + banner + popup legibles).
 
 ---
 
@@ -226,6 +258,10 @@ sequenceDiagram
 | T4 | Pérdida sesión | Encolar → cerrar pestaña → re-login → cola vacía. |
 | T5 | Logout | Encolar → Salir → re-login → cola vacía. |
 | T6 | Token | Cola con sesión larga; si falla antiforgery, mensaje claro. |
+| T7 | Popup móvil | Emular iPhone width → perder red → guardar → modal visible; banner + cromo. |
+| T8 | beforeunload | Pendientes > 0 → cerrar pestaña → aviso del navegador. |
+| T9 | Sync sin red | Pendientes > 0, sin red → **Sincronizar** → popup, cola intacta. |
+| T10 | Movimiento masivo | Fase 2: check-in masivo offline → encola → sync manual sube. |
 
 ---
 
@@ -233,10 +269,10 @@ sequenceDiagram
 
 | Fase | Entregable | Esfuerzo relativo |
 |------|------------|-------------------|
- **F0** | Este documento + acuerdo de producto (lecturas offline, módulos encolables) | — |
- **F1** | sessionStorage, switch cromo, sync manual, censo QR alineado, sin auto-sync | Bajo-medio |
- **F2** | Lista de pendientes en UI (Mis Censos / panel), deduplicación censo | Medio |
- **F3** | Encolar mutaciones reserva/solicitud/habitación + cache lecturas | Alto |
+| **F0** | Documento + decisiones producto (§11 cerrado) | — |
+| **F1** | `sessionStorage`; switch cromo (verde/rojo); banner ámbar + botón; sync manual; popup transición; censo QR; sin auto-sync | Bajo-medio |
+| **F2** | **Todas las mutaciones** del escritorio vía `api.enviar`; beforeunload y confirm **Salir**; lista/dedup pendientes donde aplique | Alto |
+| **F3** | Caché de lecturas offline por módulo | Medio-alto |
 
 ---
 
@@ -244,19 +280,23 @@ sequenceDiagram
 
 | Riesgo | Mitigación |
 |--------|------------|
-| Usuario pierde trabajo al cerrar pestaña | Tooltip visible; considerar confirmación al salir si `pendientes > 0` (fase 2). |
+| Usuario pierde trabajo al cerrar pestaña | Tooltip + `beforeunload` + confirmación en **Salir** si `pendientes > 0`. |
+| Popup repetitivo en cobertura débil | Cooldown / una vez por transición en línea→offline. |
+| Cromo saturado en móvil | Banner ámbar con contador y **Sincronizar**; iconos compactos en cromo. |
 | Divergencia UI vs servidor tras encolar | Refrescar listados tras sync exitoso; evento `sgh-offline-sync-ok`. |
 | `navigator.onLine` impreciso | Switch «forzar offline» + encolar en fallo `TypeError` de `fetch`. |
 | Regresión censo legacy | Mantener tests manuales de `mis-censos-qr-vista` y evento `sgh-censo-qr-pendientes`. |
 
 ---
 
-## 11. Preguntas abiertas para producto
+## 11. Decisiones de producto (cerradas)
 
-1. ¿En switch ON pero red caída, encolar automáticamente o bloquear con error?
-2. ¿Confirmación al cerrar pestaña con pendientes?
-3. ¿Fase 2 incluye solo censo o también check-in/movimientos masivos?
-4. ¿El banner ámbar se mantiene además del cromo o se reemplaza por controles en cabecera?
+| # | Pregunta | Decisión |
+|---|----------|----------|
+| 1 | Switch ON pero red caída al sincronizar o al cambiar | **Encolar** (mismo procedimiento que offline). Pasar a offline operativo con **popup** que informa al cambio. Priorizar UX en **resoluciones móviles** (uso sin señal en campo). |
+| 2 | Confirmación al cerrar pestaña con pendientes | **Sí**: avisar que hay pendientes sin sincronizar (`beforeunload`); complementar con confirmación al **Salir**. |
+| 3 | Alcance encolado fase 2 | **Todos los movimientos** que el usuario realice en el escritorio (incluye check-in, movimientos masivos y demás POST mutantes por Mid). |
+| 4 | Banner vs cromo | **Sí, mantener el banner ámbar además del cromo** (ambos con contador / sincronizar según espacio). |
 
 ---
 
