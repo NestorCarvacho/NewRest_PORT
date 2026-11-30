@@ -1,34 +1,28 @@
-# Conglomerado HOTELDB — un solo archivo
+# Script único HOTELDB para DBA
 
-## Archivo generado
+## Archivo a ejecutar
 
-| Artefacto | Uso |
-|-----------|-----|
-| `hoteldb_conglomerado_desde_cero.sql` | DDL idempotente (CREATE TABLE, `ALTER TABLE`, FK) + `CREATE OR ALTER` de todos los `he_sp_*` del repo, en orden. **Sin comentarios** salvo bloques de **auditoría** (`author` / `date` / `description`). |
-| `../../tools/generar-conglomerado-hoteldb.py` | Regenerar tras cambiar cualquier `.sql` en `SGH.Infrastructure/**/Persistence/`. |
+**`hoteldb_conglomerado_desde_cero.sql`**
 
-```bash
-python3 tools/generar-conglomerado-hoteldb.py
-```
+- Un solo archivo, UTF-8.
+- Orden: extensiones de tabla (CREATE / ALTER / FK) y luego `CREATE OR ALTER PROCEDURE` `he_sp_*`.
+- Sin comentarios explicativos; solo bloques de **auditoría** dentro de algunos SP (`author`, `date`, `description`).
+- Idempotente donde aplica (`IF COL_LENGTH`, `IF OBJECT_ID`, `CREATE OR ALTER`).
 
-## Qué no incluye
+## Pasos (SSMS o sqlcmd)
 
-- **Base legado completa**: no crea `Campamentos`, `Habitaciones` originales, ni procedimientos `SOL_*` / `HAB_*` / `USU_*`. Deben existir antes (HOTELDB clásico).
-- Scripts de **migración de nombres** (`he_sp_renombrar_*.sql`, sinónimos, inventarios).
-- Lote puntual `20261123_modificaciones.sql` (ya absorbido en los `001_*` actuales del repo, salvo despliegues QA viejos).
+1. Respaldo de **HOTELDB**.
+2. Confirmar que la base **legado** ya existe (tablas `Habitaciones`, `Campamentos`, `Usuarios`, procedimientos `SOL_*`, `HAB_*`, `USU_*`, etc.). Este script **no** instala HOTELDB desde cero.
+3. Abrir `hoteldb_conglomerado_desde_cero.sql`.
+4. Ejecutar **todo** el archivo (el script abre con `USE [HOTELDB];`).
 
-## Ejecución
+## Contenido (28 bloques, `GO` entre lotes)
 
-1. Respaldar HOTELDB.
-2. SSMS o sqlcmd contra la misma base que `ConnectionStrings:Hoteldb`.
-3. Ejecutar **`hoteldb_conglomerado_desde_cero.sql`** completo (UTF-8).
+Login y columnas en `Usuarios` · Menú · Censo y Censo QR · Reserva (listado, anular, reversar, masivo) · Habitación (tablas `Banos`/`Camas`/`TipoCama`, columnas en `Habitaciones`/`Camas`, SP habitación/baño/cama) · Solicitud (alta, pasajeros, habitaciones, generar reservas, importación) · Menús configuración habitaciones/baños/tipos cama.
 
-El script es **re-ejecutable** en la medida en que lo son los originales (`IF COL_LENGTH`, `CREATE OR ALTER`, `IF OBJECT_ID`).
+## Qué **no** trae este archivo
 
-## Orden interno (28 lotes)
+- Renombres `sp_*` → `he_sp_*`, sinónimos, inventarios (`he_sp_renombrar_*.sql`, etc.).
+- Creación del esquema legado completo.
 
-Coincide con `Docs/datos/hoteldb-scripts-orden-ejecucion.md` §1, más Censo QR, reserva anular/reversar/masivo, importación solicitud y menús configuración.
-
-## Auditoría en producción
-
-Las plantillas del repo pueden traer solo algunos bloques `author` / `date` / `description`. En HOTELDB autoritativo conviene alinear con `Docs/datos/hoteldb-sp-auditoria-workflow.md` y volver a exportar el conglomerado si se pega el script auditado desde SSMS (regenerar o editar fuentes en `Persistence/`).
+Orden detallado por archivo fuente del equipo de desarrollo: `Docs/datos/hoteldb-scripts-orden-ejecucion.md`.
