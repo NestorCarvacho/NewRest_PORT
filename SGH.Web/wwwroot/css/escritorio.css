@@ -815,6 +815,14 @@ body.menu-lateral-abierto {
   box-shadow: 0 0 0 2px rgb(101 28 50 / 12%);
 }
 
+.campo-rut-validacion {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--burgundy);
+}
+
 .boton-primario,
 .boton-secundario {
   height: 2.3rem;

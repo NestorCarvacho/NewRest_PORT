@@ -1,5 +1,5 @@
 import { renderizadorCeldaTruncada } from "../core/celda-truncada.js";
-import { enlazarCampoRut, formatearRut, validarRut } from "../core/rut-chileno.js";
+import { enlazarCampoRut, formatearRut, rutValidoEnFormulario } from "../core/rut-chileno.js";
 
 var RUTA_MID = "/Empresas/Mid/MidEmpresas.cs";
 
@@ -173,11 +173,7 @@ export function crearEmpresasAdmin(dependencias) {
                 ])
             ];
             var form = dependencias.formulario(secciones, "Guardar", !esEdicion, function (datos) {
-                var reglaRut = validarRut(datos.rut);
-                if (reglaRut) {
-                    dependencias.mostrarAviso(reglaRut, "warning");
-                    return Promise.reject(new Error(reglaRut));
-                }
+                if (!rutValidoEnFormulario(form)) return Promise.reject(new Error("rut-invalido"));
                 var id = datos.id ? parseInt(datos.id, 10) : 0;
                 var unidad = datos.unidadNegocioId ? parseInt(datos.unidadNegocioId, 10) : null;
                 return mid(esEdicion ? "editar" : "crear", {
@@ -197,7 +193,7 @@ export function crearEmpresasAdmin(dependencias) {
                 });
             });
             dependencias.inicializarSelectores(form);
-            enlazarCampoRut(form.querySelector("[name='rut']"), dependencias.mostrarAviso);
+            enlazarCampoRut(form.querySelector("[name='rut']"));
             dependencias.abrirPanel(esEdicion ? "Editar empresa" : "Nueva empresa", form);
         }).catch(function (err) {
             dependencias.mostrarAviso(err.message, "error");

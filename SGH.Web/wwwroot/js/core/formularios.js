@@ -358,7 +358,9 @@ export function crearFormularios(dependencias) {
                 return;
             }
             promesa.then(function () { dependencias.cerrarPanel(); }).catch(function (fallo) {
-                dependencias.mostrarAviso(fallo.message, "error");
+                var msg = fallo && fallo.message ? String(fallo.message).trim() : "";
+                if (!msg || msg === "rut-invalido") return;
+                dependencias.mostrarAviso(msg, "error");
             });
         });
         return form;

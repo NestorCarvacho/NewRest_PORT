@@ -7,10 +7,7 @@ public static class RutChileno
     public const int MaximoDigitosCuerpo = 9;
 
     public const string RutVacio = "Ingrese el RUT.";
-    public const string RutFormatoInvalido = "El RUT no tiene un formato válido.";
-    public const string RutDigitosInsuficientes = "El RUT debe tener al menos 7 dígitos en el cuerpo.";
-    public const string RutDigitosExcesivos = "El RUT excede la cantidad de dígitos permitida en el cuerpo.";
-    public const string RutDigitoVerificadorInvalido = "El dígito verificador no corresponde (módulo 11).";
+    public const string RutInvalido = "Ingrese un RUT válido.";
 
     public static string? Validar(string? entrada)
     {
@@ -18,16 +15,14 @@ public static class RutChileno
             return RutVacio;
 
         if (!TryDividir(entrada, out var cuerpo, out var dv))
-            return RutFormatoInvalido;
+            return RutInvalido;
 
-        if (cuerpo.Length < MinimoDigitosCuerpo)
-            return RutDigitosInsuficientes;
-        if (cuerpo.Length > MaximoDigitosCuerpo)
-            return RutDigitosExcesivos;
+        if (cuerpo.Length < MinimoDigitosCuerpo || cuerpo.Length > MaximoDigitosCuerpo)
+            return RutInvalido;
 
         var esperado = CalcularDigitoVerificador(cuerpo);
         if (dv != esperado)
-            return RutDigitoVerificadorInvalido;
+            return RutInvalido;
 
         return null;
     }
