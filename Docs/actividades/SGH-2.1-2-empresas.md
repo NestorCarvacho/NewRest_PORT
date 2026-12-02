@@ -11,4 +11,4 @@
 
 ## Regresión
 
-Ejecutar script SP en HOTELDB. Validar filtros RUT/nombre/correo y combo tipo/unidad en formulario. Áreas (2.1.3) queda pendiente.
+Ejecutar script SP en HOTELDB. `dbo.Empresas` legado no tiene `FechaEdicion` / `UsuarioEdicionId`; los SP no actualizan esas columnas. Validar filtros RUT/nombre/correo y combo tipo/unidad en formulario. Áreas (2.1.3) queda pendiente.

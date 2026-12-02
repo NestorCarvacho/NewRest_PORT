@@ -148,9 +148,7 @@ BEGIN
             Email = @Email,
             Telefono = @Telefono,
             Contrato = @Contrato,
-            IsActive = @IsActive,
-            FechaEdicion = SYSUTCDATETIME(),
-            UsuarioEdicionId = @UsuarioId
+            IsActive = @IsActive
         WHERE Id = @Id
           AND MineraId = @MineraId;
     END
@@ -176,9 +174,7 @@ BEGIN
     END
 
     UPDATE dbo.Empresas
-    SET IsActive = 0,
-        FechaEdicion = SYSUTCDATETIME(),
-        UsuarioEdicionId = @UsuarioId
+    SET IsActive = 0
     WHERE Id = @Id
       AND MineraId = @MineraId;
 END
