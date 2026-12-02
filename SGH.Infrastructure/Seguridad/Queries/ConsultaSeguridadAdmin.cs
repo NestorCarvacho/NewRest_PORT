@@ -33,7 +33,9 @@ public sealed class ConsultaUsuariosAdmin(IFabricaConexionSql fabrica) : IConsul
                 Rut = filtro.Rut,
                 SoloActivos = filtro.SoloActivos,
                 Pagina = filtro.Pagina,
-                TamanoPagina = filtro.TamanoPagina
+                TamanoPagina = filtro.TamanoPagina,
+                PerfilId = filtro.PerfilId,
+                UsuarioId = filtro.UsuarioId
             },
             commandType: CommandType.StoredProcedure,
             commandTimeout: 120,

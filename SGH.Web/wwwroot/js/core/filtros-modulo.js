@@ -14,6 +14,9 @@ export function crearFiltrosModulo(dependencias) {
             var sol = dependencias.obtenerCatalogoSolicitud && dependencias.obtenerCatalogoSolicitud();
             return (sol && sol.registros) ? sol.registros : sol;
         }
+        if (modo === "usuarios") {
+            return (dependencias.obtenerCatalogoUsuarios && dependencias.obtenerCatalogoUsuarios()) || {};
+        }
         var res = dependencias.obtenerCatalogoReserva && dependencias.obtenerCatalogoReserva();
         return (res && res.registros) ? res.registros : res;
     }
@@ -105,7 +108,10 @@ export function crearFiltrosModulo(dependencias) {
             if (modulo.modo === "censo") {
                 if (dependencias.sincronizarPeriodoCenso) dependencias.sincronizarPeriodoCenso(form);
             }
-            enlazarSubmit(form, nodo, id, modulo);
+            if (modulo.modo === "usuarios" && dependencias.enlazarFiltrosUsuarios) {
+                dependencias.enlazarFiltrosUsuarios(form);
+            }
+            enlazarSubmit(form, nodo, id, modulo.modo);
             form._contenedorPadre = nodo;
             dependencias.abrirPanel("Filtros de " + modulo.titulo, form);
         }).catch(function (error) {
