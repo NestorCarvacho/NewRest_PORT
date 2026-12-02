@@ -36,4 +36,10 @@
         }
         <partial name="~/Pages/Solicitud/_Listado.cshtml" />
     </template>
+    <template id="plantilla-modulo-usuarios">
+        @{
+            ViewData["ModuloId"] = "usuarios";
+        }
+        <partial name="~/Pages/Cuenta/_ListadoUsuarios.cshtml" />
+    </template>
 </div>
