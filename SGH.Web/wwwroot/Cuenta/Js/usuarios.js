@@ -1,117 +1,171 @@
 import { crearApi } from "/js/core/api.js";
+import { crearTablas } from "/js/core/tablas.js";
 import { cargarCatalogo, inicializarSelect2, poblarSelect } from "/Seguridad/Js/catalogos-seguridad.js";
 
 var api = crearApi();
-var rutaMid = document.querySelector("[data-mid]")?.dataset.mid || "/Cuenta/Mid/MidUsuarios.cs";
-var paginaActual = 1;
-var tamanoPagina = 25;
+var rutaMid = "/Cuenta/Mid/MidUsuarios.cs";
+var nodo = document.querySelector('.modulo[data-id="usuarios"]');
 var mapaPerfiles = {};
+var filtroActual = { texto: "", rut: "", incluirInactivos: false };
+var tablaDt = null;
+var tablas = crearTablas();
+
+function traducir(texto) {
+    return window.SGHI18n ? window.SGHI18n.traducir(texto) : texto;
+}
 
 function mostrarAviso(mensaje, esError) {
-    var contenedor = document.querySelector(".avisos-modulo");
-    if (!contenedor) return;
-    contenedor.textContent = mensaje || "";
-    contenedor.classList.toggle("avisos-modulo--error", !!esError);
-    contenedor.hidden = !mensaje;
+    var contenedor = document.getElementById("avisos-escritorio");
+    if (!contenedor || !mensaje) return;
+    contenedor.textContent = mensaje;
+    contenedor.className = "avisos-escritorio" + (esError ? " aviso-error" : " aviso-exito");
+    contenedor.hidden = false;
+    window.setTimeout(function () { contenedor.hidden = true; }, esError ? 8000 : 4000);
 }
 
 function nombrePerfil(id) {
     return mapaPerfiles[id] || String(id);
 }
 
-function pintarTabla(filas) {
-    var cuerpo = document.querySelector("#tabla-usuarios tbody");
-    if (!cuerpo) return;
-    cuerpo.replaceChildren();
-    (filas || []).forEach(function (fila) {
-        var tr = document.createElement("tr");
-        tr.innerHTML =
-            "<td>" + escapeHtml(fila.rut) + "</td>" +
-            "<td>" + escapeHtml(fila.nombre) + "</td>" +
-            "<td>" + escapeHtml(fila.apellidos) + "</td>" +
-            "<td>" + escapeHtml(nombrePerfil(fila.perfilId)) + "</td>" +
-            "<td>" + (fila.isActive ? "Sí" : "No") + "</td>" +
-            '<td><button type="button" class="boton boton-secundario btn-editar" data-id="' + fila.id + '">Editar</button></td>';
-        cuerpo.appendChild(tr);
-    });
-    cuerpo.querySelectorAll(".btn-editar").forEach(function (btn) {
-        btn.addEventListener("click", function () { abrirEdicion(parseInt(btn.dataset.id, 10)); });
-    });
-}
-
-function escapeHtml(texto) {
-    var div = document.createElement("div");
-    div.textContent = texto == null ? "" : String(texto);
-    return div.innerHTML;
-}
-
-function pintarPaginacion(total, pagina, tamano) {
-    var info = document.querySelector("#usuarios-paginacion-info");
-    var nav = document.querySelector("#usuarios-paginacion");
-    if (info) {
-        var desde = total === 0 ? 0 : (pagina - 1) * tamano + 1;
-        var hasta = Math.min(pagina * tamano, total);
-        info.textContent = "Mostrando " + desde + "–" + hasta + " de " + total;
+function abrirPanelFiltros() {
+    var form = nodo.querySelector(".formulario-filtros-modulo");
+    var panel = document.getElementById("panel-lateral");
+    var cuerpo = document.getElementById("panel-cuerpo");
+    var titulo = document.getElementById("panel-titulo");
+    var velo = document.getElementById("velo");
+    if (!panel || !cuerpo) {
+        form.hidden = !form.hidden;
+        form.setAttribute("aria-hidden", form.hidden ? "true" : "false");
+        return;
     }
-    if (!nav) return;
-    nav.replaceChildren();
-    var ultima = Math.max(1, Math.ceil(total / tamano));
-    if (pagina > 1) nav.appendChild(crearBotonPagina("Anterior", pagina - 1));
-    nav.appendChild(document.createTextNode(" Página " + pagina + " / " + ultima + " "));
-    if (pagina < ultima) nav.appendChild(crearBotonPagina("Siguiente", pagina + 1));
-}
-
-function crearBotonPagina(etiqueta, pagina) {
-    var btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "boton";
-    btn.textContent = etiqueta;
-    btn.addEventListener("click", function () {
-        paginaActual = pagina;
-        cargarListado();
+    titulo.textContent = "Filtros — Usuarios";
+    cuerpo.replaceChildren(form.cloneNode(true));
+    var clon = cuerpo.firstElementChild;
+    clon.hidden = false;
+    clon.removeAttribute("aria-hidden");
+    clon.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        aplicarFiltrosDesdeForm(clon);
+        cerrarPanel();
     });
-    return btn;
+    clon.querySelector('[data-accion="cerrar-panel"]')?.addEventListener("click", cerrarPanel);
+    panel.hidden = false;
+    velo.hidden = false;
 }
 
-function leerFiltros() {
-    var form = document.querySelector("#filtros-usuarios");
-    var datos = new FormData(form);
-    return {
-        texto: datos.get("texto") || "",
-        rut: datos.get("rut") || "",
-        incluirInactivos: !!form.querySelector("[name=incluirInactivos]").checked
+function cerrarPanel() {
+    var panel = document.getElementById("panel-lateral");
+    var velo = document.getElementById("velo");
+    if (panel) panel.hidden = true;
+    if (velo) velo.hidden = true;
+}
+
+function aplicarFiltrosDesdeForm(form) {
+    filtroActual.texto = form.querySelector("[name=texto]")?.value || "";
+    filtroActual.rut = form.querySelector("[name=rut]")?.value || "";
+    filtroActual.incluirInactivos = !!form.querySelector("[name=incluirInactivos]")?.checked;
+    nodo._filtro = Object.assign({}, filtroActual);
+    if (tablaDt) tablaDt.ajax.reload();
+}
+
+function columnasDataTables() {
+    return [
+        {
+            data: "id",
+            orderable: false,
+            searchable: false,
+            render: function (id) {
+                var boton = document.createElement("button");
+                boton.type = "button";
+                boton.className = "boton-secundario";
+                boton.textContent = "Editar";
+                boton.addEventListener("click", function () { abrirEdicion(id); });
+                return boton;
+            }
+        },
+        { data: "rut", defaultContent: "" },
+        { data: "nombre", defaultContent: "" },
+        { data: "apellidos", defaultContent: "" },
+        { data: "perfil", defaultContent: "" },
+        { data: "activo", defaultContent: "" }
+    ];
+}
+
+function inicializarTabla() {
+    if (!nodo) return;
+    var opcionesDt = {
+        columns: columnasDataTables(),
+        serverSide: true,
+        processing: true,
+        pageLength: 25,
+        lengthMenu: [10, 25, 50, 100],
+        order: [[2, "asc"]],
+        language: {
+            emptyTable: traducir("No hay registros para mostrar"),
+            search: traducir("Buscar:"),
+            lengthMenu: traducir("Mostrar _MENU_"),
+            info: traducir("_START_ a _END_ de _TOTAL_"),
+            infoEmpty: traducir("0 registros"),
+            processing: traducir("Cargando…"),
+            zeroRecords: traducir("Sin resultados"),
+            paginate: { previous: traducir("Anterior"), next: traducir("Siguiente") }
+        },
+        ajax: function (_data, callback) {
+            var pagina = Math.floor(_data.start / _data.length) + 1;
+            var busquedaDt = _data.search && _data.search.value ? _data.search.value.trim() : "";
+            api.enviar(rutaMid, {
+                opcion: "listar",
+                texto: busquedaDt || filtroActual.texto,
+                rut: filtroActual.rut,
+                incluirInactivos: filtroActual.incluirInactivos,
+                pagina: pagina,
+                tamanoPagina: _data.length
+            }).then(function (resp) {
+                var filas = (resp.filas || []).map(function (u) {
+                    return {
+                        id: u.id,
+                        rut: u.rut,
+                        nombre: u.nombre,
+                        apellidos: u.apellidos,
+                        perfil: nombrePerfil(u.perfilId),
+                        activo: u.isActive ? "Sí" : "No"
+                    };
+                });
+                callback({
+                    draw: _data.draw,
+                    recordsTotal: resp.totalRegistros || 0,
+                    recordsFiltered: resp.totalRegistros || 0,
+                    data: filas
+                });
+            }).catch(function (err) {
+                mostrarAviso(err.message, true);
+                callback({
+                    draw: _data.draw,
+                    recordsTotal: 0,
+                    recordsFiltered: 0,
+                    data: []
+                });
+            });
+        }
     };
+    tablaDt = tablas.inicializar(nodo, columnasDataTables(), null, function (op) {
+        Object.assign(op, opcionesDt);
+        op.searching = true;
+    });
 }
 
-function cargarListado() {
-    var filtros = leerFiltros();
-    return api.enviar(rutaMid, {
-        opcion: "listar",
-        texto: filtros.texto,
-        rut: filtros.rut,
-        incluirInactivos: filtros.incluirInactivos,
-        pagina: paginaActual,
-        tamanoPagina: tamanoPagina
-    }).then(function (data) {
-        pintarTabla(data.filas);
-        pintarPaginacion(data.totalRegistros || 0, data.pagina || 1, data.tamanoPagina || tamanoPagina);
-    }).catch(function (err) {
-        mostrarAviso(err.message, true);
+function cargarPerfiles() {
+    return cargarCatalogo(rutaMid, "catalogoperfiles").then(function (filas) {
+        mapaPerfiles = {};
+        (filas || []).forEach(function (f) { mapaPerfiles[f.id] = f.etiqueta; });
+        poblarSelect(document.getElementById("usuario-perfil-id"), filas);
+        inicializarSelect2(document.getElementById("usuario-perfil-id"), { placeholder: "Elegir perfil…" });
     });
 }
 
 var modal = document.getElementById("modal-usuario");
 var form = document.getElementById("form-usuario");
 var selectPerfil = document.getElementById("usuario-perfil-id");
-
-function cargarPerfiles() {
-    return cargarCatalogo(rutaMid, "catalogoperfiles").then(function (filas) {
-        mapaPerfiles = {};
-        (filas || []).forEach(function (f) { mapaPerfiles[f.id] = f.etiqueta; });
-        poblarSelect(selectPerfil, filas);
-        inicializarSelect2(selectPerfil, { placeholder: "Elegir perfil…" });
-    });
-}
 
 function abrirNuevo() {
     document.getElementById("modal-usuario-titulo").textContent = "Nuevo usuario";
@@ -120,15 +174,12 @@ function abrirNuevo() {
     form.reset();
     document.getElementById("usuario-clave-wrap").hidden = false;
     document.getElementById("usuario-contrasena").required = true;
-    cargarPerfiles().then(function () { modal.showModal(); }).catch(function (e) { mostrarAviso(e.message, true); });
+    cargarPerfiles().then(function () { modal.showModal(); });
 }
 
 function abrirEdicion(id) {
-    Promise.all([
-        cargarPerfiles(),
-        api.enviar(rutaMid, { opcion: "obtener", id: id })
-    ]).then(function (resultados) {
-        var u = resultados[1];
+    Promise.all([cargarPerfiles(), api.enviar(rutaMid, { opcion: "obtener", id: id })]).then(function (res) {
+        var u = res[1];
         document.getElementById("modal-usuario-titulo").textContent = "Editar usuario";
         document.getElementById("usuario-opcion").value = "editar";
         document.getElementById("usuario-id").value = u.id;
@@ -147,7 +198,7 @@ function abrirEdicion(id) {
 form.addEventListener("submit", function (evento) {
     evento.preventDefault();
     var opcion = document.getElementById("usuario-opcion").value;
-    var payload = {
+    api.enviar(rutaMid, {
         opcion: opcion,
         id: parseInt(document.getElementById("usuario-id").value, 10) || undefined,
         rut: document.getElementById("usuario-rut").value,
@@ -156,19 +207,25 @@ form.addEventListener("submit", function (evento) {
         perfilId: parseInt(selectPerfil.value, 10),
         inactivo: document.getElementById("usuario-inactivo").checked,
         contrasena: document.getElementById("usuario-contrasena").value
-    };
-    api.enviar(rutaMid, payload).then(function (res) {
+    }).then(function (res) {
         modal.close();
         mostrarAviso(res.mensaje || "Guardado.", false);
-        cargarListado();
+        if (tablaDt) tablaDt.ajax.reload();
     }).catch(function (err) { mostrarAviso(err.message, true); });
 });
 
-document.getElementById("btn-usuario-nuevo")?.addEventListener("click", abrirNuevo);
-document.getElementById("filtros-usuarios")?.addEventListener("submit", function (e) {
-    e.preventDefault();
-    paginaActual = 1;
-    cargarListado();
+nodo.querySelector('[data-accion="actualizar"]')?.addEventListener("click", function () {
+    if (tablaDt) tablaDt.ajax.reload();
 });
+nodo.querySelector('[data-accion="filtros"]')?.addEventListener("click", abrirPanelFiltros);
+nodo.querySelector('[data-accion="nuevo-usuario"]')?.addEventListener("click", abrirNuevo);
 
-cargarPerfiles().then(cargarListado).catch(function () { cargarListado(); });
+document.getElementById("panel-cerrar")?.addEventListener("click", cerrarPanel);
+document.getElementById("velo")?.addEventListener("click", cerrarPanel);
+
+document.addEventListener("DOMContentLoaded", function () {
+    cargarPerfiles().then(inicializarTabla).catch(function (err) {
+        mostrarAviso(err.message, true);
+        inicializarTabla();
+    });
+});
