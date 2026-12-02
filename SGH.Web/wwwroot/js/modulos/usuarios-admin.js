@@ -32,8 +32,7 @@ export function crearUsuariosAdmin(dependencias) {
     }
 
     function enlazarFiltrosModulo(form) {
-        if (!form || form.dataset.filtrosUsuariosEnlazados) return;
-        form.dataset.filtrosUsuariosEnlazados = "1";
+        if (!form) return;
         var selectUsuario = form.querySelector("[name='usuarioId'][data-select2-ajax='1']");
         if (!selectUsuario || !window.jQuery || !window.jQuery.fn.select2) return;
         var $ = window.jQuery;
@@ -42,7 +41,7 @@ export function crearUsuariosAdmin(dependencias) {
         $el.select2({
             width: "100%",
             allowClear: true,
-            placeholder: "Buscar por nombre, apellido o RUT…",
+            placeholder: "Todos — buscar por nombre, apellido o RUT",
             minimumInputLength: 2,
             dropdownParent: $("#panel-lateral"),
             language: {
