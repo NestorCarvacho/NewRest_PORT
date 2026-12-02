@@ -116,6 +116,9 @@ export function crearFiltrosModulo(dependencias) {
             if (modulo.modo === "usuarios" && dependencias.enlazarFiltrosUsuarios) {
                 dependencias.enlazarFiltrosUsuarios(form);
             }
+            if (modulo.modo === "listasmaestras" && dependencias.enlazarFiltrosListas) {
+                dependencias.enlazarFiltrosListas(form);
+            }
             enlazarSubmit(form, nodo, id, modulo.modo);
             form._contenedorPadre = nodo;
             dependencias.abrirPanel("Filtros de " + modulo.titulo, form);

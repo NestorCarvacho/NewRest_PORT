@@ -29,7 +29,9 @@ export function ensamblarEntorno(idsPantalla) {
         movimientosReserva: null,
         habitacion: null,
         movimientosHabitacion: null,
-        usuarios: null
+        usuarios: null,
+        empresas: null,
+        listas: null
     };
     var modulos = {};
 
@@ -49,7 +51,9 @@ export function ensamblarEntorno(idsPantalla) {
         movimientosReserva: instancia.movimientosReserva,
         habitacion: instancia.habitacion,
         movimientosHabitacion: instancia.movimientosHabitacion,
-        usuarios: instancia.usuarios
+        usuarios: instancia.usuarios,
+        empresas: instancia.empresas,
+        listas: instancia.listas
     });
     var abrirFiltrosModulo = crearFiltrosModulo({
         prepararCatalogo: base.prepararCatalogo,
@@ -71,6 +75,8 @@ export function ensamblarEntorno(idsPantalla) {
         obtenerCatalogoUsuarios: base.catalogos.obtenerUsuarios,
         enlazarFiltrosUsuarios: instancia.usuarios && instancia.usuarios.enlazarFiltrosModulo
             ? instancia.usuarios.enlazarFiltrosModulo.bind(instancia.usuarios) : null,
+        enlazarFiltrosListas: instancia.listas && instancia.listas.enlazarFiltrosModulo
+            ? instancia.listas.enlazarFiltrosModulo.bind(instancia.listas) : null,
         enlazarFiltrosCenso: instancia.censo ? instancia.censo.enlazar.bind(instancia.censo) : null,
         sincronizarFiltrosCenso: instancia.censo ? instancia.censo.sincronizarFiltros.bind(instancia.censo) : null,
         enlazarPeriodoCenso: instancia.censo ? instancia.censo.enlazarPeriodoCenso.bind(instancia.censo) : null,
@@ -96,6 +102,8 @@ export function ensamblarEntorno(idsPantalla) {
         habitacion: instancia.habitacion,
         movimientosReserva: instancia.movimientosReserva,
         usuarios: instancia.usuarios,
+        empresas: instancia.empresas,
+        listas: instancia.listas,
         abrirFiltrosModulo: abrirFiltrosModulo
     });
 
@@ -109,8 +117,10 @@ export function ensamblarEntorno(idsPantalla) {
             reserva: instancia.reserva,
             solicitud: instancia.solicitud,
             habitacion: instancia.habitacion,
-            usuarios: instancia.usuarios,
-            mostrarEstado: base.mostrarEstado,
+        usuarios: instancia.usuarios,
+        empresas: instancia.empresas,
+        listas: instancia.listas,
+        mostrarEstado: base.mostrarEstado,
             mostrarAviso: base.mostrarAviso,
             bloquearPantalla: base.bloquearPantalla,
             desbloquearPantalla: base.desbloquearPantalla,

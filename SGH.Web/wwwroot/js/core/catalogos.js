@@ -75,6 +75,12 @@ export function crearCatalogos(enviar) {
         if (modo === "misCensos") return Promise.resolve(null);
         if (modo === "censo") return cargarCenso();
         if (modo === "usuarios") return cargarCatalogosUsuarios();
+        if (modo === "empresas") return Promise.resolve(null);
+        if (modo === "listasmaestras") {
+            return enviar("/Configuracion/Mid/MidListas.cs", { opcion: "listarCatalogos" }).then(function (filas) {
+                return { listascatalogo: filas || [] };
+            });
+        }
         return cargarReserva();
     }
 

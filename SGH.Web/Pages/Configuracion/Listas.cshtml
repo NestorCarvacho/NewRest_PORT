@@ -2,86 +2,14 @@
 @model SGH.Web.Pages.Configuracion.ListasModel
 @{
     ViewData["Title"] = "Listas maestras";
+    ViewData["ModuloId"] = "listasmaestras";
+    ViewData["ListasIdTabla"] = Model.IdTabla;
 }
 @section Styles {
-    <partial name="_SeguridadEstilos" />
     <link rel="stylesheet" href="~/css/maestros-config.css" asp-append-version="true" />
 }
-<div class="pagina-modulo">
-    <div class="pagina-modulo-cabeza">
-        <h1>Listas maestras</h1>
-    </div>
-    <div class="pagina-modulo-cuerpo">
-        <partial name="_AvisosModuloPost" />
-        <nav class="maestros-lote" aria-label="Lote 2.1.1a">
-            @foreach (var id in Model.Lote211a)
-            {
-                var activa = id == Model.IdTabla ? " maestros-lote-activo" : "";
-                <a class="boton-secundario@(activa)" href="/Configuracion/Listas?IdTabla=@id">@Model.NombreCorto(id)</a>
-            }
-        </nav>
-        <section class="modulo modulo-en-pagina modulo-maestros" data-mid="/Configuracion/Mid/MidListas.cs" data-id-tabla="@Model.IdTabla">
-            <p class="modulo-estado" hidden></p>
-            <div class="modulo-barra">
-                <button type="button" class="boton-secundario" data-accion="actualizar">Actualizar</button>
-                <button type="button" class="boton-secundario" data-accion="filtros">Filtros</button>
-                <button type="button" class="boton-primario" data-accion="nuevo" hidden>Nuevo ítem</button>
-            </div>
-            <div class="modulo-tabla-contenedor">
-                <table class="tabla modulo-tabla" data-tabla-lista>
-                    <thead>
-                        <tr>
-                            <th scope="col">Acciones</th>
-                            <th scope="col">Código</th>
-                            <th scope="col">Descripción</th>
-                            <th scope="col">Orden</th>
-                            <th scope="col">Editable</th>
-                        </tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
-            </div>
-            <form class="formulario formulario-filtros-modulo" data-modulo="listas" hidden aria-hidden="true">
-                <h3 class="formulario-titulo">Criterios</h3>
-                <div class="formulario-grilla">
-                    <label class="campo">
-                        <span>Catálogo</span>
-                        <select name="idTabla" data-catalogo-lista data-filtro-catalogo>
-                            <option value="">Cargando…</option>
-                        </select>
-                    </label>
-                </div>
-                <div class="formulario-pie">
-                    <button type="button" class="boton-secundario" data-accion="cerrar-panel">Cancelar</button>
-                    <button type="submit" class="boton-primario">Aplicar</button>
-                </div>
-            </form>
-        </section>
-    </div>
-</div>
-<dialog class="modal-seguridad" data-modal-form>
-    <form method="dialog">
-        <h2 data-modal-titulo>Ítem de lista</h2>
-        <input type="hidden" name="id" value="0" />
-        <input type="hidden" name="tipo" value="Detalle" />
-        <label>
-            Código (Valor1)
-            <input name="valor1" required maxlength="50" data-valor1 />
-        </label>
-        <label>
-            Descripción
-            <input name="descripcion" required maxlength="500" />
-        </label>
-        <label>
-            Orden
-            <input name="orden" type="number" min="0" value="0" />
-        </label>
-        <menu class="modal-seguridad__acciones">
-            <button type="button" class="boton-secundario" value="cancel">Cancelar</button>
-            <button type="submit" class="boton-primario">Guardar</button>
-        </menu>
-    </form>
-</dialog>
+<partial name="_ModuloPagina" />
+<partial name="_ListadoListasMaestras" />
 @section Scripts {
-    <script type="module" src="~/Configuracion/Js/listas.js" asp-append-version="true"></script>
+    <script type="module" src="~/js/escritorio.js" asp-append-version="true"></script>
 }

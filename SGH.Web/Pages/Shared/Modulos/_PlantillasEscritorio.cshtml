@@ -42,4 +42,17 @@
         }
         <partial name="~/Pages/Cuenta/_ListadoUsuarios.cshtml" />
     </template>
+    <template id="plantilla-modulo-empresas">
+        @{
+            ViewData["ModuloId"] = "empresas";
+        }
+        <partial name="~/Pages/Empresas/_Listado.cshtml" />
+    </template>
+    <template id="plantilla-modulo-listasmaestras">
+        @{
+            ViewData["ModuloId"] = "listasmaestras";
+            ViewData["ListasIdTabla"] = 5;
+        }
+        <partial name="~/Pages/Configuracion/_ListadoListasMaestras.cshtml" />
+    </template>
 </div>

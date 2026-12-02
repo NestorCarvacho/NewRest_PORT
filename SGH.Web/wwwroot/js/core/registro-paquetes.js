@@ -3,12 +3,13 @@ import { instalarCenso } from "../modulos/paquetes/censo-paquete.js";
 import { instalarSolicitud } from "../modulos/paquetes/solicitud-paquete.js";
 import { instalarHabitacion } from "../modulos/paquetes/habitacion-paquete.js";
 import { instalarUsuarios } from "../modulos/paquetes/usuarios-paquete.js";
+import { instalarMaestros } from "../modulos/paquetes/maestros-paquete.js";
 
 /**
  * Pantallas del escritorio (solapas en Index).
  * Al agregar módulo: registrar en PANTALLA_A_PAQUETE e INSTALADORES.
  */
-export var PANTALLAS_ESCRITORIO = ["reserva", "censo", "misCensos", "solicitud", "habitaciones", "banos", "tiposcama", "usuarios"];
+export var PANTALLAS_ESCRITORIO = ["reserva", "censo", "misCensos", "solicitud", "habitaciones", "banos", "tiposcama", "usuarios", "empresas", "listasmaestras"];
 
 export var PANTALLA_A_PAQUETE = {
     reserva: "reserva",
@@ -18,7 +19,9 @@ export var PANTALLA_A_PAQUETE = {
     habitaciones: "habitacion",
     banos: "habitacion",
     tiposcama: "habitacion",
-    usuarios: "usuarios"
+    usuarios: "usuarios",
+    empresas: "maestros",
+    listasmaestras: "maestros"
 };
 
 /** Nombre de paquete → función instalar(base) que devuelve APIs y definiciones. */
@@ -27,10 +30,11 @@ export var INSTALADORES = {
     censo: instalarCenso,
     solicitud: instalarSolicitud,
     habitacion: instalarHabitacion,
-    usuarios: instalarUsuarios
+    usuarios: instalarUsuarios,
+    maestros: instalarMaestros
 };
 
-export var PROPIEDADES_PAQUETE = ["reserva", "movimientosReserva", "censo", "censoQrFlujo", "abrirFlujoCensoQr", "abrirFlujoCensoQrDesdeNodo", "enlazarVistaMisCensosQr", "solicitud", "habitacion", "movimientosHabitacion", "usuarios"];
+export var PROPIEDADES_PAQUETE = ["reserva", "movimientosReserva", "censo", "censoQrFlujo", "abrirFlujoCensoQr", "abrirFlujoCensoQrDesdeNodo", "enlazarVistaMisCensosQr", "solicitud", "habitacion", "movimientosHabitacion", "usuarios", "empresas", "listas"];
 
 export function paquetesParaPantallas(idsPantalla) {
     var paquetes = new Set();
