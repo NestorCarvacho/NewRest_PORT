@@ -143,6 +143,10 @@ builder.Services.AddRazorPages(opciones =>
 {
     opciones.Conventions.AuthorizeFolder("/");
     opciones.Conventions.AuthorizePage("/Cuenta/Usuarios", PoliticasAplicacion.AdministrarUsuarios);
+    opciones.Conventions.AuthorizePage("/Seguridad/Perfiles", PoliticasAplicacion.AdministrarUsuarios);
+    opciones.Conventions.AuthorizePage("/Seguridad/PerfilesUsuario", PoliticasAplicacion.AdministrarUsuarios);
+    opciones.Conventions.AuthorizePage("/Seguridad/Menus", PoliticasAplicacion.AdministrarUsuarios);
+    opciones.Conventions.AuthorizePage("/Seguridad/Politicas", PoliticasAplicacion.AdministrarUsuarios);
     opciones.Conventions.AuthorizePage("/Habitacion/Datos", PoliticasAplicacion.GestionarHabitaciones);
     opciones.Conventions.AuthorizePage("/Habitacion/Banos", PoliticasAplicacion.GestionarHabitaciones);
     opciones.Conventions.AuthorizePage("/Habitacion/TiposCama", PoliticasAplicacion.GestionarHabitaciones);

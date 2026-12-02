@@ -1,0 +1,60 @@
+@page
+@model SGH.Web.Pages.Seguridad.PerfilesModel
+@{
+    ViewData["Title"] = "Perfiles";
+}
+@section Styles {
+    <partial name="_SeguridadEstilos" />
+}
+<partial name="_AvisosModuloPost" />
+<partial name="_SeguridadCabecera" />
+<section class="seguridad-panel" data-mid="/Seguridad/Mid/MidPerfilesAdmin.cs" data-entidad="perfil">
+    <header class="seguridad-panel__cabecera">
+        <h1>Perfiles</h1>
+        <button type="button" class="boton boton-primario" data-accion="nuevo">Nuevo</button>
+    </header>
+    <div class="tabla-contenedor">
+        <table class="tabla-escritorio" data-tabla-lista>
+            <thead><tr><th>Id</th><th>Nombre</th><th>Activo</th><th></th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <section class="seguridad-menus-perfil" aria-labelledby="titulo-menus-perfil">
+        <h2 id="titulo-menus-perfil">Menús del perfil</h2>
+        <div class="seguridad-menus-perfil__selector">
+            <label>
+                Perfil
+                <select id="perfil-menus-id" aria-label="Seleccionar perfil para editar menús"></select>
+            </label>
+        </div>
+        <div class="seguridad-menus-dual">
+            <div class="seguridad-menus-columna">
+                <h3>Disponibles</h3>
+                <ul id="menus-disponibles"></ul>
+            </div>
+            <div class="seguridad-menus-dual__centro" aria-hidden="true"></div>
+            <div class="seguridad-menus-columna">
+                <h3>Asignados</h3>
+                <ul id="menus-asignados"></ul>
+            </div>
+        </div>
+    </section>
+</section>
+<dialog class="modal-seguridad" data-modal-form>
+    <form method="dialog">
+        <h2 data-modal-titulo>Perfil</h2>
+        <input type="hidden" name="id" />
+        <label>Nombre <input name="nombre" required maxlength="100" /></label>
+        <label>Descripción <textarea name="descripcion" maxlength="400" rows="3"></textarea></label>
+        <label class="seguridad-check"><input type="checkbox" name="inactivo" /> Inactivo</label>
+        <menu class="modal-seguridad__acciones">
+            <button type="button" class="boton" value="cancel">Cancelar</button>
+            <button type="submit" class="boton boton-primario">Guardar</button>
+        </menu>
+    </form>
+</dialog>
+@section Scripts {
+    <script type="module" src="~/Seguridad/Js/crud-simple.js" asp-append-version="true"></script>
+    <script type="module" src="~/Seguridad/Js/menus-perfil-editor.js" asp-append-version="true"></script>
+}

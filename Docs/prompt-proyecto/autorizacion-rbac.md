@@ -65,7 +65,7 @@ Pruebas: `SGH.Tests/Cuenta/PoliticasAutorizacionTests.cs`.
 | `Pages/Censo/Datos` | `GestionarCensos` |
 | `ReservasController`, `SolicitudesController` | `GestionarReservas` |
 | `CensoController`, `CensoInformesController` | `GestionarCensos` |
-| `Pages/Cuenta/Usuarios` (convención Razor) | `AdministrarUsuarios` — **página aún no implementada en el repo** |
+| `Pages/Cuenta/Usuarios`, `Pages/Seguridad/*` | `AdministrarUsuarios` — administración SGH 2.3 |
 | Resto de carpetas Razor | `[Authorize]` por convención `AuthorizeFolder("/")` |
 | Login, cambio de clave, error, etc. | Anónimo explícito |
 

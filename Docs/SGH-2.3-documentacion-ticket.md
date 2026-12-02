@@ -1,7 +1,7 @@
 # Ticket · SGH 2.3 — Seguridad: Usuarios, Perfiles, Menús y Políticas
 
 Documento para copiar al gestor de incidencias.  
-**Auditoría código en `main`:** commit `b92647a` (2026-12-02) — **implementación MVC+Mid de mantenedores no localizada** (ver matriz abajo).  
+**Implementación:** rama `cursor/sgh-2-3-implementacion-3af7` — MVC+Mid de mantenedores SGH 2.3 (ver matriz abajo). Requiere ejecutar SP en HOTELDB.  
 **Documentación de épica y cierre:** este archivo + `Docs/SGH-2.3-seguridad-usuarios-perfiles.md` + registro en `Docs/actividades/`.
 
 ---
@@ -40,13 +40,13 @@ Fuente de verdad para ticket 2.3, desglose estimable (2.3.0–2.3.5) y reducció
 
 | # | Entregable | Estado en `main` @ b92647a |
 |---|------------|----------------------------|
-| 1 | Página(s) administración Usuarios | No |
-| 2 | Listado usuarios paginado (SP + Mid) | No |
-| 3 | CRUD Perfiles | No |
-| 4 | CRUD PerfilesUsuario | No |
-| 5 | CRUD Menús + MenusPerfil | No |
-| 6 | Administración Políticas (alcance definido) | No |
-| 7 | Tests automatizados del módulo | No |
+| 1 | Página(s) administración Usuarios | Sí (`/Cuenta/Usuarios`) |
+| 2 | Listado usuarios paginado (SP + Mid) | Sí (`he_sp_usuario_admin_listar`) |
+| 3 | CRUD Perfiles | Sí (`/Seguridad/Perfiles`) |
+| 4 | CRUD PerfilesUsuario | Sí (`/Seguridad/PerfilesUsuario`) |
+| 5 | CRUD Menús + MenusPerfil | Sí (Mid `agregarperfil` / `quitarperfil`) |
+| 6 | Administración Políticas (alcance definido) | Sí (si existe `dbo.Politicas`) |
+| 7 | Tests automatizados del módulo | Sí (`SGH.Tests/Seguridad/*`) |
 | 8 | Documentación épica (este paquete) | **Sí** |
 | 9 | Prerrequisitos SGH 1.5 (menú, política usuarios) | **Sí** |
 

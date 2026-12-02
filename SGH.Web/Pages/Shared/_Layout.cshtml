@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="~/css/escritorio.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/cookies.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/tema.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="app-body">
     <header class="app-cromo">
