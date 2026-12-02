@@ -1,0 +1,66 @@
+@page
+@model SGH.Web.Pages.Configuracion.ListasModel
+@{
+    ViewData["Title"] = "Listas maestras";
+}
+<partial name="_AvisosModuloPost" />
+<section class="seguridad-panel listas-maestras" data-mid="/Configuracion/Mid/MidListas.cs" data-id-tabla="@Model.IdTabla">
+    <header class="seguridad-panel__cabecera">
+        <h1>Listas maestras</h1>
+        <button type="button" class="boton boton-primario" data-accion="nuevo" hidden>Nuevo ítem</button>
+    </header>
+    <nav class="listas-maestras__lote" aria-label="Lote 2.1.1a">
+        @foreach (var id in Model.Lote211a)
+        {
+            <a class="boton" href="/Configuracion/Listas?IdTabla=@id">@Model.NombreCorto(id)</a>
+        }
+    </nav>
+    <div class="listas-maestras__filtros">
+        <label>
+            Catálogo
+            <select name="idTabla" data-catalogo-lista>
+                <option value="">Cargando…</option>
+            </select>
+        </label>
+    </div>
+    <div class="tabla-contenedor">
+        <table class="tabla-escritorio" data-tabla-lista>
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Descripción</th>
+                    <th>Orden</th>
+                    <th>Editable</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</section>
+<dialog class="modal-seguridad" data-modal-form>
+    <form method="dialog">
+        <h2 data-modal-titulo>Ítem de lista</h2>
+        <input type="hidden" name="id" value="0" />
+        <input type="hidden" name="tipo" value="Detalle" />
+        <label>
+            Código (Valor1)
+            <input name="valor1" required maxlength="50" data-valor1 />
+        </label>
+        <label>
+            Descripción
+            <input name="descripcion" required maxlength="500" />
+        </label>
+        <label>
+            Orden
+            <input name="orden" type="number" min="0" value="0" />
+        </label>
+        <menu class="modal-seguridad__acciones">
+            <button type="button" class="boton" value="cancel">Cancelar</button>
+            <button type="submit" class="boton boton-primario">Guardar</button>
+        </menu>
+    </form>
+</dialog>
+@section Scripts {
+    <script type="module" src="~/Configuracion/Js/listas.js" asp-append-version="true"></script>
+}

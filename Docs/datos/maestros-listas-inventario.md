@@ -1,6 +1,6 @@
 # Inventario maestros — SGH 2.1.0
 
-**Estado:** **EN CURSO** — matriz de catálogos `Listas` **completada desde HOTELDB** (nov 2026); faltan menú legado, mensajes as-is y SP **Empresas/Áreas**.
+**Estado:** **EN CURSO** — matriz de catálogos `Listas` **completada desde HOTELDB** (nov 2026); as-is legacy en [`Docs/as-is/as-is/DOC_MODULO_*.md`](../as-is/README-modulos-legacy.md); pendiente menú HOTELDB volcado y SP **Empresas** (legado API usa EF, ver `DOC_MODULO_EMPRESAS_AREAS_MANDANTES.md`).
 
 ## Fuentes versionadas
 
@@ -171,7 +171,8 @@ ORDER BY PadreId, Id;
 - [x] Diccionario xlsx con **Tablas** + **Procedimientos** en repo.
 - [x] SP maestros `LIS_`, `UNG_`, `DIV_`, `DEP_` inventariados con parámetros (extractos).
 - [x] **40 cabeceras** `IdTabla` inventariadas (matriz + TSV); lotes 2.1.1a–h propuestos.
-- [ ] Menú legado y as-is **por catálogo**; aclarar epic **41** vs huecos 24–29 / 45–49.
-- [ ] SP CRUD **Empresas** / **AreasEmpresa** identificados y documentados aquí.
+- [x] As-is funcional Listas / organización / empresas (`DOC_MODULO_LISTAS`, `DOC_MODULO_ESTRUCTURA_ORGANIZACIONAL`, `DOC_MODULO_EMPRESAS_AREAS_MANDANTES`).
+- [ ] Menú legado (`Menus` en HOTELDB) volcado y enlazado por `IdTabla`; aclarar epic **41** vs huecos 24–29 / 45–49.
+- [ ] SP CRUD **Empresas** / **AreasEmpresa** en HOTELDB (contraste con persistencia EF del legado).
 
 Cuando el inventario cierre, abrir **SGH 2.1.1** (primer lote de Listas). Ver [`Docs/SGH-2.1-maestros-base.md`](../SGH-2.1-maestros-base.md).

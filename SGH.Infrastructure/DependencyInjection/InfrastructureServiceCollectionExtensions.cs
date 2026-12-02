@@ -33,6 +33,12 @@ using SGH.Infrastructure.Habitacion.Queries;
 using SGH.Domain.Seguridad.Interfaces;
 using SGH.Infrastructure.Seguridad.Queries;
 using SGH.Infrastructure.Seguridad.Commands;
+using SGH.Domain.Listas.Interfaces;
+using SGH.Infrastructure.Listas.Commands;
+using SGH.Infrastructure.Listas.Queries;
+using SGH.Domain.Organizacion.Interfaces;
+using SGH.Infrastructure.Organizacion.Commands;
+using SGH.Infrastructure.Organizacion.Queries;
 
 namespace SGH.Infrastructure.DependencyInjection;
 
@@ -94,6 +100,10 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IComandoMenusAdmin, ComandoMenusAdmin>();
         services.AddScoped<IConsultaPoliticasAdmin, ConsultaPoliticasAdmin>();
         services.AddScoped<IComandoPoliticasAdmin, ComandoPoliticasAdmin>();
+        services.AddScoped<IConsultaListasMaestras, ConsultaListasMaestras>();
+        services.AddScoped<IComandoListasMaestras, ComandoListasMaestras>();
+        services.AddScoped<IConsultaUnidadesNegocio, ConsultaUnidadesNegocio>();
+        services.AddScoped<IComandoUnidadesNegocio, ComandoUnidadesNegocio>();
         return services;
     }
 }
