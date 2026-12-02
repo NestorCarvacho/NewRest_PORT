@@ -38,8 +38,12 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 5,
+          "SelectedChildIndex": 6,
           "Children": [
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{1c4feeaa-4718-4aa9-859d-94ce25d182ba}"
+            },
             {
               "$type": "Document",
               "DocumentIndex": 2,
@@ -50,8 +54,7 @@
               "RelativeToolTip": "SGH.Domain\\Reserva\\ReglasReserva.cs",
               "ViewState": "AgIAAD8AAAAAAAAAAAAuwAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-26T19:01:46.653Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-11-26T19:01:46.653Z"
             },
             {
               "$type": "Document",
@@ -63,8 +66,7 @@
               "RelativeToolTip": "SGH.Application\\Mid\\MidReservas.cs",
               "ViewState": "AgIAABEAAAAAAAAAAAAlwCQAAAAfAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-26T18:18:01.779Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-11-26T18:18:01.779Z"
             },
             {
               "$type": "Document",
@@ -76,8 +78,7 @@
               "RelativeToolTip": "SGH.Domain\\Reserva\\Interfaces\\IConsultaReserva.cs",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAAsAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-26T18:14:23.76Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-11-26T18:14:23.76Z"
             },
             {
               "$type": "Document",
@@ -89,8 +90,7 @@
               "RelativeToolTip": "SGH.Infrastructure\\Reserva\\Queries\\ConsultaReserva.cs",
               "ViewState": "AgIAAHQAAAAAAAAAAAAswFcAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-26T18:13:35.094Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-11-26T18:13:35.094Z"
             },
             {
               "$type": "Document",
@@ -102,8 +102,7 @@
               "RelativeToolTip": "SGH.Application\\Reserva\\DTOs\\ReservaDtos.cs",
               "ViewState": "AgIAAD8AAAAAAAAAAAAcwEkAAAAYAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-26T16:58:35.155Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-11-26T16:58:35.155Z"
             },
             {
               "$type": "Document",
@@ -111,8 +110,8 @@
               "Title": "OperacionesReserva.cs",
               "DocumentMoniker": "C:\\Users\\nestor.carvacho\\source\\repos\\NewRest_PORT\\SGH.Application\\Reserva\\UseCases\\OperacionesReserva.cs",
               "RelativeDocumentMoniker": "SGH.Application\\Reserva\\UseCases\\OperacionesReserva.cs",
-              "ToolTip": "C:\\Users\\nestor.carvacho\\source\\repos\\NewRest_PORT\\SGH.Application\\Reserva\\UseCases\\OperacionesReserva.cs*",
-              "RelativeToolTip": "SGH.Application\\Reserva\\UseCases\\OperacionesReserva.cs*",
+              "ToolTip": "C:\\Users\\nestor.carvacho\\source\\repos\\NewRest_PORT\\SGH.Application\\Reserva\\UseCases\\OperacionesReserva.cs",
+              "RelativeToolTip": "SGH.Application\\Reserva\\UseCases\\OperacionesReserva.cs",
               "ViewState": "AgIAAFQBAAAAAAAAAAAAwGUBAAAlAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-26T15:59:09.822Z",
@@ -128,8 +127,7 @@
               "RelativeToolTip": "SGH.Application\\DependencyInjection\\ApplicationServiceCollectionExtensions.cs",
               "ViewState": "AgIAADQAAAAAAAAAAAAQwDYAAABKAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-26T15:55:48.244Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-11-26T15:55:48.244Z"
             }
           ]
         }

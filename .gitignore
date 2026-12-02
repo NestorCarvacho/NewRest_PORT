@@ -68,3 +68,10 @@ appsettings.*.local.json
 
 .slqs/
 slqs/
+
+
+.vs/
+.vs/**/*.suo
+.vs/**/*.user
+.vs/**/*.userosscache
+.vs/**/*.sln.docstates
