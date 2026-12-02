@@ -1,13 +1,20 @@
 import { crearApi } from "/js/core/api.js";
+import {
+    botonesFilaAcciones,
+    crearDataTableMaestros,
+    enlazarAccionesTabla,
+    enlazarBarraMaestros
+} from "/js/core/maestros-pagina.js";
 
-var panel = document.querySelector(".listas-maestras[data-mid]");
+var panel = document.querySelector(".modulo-maestros[data-mid]");
 if (!panel) throw new Error("Panel de listas no encontrado.");
 
 var api = crearApi();
 var rutaMid = panel.dataset.mid;
 var idTablaInicial = parseInt(panel.dataset.idTabla || "5", 10);
-var selectCatalogo = panel.querySelector("[data-catalogo-lista]");
-var tabla = panel.querySelector("[data-tabla-lista] tbody");
+var formFiltros = panel.querySelector("form.formulario-filtros-modulo");
+var selectCatalogo = formFiltros?.querySelector("[data-catalogo-lista]");
+var tablaEl = panel.querySelector("[data-tabla-lista]");
 var modal = document.querySelector("[data-modal-form]");
 var form = modal?.querySelector("form");
 var titulo = modal?.querySelector("[data-modal-titulo]");
@@ -16,6 +23,7 @@ var campoValor1 = form?.querySelector("[data-valor1]");
 var opcionActual = "crear";
 var idTablaActual = idTablaInicial;
 var catalogoEditable = false;
+var dataTable = crearDataTableMaestros(tablaEl, 1);
 
 function aviso(mensaje, error) {
     var el = document.querySelector(".avisos-modulo");
@@ -33,11 +41,6 @@ function escapeHtml(t) {
 
 function idTablaSeleccionado() {
     return parseInt(selectCatalogo?.value || "0", 10);
-}
-
-function catalogoPermiteEdicion(cabecera) {
-    if (!cabecera) return false;
-    return String(cabecera.tipo || "").toLowerCase() !== "cabecera" || cabecera.isEditable !== false;
 }
 
 function cargarCatalogos() {
@@ -70,51 +73,56 @@ function listarItems() {
     idTablaActual = idTablaSeleccionado();
     if (idTablaActual <= 0) return Promise.resolve();
     return api.enviar(rutaMid, { opcion: "listar", idTabla: idTablaActual }).then(function (filas) {
-        tabla.replaceChildren();
         var algunoEditable = false;
-        (filas || []).forEach(function (f) {
-            if (f.isEditable) algunoEditable = true;
-            var tr = document.createElement("tr");
-            tr.innerHTML =
-                "<td>" + escapeHtml(f.valor1) + "</td>" +
-                "<td>" + escapeHtml(f.descripcion) + "</td>" +
-                "<td>" + (f.orden != null ? f.orden : "") + "</td>" +
-                "<td>" + (f.isEditable ? "Sí" : "No") + "</td>" +
-                '<td class="listas-maestras__acciones"></td>';
-            var tdAcc = tr.querySelector(".listas-maestras__acciones");
-            if (f.isEditable) {
-                var editar = document.createElement("button");
-                editar.type = "button";
-                editar.className = "boton";
-                editar.textContent = "Editar";
-                editar.dataset.editar = f.valor1;
-                editar.dataset.tipo = f.tipo || "Detalle";
-                tdAcc.appendChild(editar);
-                var eliminar = document.createElement("button");
-                eliminar.type = "button";
-                eliminar.className = "boton";
-                eliminar.textContent = "Eliminar";
-                eliminar.dataset.eliminar = f.valor1;
-                eliminar.dataset.tipo = f.tipo || "Detalle";
-                tdAcc.appendChild(eliminar);
-            }
-            tabla.appendChild(tr);
-        });
-        catalogoEditable = algunoEditable;
-        if (btnNuevo) {
-            btnNuevo.hidden = !catalogoEditable;
+        if (!dataTable) {
+            var tbody = tablaEl.querySelector("tbody");
+            tbody.replaceChildren();
+            (filas || []).forEach(function (f) {
+                if (f.isEditable) algunoEditable = true;
+                var tr = document.createElement("tr");
+                tr.innerHTML = filaHtml(f);
+                tbody.appendChild(tr);
+            });
+        } else {
+            dataTable.clear();
+            (filas || []).forEach(function (f) {
+                if (f.isEditable) algunoEditable = true;
+                var acciones = f.isEditable
+                    ? botonesFilaAcciones(
+                        { valor: f.valor1, texto: "Editar", dataset: { tipo: f.tipo || "Detalle" } },
+                        { valor: f.valor1, texto: "Eliminar", dataset: { tipo: f.tipo || "Detalle" } }
+                    )
+                    : "";
+                dataTable.row.add([
+                    acciones,
+                    escapeHtml(f.valor1),
+                    escapeHtml(f.descripcion),
+                    f.orden != null ? f.orden : "",
+                    f.isEditable ? "Sí" : "No"
+                ]);
+            });
+            dataTable.draw();
         }
-        tabla.querySelectorAll("[data-editar]").forEach(function (btn) {
-            btn.addEventListener("click", function () {
-                abrirEditar(btn.dataset.editar, btn.dataset.tipo);
-            });
-        });
-        tabla.querySelectorAll("[data-eliminar]").forEach(function (btn) {
-            btn.addEventListener("click", function () {
-                eliminarItem(btn.dataset.eliminar, btn.dataset.tipo);
-            });
-        });
+        catalogoEditable = algunoEditable;
+        if (btnNuevo) btnNuevo.hidden = !catalogoEditable;
     });
+}
+
+function filaHtml(f) {
+    var acciones = "";
+    if (f.isEditable) {
+        acciones = botonesFilaAcciones(
+            { valor: f.valor1, texto: "Editar", dataset: { tipo: f.tipo || "Detalle" } },
+            { valor: f.valor1, texto: "Eliminar", dataset: { tipo: f.tipo || "Detalle" } }
+        );
+    }
+    return (
+        "<td>" + acciones + "</td>" +
+        "<td>" + escapeHtml(f.valor1) + "</td>" +
+        "<td>" + escapeHtml(f.descripcion) + "</td>" +
+        "<td>" + (f.orden != null ? f.orden : "") + "</td>" +
+        "<td>" + (f.isEditable ? "Sí" : "No") + "</td>"
+    );
 }
 
 function abrirNuevo() {
@@ -181,10 +189,26 @@ function guardar(evt) {
     }).catch(function (e) { aviso(e.message, true); });
 }
 
-btnNuevo?.addEventListener("click", abrirNuevo);
+enlazarBarraMaestros(panel, {
+    actualizar: listarItems,
+    aplicarFiltros: listarItems,
+    nuevo: abrirNuevo,
+    aviso: aviso
+});
+
+enlazarAccionesTabla(tablaEl, {
+    editar: function (btn) {
+        abrirEditar(btn.dataset.editar, btn.dataset.tipo);
+    },
+    eliminar: function (btn) {
+        eliminarItem(btn.dataset.eliminar, btn.dataset.tipo);
+    }
+});
+
 selectCatalogo?.addEventListener("change", function () {
     listarItems().catch(function (e) { aviso(e.message, true); });
 });
+
 form?.addEventListener("submit", guardar);
 modal?.querySelector("[value=cancel]")?.addEventListener("click", function () { modal.close(); });
 
