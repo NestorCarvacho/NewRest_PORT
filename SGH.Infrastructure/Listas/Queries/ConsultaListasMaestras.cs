@@ -31,16 +31,41 @@ public sealed class ConsultaListasMaestras(IFabricaConexionSql fabrica) : IConsu
         return mineraId ?? 0;
     }
 
+    private const string SqlCabecerasMineraYGlobales = """
+        SELECT IdTabla, Tipo, Descripcion, Valor1, Orden, IsEditable, MineraId
+        FROM dbo.Listas WITH (NOLOCK)
+        WHERE Tipo = N'Cabecera'
+          AND (MineraId IS NULL OR MineraId = @Minera)
+        ORDER BY IdTabla, MineraId DESC
+        """;
+
     public async Task<IReadOnlyList<ListaCatalogoCabecera>> ListarCatalogosAsync(int mineraId, CancellationToken cancellationToken)
     {
         using var conexion = fabrica.Crear();
-        var filas = await conexion.QueryAsync<ListaSpFila>(new CommandDefinition(
+        var filasSp = (await conexion.QueryAsync<ListaSpFila>(new CommandDefinition(
             "dbo.LIS_ObtieneListas",
             new { minera = mineraId },
             commandType: CommandType.StoredProcedure,
-            cancellationToken: cancellationToken));
+            cancellationToken: cancellationToken))).ToList();
+
+        var filas = filasSp;
+        if (filasSp.Count == 0)
+        {
+            filas = (await conexion.QueryAsync<ListaSpFila>(new CommandDefinition(
+                SqlCabecerasMineraYGlobales,
+                new { Minera = mineraId },
+                cancellationToken: cancellationToken))).ToList();
+        }
+
         return filas
-            .Select(r => new ListaCatalogoCabecera(r.IdTabla, r.Tipo, r.Descripcion, r.Valor1))
+            .Where(r => string.Equals(r.Tipo, "Cabecera", StringComparison.OrdinalIgnoreCase))
+            .GroupBy(r => r.IdTabla)
+            .Select(grupo =>
+            {
+                var fila = grupo.FirstOrDefault(r => r.MineraId == mineraId) ?? grupo.First();
+                return new ListaCatalogoCabecera(fila.IdTabla, fila.Tipo, fila.Descripcion, fila.Valor1);
+            })
+            .OrderBy(c => c.IdTabla)
             .ToList();
     }
 
