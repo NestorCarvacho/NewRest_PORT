@@ -4,7 +4,7 @@
 **Fecha cierre en repositorio:** 2026-12-02  
 **Repositorio:** `NestorCarvacho/NewRest_PORT` · rama `main` @ `bee3939`  
 **Estado implementación (código):** Completada y mergeada (PR [#65](https://github.com/NestorCarvacho/NewRest_PORT/pull/65) documentación; PR [#66](https://github.com/NestorCarvacho/NewRest_PORT/pull/66)–[#78](https://github.com/NestorCarvacho/NewRest_PORT/pull/78) implementación)  
-**Estado operativo HOTELDB / QA manual:** Pendiente en cada entorno (despliegue de SP y pruebas con credenciales con `CONNECT` en `HOTELDB`)
+**Estado actividad:** **Cerrada** (código en `main`, script `001_sp_seguridad_admin.sql` desplegado en HOTELDB, QA manual ejecutada — 2026-12-02)
 
 **Referencias:** `Docs/SGH-2.3-documentacion-ticket.md`, `Docs/SGH-2.3-seguridad-usuarios-perfiles.md`, `Docs/SGH-2.3-plan-implementacion.md`, `Docs/datos/seguridad-admin-inventario-sp.md`, `Docs/prompt-proyecto/flujo-mvc-mid.md`
 
@@ -36,12 +36,12 @@ La actividad entrega mantenedores integrados con el escritorio NewRest (pestaña
 4. Las mutaciones envían `@UsuarioId` desde sesión (auditoría SGH 1.6) en los procedimientos administrativos.
 5. La administración de menús permite mantener `Menus` y asociaciones `MenusPerfil` sin romper el contrato del menú por perfil ya usado en login/navegación.
 6. `dotnet test SGH.sln -c Release` finaliza sin fallos (193 pruebas pasando en la validación del 2026-12-02).
-7. El script `001_sp_seguridad_admin.sql` está versionado con cabeceras de auditoría y listo para ejecutar en HOTELDB del entorno.
-8. Prueba manual de aceptación registrada en gestión (listar/filtrar usuarios, ABM de prueba, perfiles, asignación campamento–perfil, menú de prueba y re-login) — **pendiente por entorno** hasta despliegue SQL y permisos de base.
+7. El script `001_sp_seguridad_admin.sql` está desplegado en HOTELDB del entorno validado.
+8. Prueba manual de aceptación ejecutada (listar/filtrar usuarios, ABM de prueba, perfiles, asignación campamento–perfil, menú y re-login).
 
 ## Resultado esperado
 
-Módulo **SGH 2.3 · Seguridad** operativo en NewRest_PORT sobre `main`: mantenedores de usuarios a escala (paginación servidor), perfiles, asignaciones, menús y políticas alineados a HOTELDB, con arquitectura en capas Web → Mid → Reglas → repositorio/SP y tests automatizados en verde. La solución queda lista para despliegue del script en cada HOTELDB, QA manual por perfil de gestión y cierre formal del ticket en el gestor de proyectos una vez validado en el ambiente objetivo.
+Módulo **SGH 2.3 · Seguridad** operativo en NewRest_PORT: mantenedores de usuarios a escala (paginación servidor), perfiles, asignaciones, menús y políticas alineados a HOTELDB desplegado, con arquitectura Web → Mid → Reglas → repositorio/SP, tests automatizados en verde y validación manual registrada. **Actividad cerrada.**
 
 ---
 

@@ -10,7 +10,7 @@ Documento para copiar al gestor de incidencias.
 
 **Objetivo:** Migrar la administración de **Usuarios** (~113k registros con **paginación y filtros en servidor**), **Perfiles**, **PerfilesUsuario**, **Menús** y **Políticas** al patrón NewRest **MVC + Mid**, reutilizando HOTELDB y procedimientos legados o envoltorios `he_sp_*`.
 
-**Situación en repo (`main` @ 2026-12-02):** implementación mergeada (Usuarios, Perfiles, PerfilesUsuario, Menús, Políticas, SP, tests). Pendiente por entorno: despliegue `001_sp_seguridad_admin.sql` en HOTELDB y QA manual.
+**Situación (`main` @ 2026-12-02):** implementación mergeada, SP desplegado en HOTELDB y QA manual ejecutada. **Épica cerrada en gestión (estado único).**
 
 ---
 
@@ -50,7 +50,7 @@ Fuente de verdad para ticket 2.3, desglose estimable (2.3.0–2.3.5) y reducció
 | 8 | Documentación épica (este paquete) | **Sí** |
 | 9 | Prerrequisitos SGH 1.5 (menú, política usuarios) | **Sí** |
 
-**Épica 2.3 “lista” en sentido funcional:** cuando las filas 1–7 pasen a **Sí** y QA manual esté registrada.
+**Épica 2.3:** filas 1–9 en **Sí**; QA manual y despliegue SQL registrados (cierre 2026-12-02).
 
 ---
 
@@ -97,12 +97,12 @@ La actividad entrega mantenedores integrados con el escritorio NewRest (pestaña
 4. Auditoría CUD con `@UsuarioId` desde sesión en SP administrativos.
 5. Administración de menús coherente con `he_sp_menu_obtener_por_perfil`.
 6. `dotnet test SGH.sln -c Release` en verde (193 tests, 2026-12-02).
-7. Script SQL versionado y desplegable en HOTELDB.
-8. QA manual registrada en el entorno objetivo (pendiente hasta despliegue SQL y permisos).
+7. Script `001_sp_seguridad_admin.sql` desplegado en HOTELDB.
+8. QA manual ejecutada en el entorno validado.
 
 ### Resultado esperado
 
-Módulo SGH 2.3 operativo en código sobre `main`, listo para despliegue en HOTELDB, QA manual y cierre del ticket en gestión.
+Módulo SGH 2.3 operativo (código, BD y QA). **Actividad cerrada.**
 
 Detalle extendido: [`actividades/SGH-2.3-seguridad-usuarios-perfiles.md`](actividades/SGH-2.3-seguridad-usuarios-perfiles.md).
 
