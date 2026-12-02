@@ -1,11 +1,18 @@
 import { crearApi } from "/js/core/api.js";
+import {
+    botonesFilaAcciones,
+    crearDataTableMaestros,
+    enlazarAccionesTabla,
+    enlazarBarraMaestros
+} from "/js/core/maestros-pagina.js";
 
-var panel = document.querySelector(".seguridad-panel[data-mid]");
+var panel = document.querySelector(".modulo-maestros[data-mid]");
 if (!panel) throw new Error("Panel empresas no encontrado.");
 
 var api = crearApi();
 var rutaMid = panel.dataset.mid;
-var tabla = panel.querySelector("[data-tabla-lista] tbody");
+var tablaEl = panel.querySelector("[data-tabla-lista]");
+var formFiltros = panel.querySelector("form.formulario-filtros-modulo");
 var modal = document.querySelector("[data-modal-form]");
 var form = modal?.querySelector("form");
 var titulo = modal?.querySelector("[data-modal-titulo]");
@@ -13,6 +20,7 @@ var selectTipo = form?.querySelector("[data-select-tipo]");
 var selectUnidad = form?.querySelector("[data-select-unidad]");
 var opcionActual = "crear";
 var catalogoCargado = false;
+var dataTable = crearDataTableMaestros(tablaEl, 1);
 
 function aviso(mensaje, error) {
     var el = document.querySelector(".avisos-modulo");
@@ -26,6 +34,13 @@ function escapeHtml(t) {
     var d = document.createElement("div");
     d.textContent = t == null ? "" : String(t);
     return d.innerHTML;
+}
+
+function valorFiltro(nombre, selector) {
+    var enForm = formFiltros?.querySelector(selector);
+    if (!enForm) return "";
+    if (enForm.type === "checkbox") return enForm.checked;
+    return enForm.value || "";
 }
 
 function cargarCatalogo() {
@@ -54,34 +69,53 @@ function cargarCatalogo() {
 }
 
 function listar() {
-    return api.enviar(rutaMid, {
+  return api.enviar(rutaMid, {
         opcion: "listar",
-        rut: panel.querySelector("[data-filtro-rut]")?.value || "",
-        nombre: panel.querySelector("[data-filtro-nombre]")?.value || "",
-        email: panel.querySelector("[data-filtro-email]")?.value || "",
-        incluirInactivas: panel.querySelector("[data-filtro-inactivas]")?.checked || false
+        rut: valorFiltro("rut", "[data-filtro-rut]"),
+        nombre: valorFiltro("nombre", "[data-filtro-nombre]"),
+        email: valorFiltro("email", "[data-filtro-email]"),
+        incluirInactivas: valorFiltro("inactivas", "[data-filtro-inactivas]")
     }).then(function (filas) {
-        tabla.replaceChildren();
+        if (!dataTable) {
+            (filas || []).forEach(function (f) {
+                var tr = document.createElement("tr");
+                tr.innerHTML = filaHtml(f);
+                tablaEl.querySelector("tbody").appendChild(tr);
+            });
+            return;
+        }
+        dataTable.clear();
         (filas || []).forEach(function (f) {
-            var tr = document.createElement("tr");
-            tr.innerHTML =
-                "<td>" + f.id + "</td>" +
-                "<td>" + escapeHtml(f.rut) + "</td>" +
-                "<td>" + escapeHtml(f.nombre) + "</td>" +
-                "<td>" + escapeHtml(f.tipoNombre || f.tipoEmpresa) + "</td>" +
-                "<td>" + escapeHtml(f.unidadNegocioNombre || "") + "</td>" +
-                "<td>" + (f.isActive === false ? "No" : "Sí") + "</td>" +
-                '<td><button type="button" class="boton" data-editar="' + f.id + '">Editar</button> ' +
-                '<button type="button" class="boton" data-eliminar="' + f.id + '">Desactivar</button></td>';
-            tabla.appendChild(tr);
+            dataTable.row.add([
+                botonesFilaAcciones(
+                    { valor: f.id, texto: "Editar" },
+                    { valor: f.id, texto: "Desactivar" }
+                ),
+                f.id,
+                escapeHtml(f.rut),
+                escapeHtml(f.nombre),
+                escapeHtml(f.tipoNombre || f.tipoEmpresa),
+                escapeHtml(f.unidadNegocioNombre || ""),
+                f.isActive === false ? "No" : "Sí"
+            ]);
         });
-        tabla.querySelectorAll("[data-editar]").forEach(function (btn) {
-            btn.addEventListener("click", function () { abrirEditar(parseInt(btn.dataset.editar, 10)); });
-        });
-        tabla.querySelectorAll("[data-eliminar]").forEach(function (btn) {
-            btn.addEventListener("click", function () { eliminar(parseInt(btn.dataset.eliminar, 10)); });
-        });
+        dataTable.draw();
     });
+}
+
+function filaHtml(f) {
+    return (
+        "<td>" + botonesFilaAcciones(
+            { valor: f.id, texto: "Editar" },
+            { valor: f.id, texto: "Desactivar" }
+        ) + "</td>" +
+        "<td>" + f.id + "</td>" +
+        "<td>" + escapeHtml(f.rut) + "</td>" +
+        "<td>" + escapeHtml(f.nombre) + "</td>" +
+        "<td>" + escapeHtml(f.tipoNombre || f.tipoEmpresa) + "</td>" +
+        "<td>" + escapeHtml(f.unidadNegocioNombre || "") + "</td>" +
+        "<td>" + (f.isActive === false ? "No" : "Sí") + "</td>"
+    );
 }
 
 function abrirNuevo() {
@@ -141,10 +175,22 @@ function guardar(evt) {
     }).catch(function (e) { aviso(e.message, true); });
 }
 
-panel.querySelector("[data-accion=nuevo]")?.addEventListener("click", abrirNuevo);
-panel.querySelector("[data-accion=buscar]")?.addEventListener("click", function () {
-    listar().catch(function (e) { aviso(e.message, true); });
+enlazarBarraMaestros(panel, {
+    actualizar: listar,
+    aplicarFiltros: listar,
+    nuevo: abrirNuevo,
+    aviso: aviso
 });
+
+enlazarAccionesTabla(tablaEl, {
+    editar: function (btn) {
+        abrirEditar(parseInt(btn.dataset.editar, 10));
+    },
+    eliminar: function (btn) {
+        eliminar(parseInt(btn.dataset.eliminar, 10));
+    }
+});
+
 form?.addEventListener("submit", guardar);
 modal?.querySelector("[value=cancel]")?.addEventListener("click", function () { modal.close(); });
 
