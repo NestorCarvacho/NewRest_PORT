@@ -8,5 +8,5 @@
   "misCensos": ["N°", "Fecha", "Campamento", "Módulo", "Piso", "Habitación", "N° Camas", "Camas ocupadas", "Turno"],
   "usuarios": ["Acciones", "RUT", "Nombre", "Apellidos", "Perfil", "Activo"],
   "empresas": ["Acciones", "Id", "RUT", "Nombre", "Tipo", "Unidad", "Activa"],
-  "listasmaestras": ["Acciones", "Código", "Descripción", "Orden", "Editable"]
+  "listasmaestras": ["Acciones", "Código", "Descripción", "Orden"]
 }

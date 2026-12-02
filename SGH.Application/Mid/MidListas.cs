@@ -43,7 +43,7 @@ public sealed class MidListas(IConsultaListasMaestras consulta, IComandoListasMa
 
     private async Task<EjecucionMid> ListarCatalogosAsync(int mineraId, CancellationToken cancellationToken)
     {
-        var filas = await consulta.ListarCatalogosAsync(mineraId, cancellationToken);
+        var filas = await consulta.ListarCatalogosAsync(mineraId, soloConDetalleEditable: true, cancellationToken);
         return EjecucionMid.Ok(filas);
     }
 
@@ -57,6 +57,7 @@ public sealed class MidListas(IConsultaListasMaestras consulta, IComandoListasMa
         var filas = await consulta.ListarItemsAsync(mineraId, idTabla, cancellationToken);
         var detalle = filas
             .Where(f => !string.Equals(f.Tipo, "Cabecera", StringComparison.OrdinalIgnoreCase))
+            .Where(f => f.IsEditable)
             .ToList();
         return EjecucionMid.Ok(detalle);
     }

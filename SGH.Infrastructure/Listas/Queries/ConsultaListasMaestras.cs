@@ -39,22 +39,51 @@ public sealed class ConsultaListasMaestras(IFabricaConexionSql fabrica) : IConsu
         ORDER BY IdTabla, MineraId DESC
         """;
 
-    public async Task<IReadOnlyList<ListaCatalogoCabecera>> ListarCatalogosAsync(int mineraId, CancellationToken cancellationToken)
+    private const string SqlCabecerasConDetalleEditable = """
+        SELECT cab.IdTabla, cab.Tipo, cab.Descripcion, cab.Valor1, cab.Orden, cab.IsEditable, cab.MineraId
+        FROM dbo.Listas cab WITH (NOLOCK)
+        WHERE cab.Tipo = N'Cabecera'
+          AND (cab.MineraId IS NULL OR cab.MineraId = @Minera)
+          AND EXISTS (
+              SELECT 1
+              FROM dbo.Listas det WITH (NOLOCK)
+              WHERE det.IdTabla = cab.IdTabla
+                AND det.Tipo = N'Detalle'
+                AND det.IsEditable = 1
+                AND (det.MineraId IS NULL OR det.MineraId = @Minera))
+        ORDER BY cab.IdTabla, cab.MineraId DESC
+        """;
+
+    public async Task<IReadOnlyList<ListaCatalogoCabecera>> ListarCatalogosAsync(
+        int mineraId,
+        bool soloConDetalleEditable,
+        CancellationToken cancellationToken)
     {
         using var conexion = fabrica.Crear();
-        var filasSp = (await conexion.QueryAsync<ListaSpFila>(new CommandDefinition(
-            "dbo.LIS_ObtieneListas",
-            new { minera = mineraId },
-            commandType: CommandType.StoredProcedure,
-            cancellationToken: cancellationToken))).ToList();
-
-        var filas = filasSp;
-        if (filasSp.Count == 0)
+        IReadOnlyList<ListaSpFila> filas;
+        if (soloConDetalleEditable)
         {
             filas = (await conexion.QueryAsync<ListaSpFila>(new CommandDefinition(
-                SqlCabecerasMineraYGlobales,
+                SqlCabecerasConDetalleEditable,
                 new { Minera = mineraId },
                 cancellationToken: cancellationToken))).ToList();
+        }
+        else
+        {
+            var filasSp = (await conexion.QueryAsync<ListaSpFila>(new CommandDefinition(
+                "dbo.LIS_ObtieneListas",
+                new { minera = mineraId },
+                commandType: CommandType.StoredProcedure,
+                cancellationToken: cancellationToken))).ToList();
+
+            filas = filasSp;
+            if (filasSp.Count == 0)
+            {
+                filas = (await conexion.QueryAsync<ListaSpFila>(new CommandDefinition(
+                    SqlCabecerasMineraYGlobales,
+                    new { Minera = mineraId },
+                    cancellationToken: cancellationToken))).ToList();
+            }
         }
 
         return filas
