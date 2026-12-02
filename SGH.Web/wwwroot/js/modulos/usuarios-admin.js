@@ -1,4 +1,5 @@
 import { cargarCatalogo } from "/Seguridad/Js/catalogos-seguridad.js";
+import { enlazarCampoRut, formatearRut, validarRut } from "../core/rut-chileno.js";
 
 var RUTA_MID = "/Cuenta/Mid/MidUsuarios.cs";
 
@@ -144,6 +145,11 @@ export function crearUsuariosAdmin(dependencias) {
                 ])
             ];
             var form = dependencias.formulario(secciones, "Guardar", !esEdicion, function (datos) {
+                var reglaRut = validarRut(datos.rut);
+                if (reglaRut) {
+                    dependencias.mostrarAviso(reglaRut, "warning");
+                    return Promise.reject(new Error(reglaRut));
+                }
                 var id = datos.id ? parseInt(datos.id, 10) : 0;
                 return dependencias.enviar(RUTA_MID, {
                     opcion: esEdicion ? "editar" : "crear",
@@ -160,6 +166,7 @@ export function crearUsuariosAdmin(dependencias) {
                 });
             });
             dependencias.inicializarSelectores(form);
+            enlazarCampoRut(form.querySelector("[name='rut']"), dependencias.mostrarAviso);
             dependencias.abrirPanel(esEdicion ? "Editar usuario" : "Nuevo usuario", form);
         }).catch(function (err) {
             dependencias.mostrarAviso(err.message, "error");
@@ -229,7 +236,7 @@ export function crearUsuariosAdmin(dependencias) {
                     var filas = (resp.filas || []).map(function (u) {
                         return {
                             id: u.id,
-                            rut: u.rut,
+                            rut: formatearRut(u.rut),
                             nombre: u.nombre,
                             apellidos: u.apellidos,
                             perfil: etiquetaPerfil(u),

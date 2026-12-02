@@ -51,13 +51,13 @@ public sealed class MidUsuarios(
 
     private async Task<EjecucionMid> CatalogoUsuariosAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
-        var texto = LecturaPeticion.Texto(filtro, "texto");
+        var texto = RutChileno.TextoBusquedaUsuario(LecturaPeticion.Texto(filtro, "texto"));
         var listado = await consulta.ListarAsync(new FiltroListadoUsuariosAdmin(
             sesion.EmpresaMandanteId, texto, null, false, 1, 30), cancellationToken);
         var opciones = listado.Filas.Select(u => new
         {
             u.Id,
-            etiqueta = $"{u.Rut} — {u.Nombre} {u.Apellidos}".Trim()
+            etiqueta = $"{RutChileno.Formatear(u.Rut)} — {u.Nombre} {u.Apellidos}".Trim()
         }).ToList();
         return EjecucionMid.Ok(opciones);
     }
@@ -79,15 +79,18 @@ public sealed class MidUsuarios(
         var perfilId = LecturaPeticion.EnteroOpcional(filtro, "perfilId");
         var listado = await consulta.ListarAsync(new FiltroListadoUsuariosAdmin(
             sesion.EmpresaMandanteId,
-            LecturaPeticion.Texto(filtro, "texto"),
-            LecturaPeticion.Texto(filtro, "rut"),
+            RutChileno.TextoBusquedaUsuario(LecturaPeticion.Texto(filtro, "texto")),
+            RutChileno.FiltroBusqueda(LecturaPeticion.Texto(filtro, "rut")),
             !LecturaPeticion.Bandera(filtro, "incluirInactivos"),
             pagina,
             tamano,
             perfilId is > 0 ? perfilId : null,
             usuarioId is > 0 ? usuarioId : null), cancellationToken);
 
-        return EjecucionMid.Ok(listado);
+        var filas = listado.Filas
+            .Select(u => u with { Rut = RutChileno.Formatear(u.Rut) })
+            .ToList();
+        return EjecucionMid.Ok(listado with { Filas = filas });
     }
 
     private async Task<EjecucionMid> ObtenerAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
@@ -100,7 +103,7 @@ public sealed class MidUsuarios(
         if (detalle is null)
             return EjecucionMid.Fallo(404, "El usuario no existe.");
 
-        return EjecucionMid.Ok(detalle);
+        return EjecucionMid.Ok(detalle with { Rut = RutChileno.Formatear(detalle.Rut) });
     }
 
     private async Task<EjecucionMid> GuardarAsync(
@@ -132,10 +135,10 @@ public sealed class MidUsuarios(
         if (mandante <= 0)
             mandante = sesion.EmpresaMandanteId;
 
-        var rutNormalizado = NormalizadorRut.Normalizar(rut)!;
+        var rutAlmacenado = RutChileno.SinFormato(rut);
         var nuevoId = await comando.GuardarAsync(new UsuarioAdminGuardar(
             esAlta ? null : id,
-            rutNormalizado,
+            rutAlmacenado,
             nombre!.Trim(),
             apellidos!.Trim(),
             perfilId,

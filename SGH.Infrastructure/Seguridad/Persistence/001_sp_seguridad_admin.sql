@@ -61,12 +61,15 @@ BEGIN
           AND (@SoloActivos = 0 OR u.IsActive = 1)
           AND (@UsuarioId IS NULL OR @UsuarioId <= 0 OR u.Id = @UsuarioId)
           AND (@PerfilId IS NULL OR @PerfilId <= 0 OR u.PerfilId = @PerfilId)
-          AND (@Rut IS NULL OR LTRIM(RTRIM(@Rut)) = '' OR u.Rut LIKE '%' + LTRIM(RTRIM(@Rut)) + '%')
+          AND (@Rut IS NULL OR LTRIM(RTRIM(@Rut)) = ''
+              OR REPLACE(REPLACE(REPLACE(UPPER(LTRIM(RTRIM(u.Rut))), '.', ''), '-', ''), ' ', '')
+                 LIKE '%' + REPLACE(REPLACE(REPLACE(UPPER(LTRIM(RTRIM(@Rut))), '.', ''), '-', ''), ' ', '') + '%')
           AND (
               @Texto IS NULL OR LTRIM(RTRIM(@Texto)) = ''
               OR u.Nombre LIKE '%' + LTRIM(RTRIM(@Texto)) + '%'
               OR u.Apellidos LIKE '%' + LTRIM(RTRIM(@Texto)) + '%'
-              OR u.Rut LIKE '%' + LTRIM(RTRIM(@Texto)) + '%'
+              OR REPLACE(REPLACE(REPLACE(UPPER(LTRIM(RTRIM(u.Rut))), '.', ''), '-', ''), ' ', '')
+                 LIKE '%' + REPLACE(REPLACE(REPLACE(UPPER(LTRIM(RTRIM(@Texto))), '.', ''), '-', ''), ' ', '') + '%'
           )
     )
     SELECT COUNT(1) AS TotalRegistros FROM Filtrado;
@@ -87,12 +90,15 @@ BEGIN
           AND (@SoloActivos = 0 OR u.IsActive = 1)
           AND (@UsuarioId IS NULL OR @UsuarioId <= 0 OR u.Id = @UsuarioId)
           AND (@PerfilId IS NULL OR @PerfilId <= 0 OR u.PerfilId = @PerfilId)
-          AND (@Rut IS NULL OR LTRIM(RTRIM(@Rut)) = '' OR u.Rut LIKE '%' + LTRIM(RTRIM(@Rut)) + '%')
+          AND (@Rut IS NULL OR LTRIM(RTRIM(@Rut)) = ''
+              OR REPLACE(REPLACE(REPLACE(UPPER(LTRIM(RTRIM(u.Rut))), '.', ''), '-', ''), ' ', '')
+                 LIKE '%' + REPLACE(REPLACE(REPLACE(UPPER(LTRIM(RTRIM(@Rut))), '.', ''), '-', ''), ' ', '') + '%')
           AND (
               @Texto IS NULL OR LTRIM(RTRIM(@Texto)) = ''
               OR u.Nombre LIKE '%' + LTRIM(RTRIM(@Texto)) + '%'
               OR u.Apellidos LIKE '%' + LTRIM(RTRIM(@Texto)) + '%'
-              OR u.Rut LIKE '%' + LTRIM(RTRIM(@Texto)) + '%'
+              OR REPLACE(REPLACE(REPLACE(UPPER(LTRIM(RTRIM(u.Rut))), '.', ''), '-', ''), ' ', '')
+                 LIKE '%' + REPLACE(REPLACE(REPLACE(UPPER(LTRIM(RTRIM(@Texto))), '.', ''), '-', ''), ' ', '') + '%'
           )
     )
     SELECT
