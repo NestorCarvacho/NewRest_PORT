@@ -10,7 +10,7 @@ Documento para copiar al gestor de incidencias.
 
 **Objetivo:** Migrar la administración de **Usuarios** (~113k registros con **paginación y filtros en servidor**), **Perfiles**, **PerfilesUsuario**, **Menús** y **Políticas** al patrón NewRest **MVC + Mid**, reutilizando HOTELDB y procedimientos legados o envoltorios `he_sp_*`.
 
-**Situación en repo:** login, menú por perfil (1.5) y política `AdministrarUsuarios` están cableados; la página `/Cuenta/Usuarios` y el resto de mantenedores **no están en el árbol de código** según auditoría del 2026-12-02.
+**Situación en repo (`main` @ 2026-12-02):** implementación mergeada (Usuarios, Perfiles, PerfilesUsuario, Menús, Políticas, SP, tests). Pendiente por entorno: despliegue `001_sp_seguridad_admin.sql` en HOTELDB y QA manual.
 
 ---
 
@@ -71,19 +71,40 @@ Manual (perfil con menú Configuración → Usuarios):
 
 ---
 
-## Bloque corto para gestor (épica aún sin código)
+## Registro para gestor (formato estándar — copiar)
 
 **SGH 2.3 · Seguridad: Usuarios, Perfiles, Menús y Políticas**
 
-Documentación de alcance, criterios y auditoría en NewRest_PORT (`Docs/SGH-2.3-*`). Prerrequisitos 1.5 en `main`. **Pendiente merge** de pantallas MVC+Mid y SP de administración. Sub-tickets sugeridos 2.3.0–2.3.5.
+### Descripción / Objetivo
 
----
+Migrar al patrón **MVC + Mid** de NewRest_PORT la administración de **Usuarios** (~113 mil registros con paginación y filtros en servidor), **Perfiles**, **PerfilesUsuario**, **Menús**, **MenusPerfil** y **Políticas**, reutilizando **HOTELDB** y procedimientos `he_sp_*` / legado documentado.
 
-## Bloque corto para gestor (usar solo si 1–7 están en `main`)
+La actividad entrega mantenedores integrados con el escritorio NewRest (pestañas, panel lateral, DataTables server-side en usuarios), capa Application (Mid + reglas de dominio), Infrastructure (consultas, comandos y script SQL), autorización existente (`AdministrarUsuarios`, menú por perfil SGH 1.5) y pruebas automatizadas del módulo, asegurando compilación y tests en verde en `main`.
 
-**SGH 2.3 · Seguridad: Usuarios, Perfiles, Menús y Políticas**
+### Alcance de la actividad
 
-Migración completada en NewRest_PORT: mantenedores Usuarios (paginación servidor), Perfiles, PerfilesUsuario, Menús y Políticas bajo MVC+Mid. Documentación: `Docs/SGH-2.3-documentacion-ticket.md`. Tests Release en verde; QA manual según matriz del ticket.
+- Definir alcance, criterios y plan de la épica SGH 2.3 (`Docs/SGH-2.3-*`, registro en `Docs/actividades/`).
+- Implementar script `001_sp_seguridad_admin.sql` (CRUD administrativo y listado paginado de usuarios).
+- Modelar dominio e Infrastructure; crear Mid por subdominio y controladores POST únicos.
+- Páginas Razor `/Cuenta/Usuarios` y `/Seguridad/*` con JS alineado a escritorio y `flujo-mvc-mid.md`.
+- Pruebas `SGH.Tests/Seguridad/*` y merge a `main` (2026-12-02).
+
+### Criterios de aceptación
+
+1. Mantenedores y rutas Mid en `main` con política `AdministrarUsuarios` donde corresponde.
+2. Listado de usuarios paginado en servidor (sin volcar ~113k filas al navegador).
+3. Contrato JSON Mid (`opcion`, `registros`); reglas en dominio, no en JS.
+4. Auditoría CUD con `@UsuarioId` desde sesión en SP administrativos.
+5. Administración de menús coherente con `he_sp_menu_obtener_por_perfil`.
+6. `dotnet test SGH.sln -c Release` en verde (193 tests, 2026-12-02).
+7. Script SQL versionado y desplegable en HOTELDB.
+8. QA manual registrada en el entorno objetivo (pendiente hasta despliegue SQL y permisos).
+
+### Resultado esperado
+
+Módulo SGH 2.3 operativo en código sobre `main`, listo para despliegue en HOTELDB, QA manual y cierre del ticket en gestión.
+
+Detalle extendido: [`actividades/SGH-2.3-seguridad-usuarios-perfiles.md`](actividades/SGH-2.3-seguridad-usuarios-perfiles.md).
 
 ---
 

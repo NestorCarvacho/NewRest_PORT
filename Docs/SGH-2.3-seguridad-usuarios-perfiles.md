@@ -28,7 +28,7 @@ Cada pantalla: Razor vacía + JS + controlador POST único + `MidSeguridad` (o M
 | Menú dinámico `he_sp_menu_obtener_por_perfil` | Hecho (SGH 1.5) |
 | Política `AdministrarUsuarios` + claim `perfilId` | Hecho |
 | Mapeo menú legado → `/Cuenta/Usuarios` | Hecho (`MapeoEnlacesMenu`) |
-| Página Razor `/Cuenta/Usuarios` + Mid administración | **No presente** (auditoría 2026-12-02) |
+| Página Razor `/Cuenta/Usuarios` + Mid administración | **Presente en `main`** (merge 2026-12-02) |
 
 ---
 
