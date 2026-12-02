@@ -1,12 +1,12 @@
-/*
-    SGH 2.3 — procedimientos de administración (Usuarios, Perfiles, PerfilesUsuario, Menús, Políticas).
-    Ejecutar en HOTELDB. Ajusta nombres de columnas al diccionario local si difieren.
-*/
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
-/* ---- Campamentos (combo administración) ---- */
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-11-20
+    --  description: Campamentos del mandante para combos de administración.
+    --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_campamento_admin_listar
     @EmpresaMandanteId int
 AS
@@ -22,7 +22,11 @@ BEGIN
 END
 GO
 
-/* ---- Usuarios (listado paginado) ---- */
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-11-20
+    --  description: Listado paginado de usuarios con filtros texto, RUT, perfil e id.
+    --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_usuario_admin_listar
     @EmpresaMandanteId int,
     @Texto nvarchar(100) = NULL,
@@ -67,7 +71,6 @@ BEGIN
     )
     SELECT COUNT(1) AS TotalRegistros FROM Filtrado;
 
-    /* El CTE solo alcanza un statement; se repite para el listado paginado. */
     ;WITH Filtrado AS (
         SELECT
             u.Id,
@@ -107,6 +110,11 @@ BEGIN
 END
 GO
 
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-11-20
+    --  description: Detalle de un usuario por id y mandante.
+    --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_usuario_admin_obtener
     @Id int,
     @EmpresaMandanteId int
@@ -128,6 +136,11 @@ BEGIN
 END
 GO
 
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-11-20
+    --  description: Alta o actualización de usuario; hash BCrypt en Password y PasswordV2.
+    --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_usuario_admin_guardar
     @Id int = NULL OUTPUT,
     @Rut varchar(25),
@@ -171,7 +184,11 @@ BEGIN
 END
 GO
 
-/* ---- Perfiles ---- */
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-11-20
+    --  description: Catálogo de perfiles por mandante.
+    --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_perfil_listar
     @EmpresaMandanteId int = 0,
     @SoloActivos bit = 1
@@ -192,6 +209,11 @@ BEGIN
 END
 GO
 
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-11-20
+    --  description: Detalle de perfil por id.
+    --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_perfil_obtener
     @Id int
 AS
@@ -203,6 +225,11 @@ BEGIN
 END
 GO
 
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-11-20
+    --  description: Alta o actualización de perfil con auditoría de usuario.
+    --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_perfil_guardar
     @Id int = NULL OUTPUT,
     @Nombre nvarchar(100),
@@ -242,7 +269,11 @@ BEGIN
 END
 GO
 
-/* ---- PerfilesUsuario ---- */
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-11-20
+    --  description: Asignaciones perfil–usuario–campamento por mandante.
+    --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_perfiles_usuario_listar
     @EmpresaMandanteId int,
     @UsuarioIdFiltro int = NULL,
@@ -274,6 +305,11 @@ BEGIN
 END
 GO
 
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-11-20
+    --  description: Alta o actualización de asignación perfil por usuario y campamento.
+    --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_perfiles_usuario_guardar
     @Id int = NULL OUTPUT,
     @UsuarioIdAsignacion int,
@@ -315,7 +351,11 @@ BEGIN
 END
 GO
 
-/* ---- Menús ---- */
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-11-20
+    --  description: Listado de ítems de menú para administración.
+    --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_menu_admin_listar
     @SoloActivos bit = 1
 AS
@@ -328,6 +368,11 @@ BEGIN
 END
 GO
 
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-11-20
+    --  description: Detalle de ítem de menú por id.
+    --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_menu_admin_obtener
     @Id int
 AS
@@ -339,6 +384,11 @@ BEGIN
 END
 GO
 
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-11-20
+    --  description: Alta o actualización de menú; edición sin columnas de actualización en dbo.Menus.
+    --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_menu_admin_guardar
     @Id int = NULL OUTPUT,
     @Nombre nvarchar(100),
@@ -367,7 +417,6 @@ BEGIN
     END
     ELSE
     BEGIN
-        /* dbo.Menus solo documenta FechaCreacion/UsuarioCreacionId (sin columnas de actualización). */
         UPDATE dbo.Menus
         SET Nombre = @Nombre,
             Link = @Link,
@@ -383,6 +432,11 @@ BEGIN
 END
 GO
 
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-11-20
+    --  description: Menús asignados a un perfil.
+    --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_menus_perfil_listar
     @PerfilId int
 AS
@@ -396,6 +450,11 @@ BEGIN
 END
 GO
 
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-11-20
+    --  description: Asocia un menú a un perfil si no existe la fila.
+    --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_menus_perfil_agregar
     @PerfilId int,
     @MenuId int,
@@ -412,6 +471,11 @@ BEGIN
 END
 GO
 
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-11-20
+    --  description: Quita la asociación menú–perfil.
+    --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_menus_perfil_quitar
     @PerfilId int,
     @MenuId int
@@ -423,7 +487,11 @@ BEGIN
 END
 GO
 
-/* ---- Políticas (tabla dbo.Politicas si existe; si no, devuelve vacío) ---- */
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-11-20
+    --  description: Listado de políticas si existe dbo.Politicas; si no, conjunto vacío.
+    --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_politica_admin_listar
 AS
 BEGIN
@@ -439,6 +507,11 @@ BEGIN
 END
 GO
 
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-11-20
+    --  description: Detalle de política por id si existe la tabla.
+    --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_politica_admin_obtener
     @Id int
 AS
@@ -455,6 +528,11 @@ BEGIN
 END
 GO
 
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-11-20
+    --  description: Alta o actualización de política en dbo.Politicas.
+    --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_politica_admin_guardar
     @Id int = NULL OUTPUT,
     @Nombre nvarchar(200),
