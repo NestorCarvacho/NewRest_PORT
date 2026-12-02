@@ -1,8 +1,12 @@
 /*
   Semilla IdTabla 3 — Tipos de Empresa (HOTELDB).
-  Necesario para MidEmpresas opción catalogo y combo Tipo en la UI.
+  Solo si la tabla no tiene filas para IdTabla 3.
 
-  Ajustar @Minera y columnas de auditoría según el esquema real de dbo.Listas
+  En muchos ambientes los tipos ya existen con MineraId NULL (catálogo global).
+  No hace falta duplicar con MineraId = 1: la consulta de listas incluye
+  (MineraId IS NULL OR MineraId = @Minera), igual que he_sp_empresa_admin.
+
+  Ajustar columnas de auditoría según el esquema real de dbo.Listas
   (validar con: EXEC sp_help 'dbo.Listas').
 
   Referencia as-is (export listas-hotldb-idtabla-resumen):

@@ -44,14 +44,33 @@ public sealed class ConsultaListasMaestras(IFabricaConexionSql fabrica) : IConsu
             .ToList();
     }
 
+    private const string SqlItemsMineraYGlobales = """
+        SELECT IdTabla, Tipo, Descripcion, Valor1, Orden, IsEditable, MineraId
+        FROM dbo.Listas WITH (NOLOCK)
+        WHERE IdTabla = @IdTabla
+          AND (MineraId IS NULL OR MineraId = @Minera)
+        ORDER BY Tipo, Orden, Valor1
+        """;
+
     public async Task<IReadOnlyList<ListaItemFila>> ListarItemsAsync(int mineraId, int idTabla, CancellationToken cancellationToken)
     {
         using var conexion = fabrica.Crear();
-        var filas = await conexion.QueryAsync<ListaSpFila>(new CommandDefinition(
+        var filasSp = (await conexion.QueryAsync<ListaSpFila>(new CommandDefinition(
             "dbo.LIS_ObtenerListasPorMinera",
             new { Minera = mineraId, IdTabla = idTabla },
             commandType: CommandType.StoredProcedure,
-            cancellationToken: cancellationToken));
+            cancellationToken: cancellationToken))).ToList();
+
+        var filas = filasSp;
+        if (filasSp.Count == 0)
+        {
+            // Varios catálogos (p. ej. IdTabla 3) viven con MineraId NULL; el join de empresa usa ese criterio.
+            filas = (await conexion.QueryAsync<ListaSpFila>(new CommandDefinition(
+                SqlItemsMineraYGlobales,
+                new { IdTabla = idTabla, Minera = mineraId },
+                cancellationToken: cancellationToken))).ToList();
+        }
+
         return filas
             .Select(r => new ListaItemFila(
                 r.IdTabla,
