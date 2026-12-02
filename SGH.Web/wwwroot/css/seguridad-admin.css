@@ -1,7 +1,9 @@
-.contenido .seguridad-panel {
-  max-width: 1100px;
-  margin: 1.5rem auto 3rem;
-  padding: 0 1rem 2rem;
+/* Modal mantenedor (la tabla usa clases .modulo del escritorio). */
+.contenido .modulo-en-pagina[data-id="usuarios"] {
+  display: block;
+  max-width: none;
+  margin: 0;
+  padding: 0.75rem 1rem 2rem;
 }
 
 .seguridad-panel__cabecera {

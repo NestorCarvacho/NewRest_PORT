@@ -2,79 +2,39 @@
 @model SGH.Web.Pages.Cuenta.UsuariosModel
 @{
     ViewData["Title"] = "Usuarios";
+    ViewData["ModuloId"] = "usuarios";
 }
-@section Styles {
-    <partial name="_SeguridadEstilos" />
-}
-<partial name="_AvisosModuloPost" />
-<partial name="_SeguridadCabecera" />
-<section class="seguridad-panel" data-mid="/Cuenta/Mid/MidUsuarios.cs">
-    <header class="seguridad-panel__cabecera">
-        <h1>Administración de usuarios</h1>
-        <button type="button" class="boton boton-primario" id="btn-usuario-nuevo">Nuevo usuario</button>
-    </header>
-    <form class="seguridad-filtros" id="filtros-usuarios">
-        <label>
-            Texto
-            <input type="search" name="texto" autocomplete="off" />
-        </label>
-        <label>
-            RUT
-            <input type="search" name="rut" autocomplete="off" />
-        </label>
-        <label class="seguridad-check">
-            <input type="checkbox" name="incluirInactivos" />
-            Incluir inactivos
-        </label>
-        <button type="submit" class="boton">Buscar</button>
-    </form>
-    <p class="seguridad-paginacion-info" id="usuarios-paginacion-info" aria-live="polite"></p>
-    <div class="tabla-contenedor">
-        <table class="tabla-escritorio" id="tabla-usuarios">
-            <thead>
-                <tr>
-                    <th>RUT</th>
-                    <th>Nombre</th>
-                    <th>Apellidos</th>
-                    <th>Perfil</th>
-                    <th>Activo</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody></tbody>
-        </table>
-    </div>
-    <nav class="seguridad-paginacion" id="usuarios-paginacion" aria-label="Paginación"></nav>
-</section>
+<partial name="_ModuloPagina" />
+<partial name="_ListadoUsuarios" />
 
 <dialog id="modal-usuario" class="modal-seguridad">
     <form id="form-usuario" method="dialog">
         <h2 id="modal-usuario-titulo">Usuario</h2>
         <input type="hidden" name="id" id="usuario-id" />
-        <input type="hidden" name="hdnOpcion" id="usuario-opcion" value="crear" />
-        <label>
-            RUT
+        <input type="hidden" id="usuario-opcion" value="crear" />
+        <label class="campo">
+            <span>RUT</span>
             <input name="rut" id="usuario-rut" required maxlength="25" />
         </label>
-        <label>
-            Nombre
+        <label class="campo">
+            <span>Nombre</span>
             <input name="nombre" id="usuario-nombre" required maxlength="100" />
         </label>
-        <label>
-            Apellidos
+        <label class="campo">
+            <span>Apellidos</span>
             <input name="apellidos" id="usuario-apellidos" required maxlength="100" />
         </label>
-        <label>
-            Perfil
-            <select name="perfilId" id="usuario-perfil-id" required></select>
+        <label class="campo">
+            <span>Perfil</span>
+            <select name="perfilId" id="usuario-perfil-id" class="selector-buscable" required></select>
         </label>
-        <label id="usuario-clave-wrap">
-            Contraseña
+        <label class="campo" id="usuario-clave-wrap">
+            <span>Contraseña</span>
             <input name="contrasena" id="usuario-contrasena" type="password" autocomplete="new-password" />
         </label>
-        <label class="seguridad-check">
-            <input type="checkbox" name="inactivo" id="usuario-inactivo" />
-            Inactivo
+        <label class="campo campo-interruptor">
+            <span>Inactivo</span>
+            <input type="checkbox" name="inactivo" id="usuario-inactivo" role="switch" />
         </label>
         <menu class="modal-seguridad__acciones">
             <button type="button" class="boton" value="cancel">Cancelar</button>
@@ -83,6 +43,10 @@
     </form>
 </dialog>
 
+@section Styles {
+    <partial name="_SeguridadEstilos" />
+}
+
 @section Scripts {
-    <script type="module" src="~/Cuenta/Js/usuarios.js" asp-append-version="true"></script>
+    <script type="module" src="~/js/escritorio.js" asp-append-version="true"></script>
 }

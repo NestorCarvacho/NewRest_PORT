@@ -85,6 +85,9 @@ export function crearPanelModulo(dependencias) {
             "movimiento-masivo": function () {
                 if (!dependencias.movimientosReserva || !dependencias.movimientosReserva.movimientoMasivo) return;
                 dependencias.movimientosReserva.movimientoMasivo(nodo);
+            },
+            "nuevo-usuario": function () {
+                if (dependencias.usuarios && dependencias.usuarios.abrirNuevo) dependencias.usuarios.abrirNuevo();
             }
         };
         Object.keys(acciones).forEach(function (clave) {

@@ -60,6 +60,12 @@ export function crearCargador(dependencias) {
     return solicitud.then(function (resultado) {
       if (generacion !== nodo._cargaGeneracion || !nodo.isConnected) return;
       dependencias.mostrarEstado(nodo, "");
+      if (resultado && resultado.serverSide) {
+        if (nodo._tabla && nodo._tabla.ajax && typeof nodo._tabla.ajax.reload === "function") {
+          nodo._tabla.ajax.reload(null, false);
+        }
+        return;
+      }
       var filas = Array.isArray(resultado) ? resultado : resultado.filas || [];
       var avisarConteo = opciones.avisarConteoFilas;
       if (avisarConteo === undefined) avisarConteo = bloquearPantalla;
@@ -91,6 +97,7 @@ export function crearCargador(dependencias) {
         if (modo === "habitaciones" || modo === "banos" || modo === "tiposcama") {
             return dependencias.habitacion.buscar(filtro, modo, enviarMid);
         }
+        if (modo === "usuarios" && dependencias.usuarios) return dependencias.usuarios.buscar(filtro, enviarMid);
         return dependencias.reserva.buscar(filtro, enviarMid);
     }
 
