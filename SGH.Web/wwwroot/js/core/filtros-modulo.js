@@ -49,13 +49,12 @@ export function crearFiltrosModulo(dependencias) {
             var clave = select.getAttribute("data-catalogo");
             var lista = catalogo[clave];
             if (modo === "usuarios" && clave === "catalogousuarios" && select.dataset.select2Ajax === "1") {
-                llenarSelect(select, [], "Seleccione");
+                llenarSelect(select, [], true);
                 return;
             }
             if (!lista) return;
             var opciones = dependencias.aOpcion(lista);
-            var vacio = (modo === "usuarios" && (clave === "catalogoperfiles" || clave === "catalogousuarios"))
-                ? "Seleccione" : true;
+            var vacio = true;
             llenarSelect(select, opciones, vacio);
         });
     }
