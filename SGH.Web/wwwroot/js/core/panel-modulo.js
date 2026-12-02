@@ -88,6 +88,12 @@ export function crearPanelModulo(dependencias) {
             },
             "nuevo-usuario": function () {
                 if (dependencias.usuarios && dependencias.usuarios.abrirNuevo) dependencias.usuarios.abrirNuevo();
+            },
+            "nueva-empresa": function () {
+                if (dependencias.empresas && dependencias.empresas.abrirNuevo) dependencias.empresas.abrirNuevo();
+            },
+            "nuevo-item-lista": function () {
+                if (dependencias.listas && dependencias.listas.abrirNuevo) dependencias.listas.abrirNuevo();
             }
         };
         Object.keys(acciones).forEach(function (clave) {
@@ -123,6 +129,13 @@ export function crearPanelModulo(dependencias) {
         nodo.hidden = true;
         nodo._filtro = modulo.filtroInicial();
         enlazarBarra(nodo, id, modulo);
+        if (id === "listasmaestras" && dependencias.listas && dependencias.listas.alMontarPanel) {
+            dependencias.listas.alMontarPanel(nodo);
+        }
+        if (id === "listasmaestras" && nodo._filtro && nodo._filtro.idTabla == null) {
+            var idInicial = parseInt(nodo.dataset.idTablaInicial || "5", 10);
+            nodo._filtro.idTabla = idInicial > 0 ? idInicial : 5;
+        }
         if (id === "misCensos" && typeof dependencias.enlazarVistaMisCensosQr === "function") {
             dependencias.enlazarVistaMisCensosQr(nodo, {
                 recargarModulo: function () {

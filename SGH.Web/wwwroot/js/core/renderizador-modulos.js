@@ -6,6 +6,8 @@ export function crearRenderizadorModulos(dependencias) {
         if (modo === "habitaciones" || modo === "banos" || modo === "tiposcama") {
             return dependencias.habitacion.fila(filaOrigen, modo);
         }
+        if (modo === "empresas" && dependencias.empresas) return dependencias.empresas.fila(filaOrigen);
+        if (modo === "listasmaestras" && dependencias.listas) return dependencias.listas.fila(filaOrigen);
         return dependencias.reserva.fila(filaOrigen);
     }
 
@@ -16,6 +18,8 @@ export function crearRenderizadorModulos(dependencias) {
             return dependencias.habitacion.columnas(modo, dependencias.movimientosHabitacion.crearAcciones);
         }
         if (modo === "usuarios" && dependencias.usuarios) return dependencias.usuarios.columnas();
+        if (modo === "empresas" && dependencias.empresas) return dependencias.empresas.columnas();
+        if (modo === "listasmaestras" && dependencias.listas) return dependencias.listas.columnas();
         return dependencias.reserva.columnas(modo, dependencias.movimientosReserva.crearAcciones);
     }
 
@@ -30,6 +34,9 @@ export function crearRenderizadorModulos(dependencias) {
         dependencias.tablas.pintar(nodo, filas, function (filaOrigen) {
             return fila(filaOrigen, modo);
         });
+        if (modo === "listasmaestras" && dependencias.listas && dependencias.listas.despuesDePintar) {
+            dependencias.listas.despuesDePintar(nodo, filas);
+        }
         if (modo === "censo" && dependencias.censo && dependencias.censo.actualizarBotonGuardar) {
             dependencias.censo.actualizarBotonGuardar(nodo);
         } else if (nodo._guardar) {

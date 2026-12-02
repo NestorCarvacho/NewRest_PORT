@@ -2,113 +2,13 @@
 @model SGH.Web.Pages.Empresas.DatosModel
 @{
     ViewData["Title"] = "Empresas";
+    ViewData["ModuloId"] = "empresas";
 }
 @section Styles {
-    <partial name="_SeguridadEstilos" />
     <link rel="stylesheet" href="~/css/maestros-config.css" asp-append-version="true" />
 }
-<div class="pagina-modulo">
-    <div class="pagina-modulo-cabeza">
-        <h1>Empresas</h1>
-    </div>
-    <div class="pagina-modulo-cuerpo">
-        <partial name="_AvisosModuloPost" />
-        <section class="modulo modulo-en-pagina modulo-maestros" data-mid="/Empresas/Mid/MidEmpresas.cs">
-            <p class="modulo-estado" hidden></p>
-            <div class="modulo-barra">
-                <button type="button" class="boton-secundario" data-accion="actualizar">Actualizar</button>
-                <button type="button" class="boton-secundario" data-accion="filtros">Filtros</button>
-                <button type="button" class="boton-primario" data-accion="nuevo">Nueva empresa</button>
-            </div>
-            <div class="modulo-tabla-contenedor">
-                <table class="tabla modulo-tabla" data-tabla-lista>
-                    <thead>
-                        <tr>
-                            <th scope="col">Acciones</th>
-                            <th scope="col">Id</th>
-                            <th scope="col">RUT</th>
-                            <th scope="col">Nombre</th>
-                            <th scope="col">Tipo</th>
-                            <th scope="col">Unidad</th>
-                            <th scope="col">Activa</th>
-                        </tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
-            </div>
-            <form class="formulario formulario-filtros-modulo" data-modulo="empresas" hidden aria-hidden="true">
-                <h3 class="formulario-titulo">Criterios</h3>
-                <div class="formulario-grilla">
-                    <label class="campo">
-                        <span>RUT</span>
-                        <input type="search" name="rut" data-filtro-rut placeholder="Filtrar…" autocomplete="off" />
-                    </label>
-                    <label class="campo">
-                        <span>Nombre</span>
-                        <input type="search" name="nombre" data-filtro-nombre placeholder="Filtrar…" autocomplete="off" />
-                    </label>
-                    <label class="campo">
-                        <span>Correo</span>
-                        <input type="search" name="email" data-filtro-email placeholder="Filtrar…" autocomplete="off" />
-                    </label>
-                    <label class="campo campo-interruptor">
-                        <span>Incluir inactivas</span>
-                        <input type="checkbox" name="incluirInactivas" data-filtro-inactivas role="switch" />
-                    </label>
-                </div>
-                <div class="formulario-pie">
-                    <button type="button" class="boton-secundario" data-accion="cerrar-panel">Cancelar</button>
-                    <button type="submit" class="boton-primario">Aplicar</button>
-                </div>
-            </form>
-        </section>
-    </div>
-</div>
-<dialog class="modal-seguridad" data-modal-form>
-    <form method="dialog">
-        <h2 data-modal-titulo>Empresa</h2>
-        <input type="hidden" name="id" value="0" />
-        <label>
-            RUT
-            <input name="rut" required maxlength="25" />
-        </label>
-        <label>
-            Nombre
-            <input name="nombre" required maxlength="100" />
-        </label>
-        <label>
-            Tipo
-            <select name="tipoEmpresa" data-select-tipo required>
-                <option value="">Seleccione…</option>
-            </select>
-        </label>
-        <label>
-            Unidad de negocio
-            <select name="unidadNegocioId" data-select-unidad>
-                <option value="">(Sin unidad)</option>
-            </select>
-        </label>
-        <label>
-            Correo
-            <input name="email" type="email" maxlength="100" />
-        </label>
-        <label>
-            Teléfono
-            <input name="telefono" maxlength="50" />
-        </label>
-        <label>
-            Contrato
-            <input name="contrato" maxlength="50" />
-        </label>
-        <label class="seguridad-check">
-            <input type="checkbox" name="inactivo" /> Inactiva
-        </label>
-        <menu class="modal-seguridad__acciones">
-            <button type="button" class="boton-secundario" value="cancel">Cancelar</button>
-            <button type="submit" class="boton-primario">Guardar</button>
-        </menu>
-    </form>
-</dialog>
+<partial name="_ModuloPagina" />
+<partial name="_Listado" />
 @section Scripts {
-    <script type="module" src="~/Empresas/Js/datos.js" asp-append-version="true"></script>
+    <script type="module" src="~/js/escritorio.js" asp-append-version="true"></script>
 }
