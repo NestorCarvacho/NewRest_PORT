@@ -2,6 +2,18 @@ import { renderizadorCeldaTruncada } from "../core/celda-truncada.js";
 
 var RUTA_MID = "/Configuracion/Mid/MidListas.cs";
 
+// Misma prioridad que CatalogosListasLotes.Lote2_1_1a (dominio).
+var LOTE_2_1_1A = [1, 5, 6, 7, 8, 17];
+
+var NOMBRES_CORTOS = {
+    1: "Estados solicitud alojamiento",
+    5: "Origen reserva",
+    6: "Estados reserva",
+    7: "Estados cama",
+    8: "Estados habitación",
+    17: "Estados solicitud empresa"
+};
+
 export function crearListasAdmin(dependencias) {
     var catalogosLista = null;
     var catalogoEditable = false;
@@ -34,57 +46,123 @@ export function crearListasAdmin(dependencias) {
         });
     }
 
-    function opcionesCatalogo(filas) {
-        return dependencias.aOpcion((filas || []).map(function (c) {
-            var texto = (c.descripcion || c.valor1 || "") + " (Id " + c.idTabla + ")";
-            return { id: c.idTabla, etiqueta: texto };
-        }));
+    function etiquetaCatalogo(c) {
+        var id = c.idTabla != null ? c.idTabla : c.id;
+        if (NOMBRES_CORTOS[id]) return NOMBRES_CORTOS[id];
+        return (c.descripcion || c.valor1 || "Catálogo " + id).trim();
     }
 
-    function enlazarFiltrosModulo(form) {
-        if (!form) return;
-        cargarCatalogosLista().then(function (filas) {
-            var select = form.querySelector("[name='idTabla']");
-            if (!select) return;
-            var opciones = opcionesCatalogo(filas);
-            select.replaceChildren(new Option("Seleccione", ""));
-            opciones.forEach(function (op) {
-                select.append(new Option(op.text, op.value));
-            });
-            select._opciones = opciones;
-            var filtro = form._contenedorPadre && form._contenedorPadre._filtro;
-            var idPrevio = filtro && filtro.idTabla ? String(filtro.idTabla) : String(idTablaInicialDesdeDom());
-            if (Array.from(select.options).some(function (o) { return o.value === idPrevio; })) {
-                select.value = idPrevio;
-            } else if (select.options.length > 1) {
-                select.selectedIndex = 1;
-            }
-            dependencias.actualizarSelector(select);
-        }).catch(function (err) {
-            dependencias.mostrarAviso(err.message, "error");
+    function ordenarCatalogos(filas) {
+        var porId = {};
+        (filas || []).forEach(function (c) {
+            var id = parseInt(c.idTabla, 10);
+            if (id > 0) porId[id] = c;
         });
+        var ordenados = [];
+        LOTE_2_1_1A.forEach(function (id) {
+            if (porId[id]) {
+                ordenados.push(porId[id]);
+                delete porId[id];
+            }
+        });
+        Object.keys(porId)
+            .map(function (k) { return parseInt(k, 10); })
+            .sort(function (a, b) { return a - b; })
+            .forEach(function (id) { ordenados.push(porId[id]); });
+        return ordenados;
     }
 
-    function marcarLoteActivo(nodo, idTabla) {
+    function marcarCatalogoActivo(nodo, idTabla) {
         if (!nodo) return;
-        nodo.querySelectorAll("[data-id-tabla-lote]").forEach(function (btn) {
-            var activo = parseInt(btn.dataset.idTablaLote, 10) === idTabla;
+        nodo.querySelectorAll("[data-id-tabla-catalogo]").forEach(function (btn) {
+            var activo = parseInt(btn.dataset.idTablaCatalogo, 10) === idTabla;
             btn.classList.toggle("maestros-lote-activo", activo);
         });
     }
 
-    function enlazarLoteRapido(nodo) {
-        if (!nodo || nodo.dataset.loteEnlazado) return;
-        nodo.dataset.loteEnlazado = "1";
-        nodo.querySelectorAll("[data-id-tabla-lote]").forEach(function (btn) {
-            btn.addEventListener("click", function () {
-                var id = parseInt(btn.dataset.idTablaLote, 10);
-                if (!id) return;
-                nodo._filtro = Object.assign({}, nodo._filtro || filtroInicial(), { idTabla: id });
-                marcarLoteActivo(nodo, id);
-                dependencias.cargar("listasmaestras", { bloquearPantalla: false, avisarConteoFilas: false })
-                    .catch(function (err) { dependencias.mostrarAviso(err.message, "error"); });
+    function actualizarTituloCatalogo(nodo, idTabla) {
+        var titulo = nodo && nodo.querySelector("[data-listas-catalogo-titulo]");
+        if (!titulo || !catalogosLista) return;
+        var cat = catalogosLista.find(function (c) { return parseInt(c.idTabla, 10) === idTabla; });
+        if (!cat) {
+            titulo.hidden = true;
+            titulo.textContent = "";
+            return;
+        }
+        titulo.textContent = (cat.descripcion || etiquetaCatalogo(cat)).trim();
+        titulo.hidden = false;
+    }
+
+    function seleccionarCatalogo(nodo, idTabla) {
+        if (!nodo || !idTabla) return;
+        nodo._filtro = Object.assign({}, nodo._filtro || filtroInicial(), { idTabla: idTabla });
+        marcarCatalogoActivo(nodo, idTabla);
+        actualizarTituloCatalogo(nodo, idTabla);
+        return dependencias.cargar("listasmaestras", { bloquearPantalla: false, avisarConteoFilas: false });
+    }
+
+    function crearBotonCatalogo(nodo, c) {
+        var id = parseInt(c.idTabla, 10);
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "boton-secundario";
+        btn.dataset.idTablaCatalogo = String(id);
+        btn.textContent = etiquetaCatalogo(c);
+        btn.title = (c.descripcion || "").trim() + " (Id " + id + ")";
+        btn.addEventListener("click", function () {
+            seleccionarCatalogo(nodo, id).catch(function (err) {
+                dependencias.mostrarAviso(err.message, "error");
             });
+        });
+        return btn;
+    }
+
+    function pintarCatalogoNav(nodo, filas) {
+        var nav = nodo.querySelector("[data-listas-catalogo-nav]");
+        if (!nav) return;
+        nav.replaceChildren();
+
+        var destacados = [];
+        var resto = [];
+        ordenarCatalogos(filas).forEach(function (c) {
+            var id = parseInt(c.idTabla, 10);
+            if (LOTE_2_1_1A.indexOf(id) >= 0) destacados.push(c);
+            else resto.push(c);
+        });
+
+        if (destacados.length) {
+            var grupoAloj = document.createElement("div");
+            grupoAloj.className = "listas-catalogo-grupo";
+            var tituloAloj = document.createElement("p");
+            tituloAloj.className = "listas-catalogo-grupo-titulo";
+            tituloAloj.textContent = "Alojamiento y reservas";
+            grupoAloj.append(tituloAloj);
+            destacados.forEach(function (c) { grupoAloj.append(crearBotonCatalogo(nodo, c)); });
+            nav.append(grupoAloj);
+        }
+
+        if (resto.length) {
+            var grupoOtros = document.createElement("div");
+            grupoOtros.className = "listas-catalogo-grupo";
+            var tituloOtros = document.createElement("p");
+            tituloOtros.className = "listas-catalogo-grupo-titulo";
+            tituloOtros.textContent = "Otros catálogos";
+            grupoOtros.append(tituloOtros);
+            resto.forEach(function (c) { grupoOtros.append(crearBotonCatalogo(nodo, c)); });
+            nav.append(grupoOtros);
+        }
+    }
+
+    function enlazarCatalogoNav(nodo) {
+        if (!nodo || nodo.dataset.catalogoNavEnlazado) return;
+        nodo.dataset.catalogoNavEnlazado = "1";
+        return cargarCatalogosLista().then(function (filas) {
+            pintarCatalogoNav(nodo, filas);
+            var idActivo = (nodo._filtro && nodo._filtro.idTabla) || idTablaInicialDesdeDom();
+            marcarCatalogoActivo(nodo, idActivo);
+            actualizarTituloCatalogo(nodo, idActivo);
+        }).catch(function (err) {
+            dependencias.mostrarAviso(err.message, "error");
         });
     }
 
@@ -237,13 +315,14 @@ export function crearListasAdmin(dependencias) {
     }
 
     function alMontarPanel(nodo) {
-        enlazarLoteRapido(nodo);
-        marcarLoteActivo(nodo, (nodo._filtro && nodo._filtro.idTabla) || idTablaInicialDesdeDom());
+        enlazarCatalogoNav(nodo);
     }
 
     function despuesDePintar(nodo, filas) {
         actualizarBotonNuevo(nodo, filas);
-        marcarLoteActivo(nodo, (nodo._filtro && nodo._filtro.idTabla) || idTablaInicialDesdeDom());
+        var idTabla = (nodo._filtro && nodo._filtro.idTabla) || idTablaInicialDesdeDom();
+        marcarCatalogoActivo(nodo, idTabla);
+        actualizarTituloCatalogo(nodo, idTabla);
     }
 
     function prepararCatalogo() {
@@ -257,7 +336,7 @@ export function crearListasAdmin(dependencias) {
         fila: fila,
         columnas: columnas,
         abrirNuevo: abrirNuevo,
-        enlazarFiltrosModulo: enlazarFiltrosModulo,
+        enlazarFiltrosModulo: function () { /* catálogo lateral; sin panel de filtros */ },
         alMontarPanel: alMontarPanel,
         despuesDePintar: despuesDePintar,
         prepararCatalogo: prepararCatalogo
