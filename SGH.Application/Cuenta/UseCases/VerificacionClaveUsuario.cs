@@ -32,7 +32,9 @@ public sealed class VerificacionClaveUsuario : IVerificacionClaveUsuario
         int loginInterno,
         CancellationToken cancellationToken)
     {
-        var rutNormalizado = NormalizadorRut.Normalizar(rut);
+        var rutNormalizado = RutChileno.SinFormato(rut);
+        if (string.IsNullOrEmpty(rutNormalizado))
+            rutNormalizado = NormalizadorRut.Normalizar(rut);
         if (rutNormalizado.Length == 0 || string.IsNullOrEmpty(contrasena))
         {
             return new ResultadoVerificacionClave.Rechazada(ReglasCuenta.CredencialesInvalidas, MotivoRechazo.CredencialesInvalidas);

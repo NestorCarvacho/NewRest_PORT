@@ -1,3 +1,5 @@
+using SGH.Domain.Cuenta;
+
 namespace SGH.Domain.Empresa;
 
 public static class ReglasEmpresa
@@ -27,6 +29,11 @@ public static class ReglasEmpresa
     {
         if (string.IsNullOrWhiteSpace(rut))
             return RutVacio;
+
+        var regla = RutChileno.Validar(rut);
+        if (regla is not null)
+            return regla;
+
         return rut.Trim().Length > RutMaxLength ? RutLargo : null;
     }
 

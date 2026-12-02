@@ -1,4 +1,5 @@
 using SGH.Application.Sesion;
+using SGH.Domain.Cuenta;
 using SGH.Domain.Empresa;
 using SGH.Domain.Empresa.Interfaces;
 using SGH.Domain.Listas.Interfaces;
@@ -52,14 +53,15 @@ public sealed class MidEmpresas(
         var soloActivos = LecturaPeticion.Bandera(filtro, "incluirInactivas") ? (bool?)null : true;
         var filas = await consulta.ListarAsync(
             mineraId,
-            LecturaPeticion.Texto(filtro, "rut"),
+            RutChileno.FiltroBusqueda(LecturaPeticion.Texto(filtro, "rut")),
             LecturaPeticion.Texto(filtro, "nombre"),
             LecturaPeticion.Texto(filtro, "tipoEmpresa"),
             LecturaPeticion.Texto(filtro, "email"),
             LecturaPeticion.Texto(filtro, "telefono"),
             soloActivos,
             cancellationToken);
-        return EjecucionMid.Ok(filas);
+        var pintadas = filas.Select(e => e with { Rut = RutChileno.Formatear(e.Rut) }).ToList();
+        return EjecucionMid.Ok(pintadas);
     }
 
     private async Task<EjecucionMid> ObtenerAsync(FiltroPeticion filtro, int mineraId, CancellationToken cancellationToken)
@@ -72,7 +74,7 @@ public sealed class MidEmpresas(
         var detalle = await consulta.ObtenerAsync(id, mineraId, cancellationToken);
         if (detalle is null)
             return EjecucionMid.Fallo(404, "La empresa no existe.");
-        return EjecucionMid.Ok(detalle);
+        return EjecucionMid.Ok(detalle with { Rut = RutChileno.Formatear(detalle.Rut) });
     }
 
     private async Task<EjecucionMid> CatalogoAsync(int mineraId, CancellationToken cancellationToken)
@@ -125,7 +127,7 @@ public sealed class MidEmpresas(
 
         var resultado = await comando.GuardarAsync(new EmpresaGuardar(
             id,
-            rut!.Trim(),
+            RutChileno.Formatear(rut),
             nombre!.Trim(),
             ReglasEmpresa.TipoEmpresaTabla,
             tipoEmpresa!.Trim(),

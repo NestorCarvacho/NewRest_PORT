@@ -1,5 +1,6 @@
 using System.Data;
 using Dapper;
+using SGH.Domain.Cuenta;
 using SGH.Domain.Empresa.Interfaces;
 using SGH.Infrastructure.Persistence;
 
@@ -36,7 +37,7 @@ public sealed class ConsultaEmpresasAdmin(IFabricaConexionSql fabrica) : IConsul
             new
             {
                 MineraId = mineraId,
-                Rut = string.IsNullOrWhiteSpace(rut) ? null : rut.Trim(),
+                Rut = RutChileno.FiltroBusqueda(rut),
                 Nombre = string.IsNullOrWhiteSpace(nombre) ? null : nombre.Trim(),
                 TipoEmpresa = string.IsNullOrWhiteSpace(tipoEmpresa) ? null : tipoEmpresa.Trim(),
                 Email = string.IsNullOrWhiteSpace(email) ? null : email.Trim(),

@@ -39,7 +39,9 @@ BEGIN
     LEFT JOIN dbo.UnidadesNegocio AS un WITH (NOLOCK) ON un.Id = e.UnidadNegocioId
     WHERE e.MineraId = @MineraId
       AND (@SoloActivos = 0 OR e.IsActive = 1)
-      AND (@Rut IS NULL OR LTRIM(RTRIM(@Rut)) = '' OR e.Rut LIKE '%' + LTRIM(RTRIM(@Rut)) + '%')
+      AND (@Rut IS NULL OR LTRIM(RTRIM(@Rut)) = ''
+          OR REPLACE(REPLACE(REPLACE(UPPER(LTRIM(RTRIM(e.Rut))), '.', ''), '-', ''), ' ', '')
+             LIKE '%' + REPLACE(REPLACE(REPLACE(UPPER(LTRIM(RTRIM(@Rut))), '.', ''), '-', ''), ' ', '') + '%')
       AND (@Nombre IS NULL OR LTRIM(RTRIM(@Nombre)) = '' OR e.Nombre LIKE '%' + LTRIM(RTRIM(@Nombre)) + '%')
       AND (@TipoEmpresa IS NULL OR LTRIM(RTRIM(@TipoEmpresa)) = '' OR e.TipoEmpresa = LTRIM(RTRIM(@TipoEmpresa)))
       AND (@Email IS NULL OR LTRIM(RTRIM(@Email)) = '' OR e.Email LIKE '%' + LTRIM(RTRIM(@Email)) + '%')

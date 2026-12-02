@@ -37,9 +37,9 @@ public static class ReglasUsuarioAdmin
         if (perfilId <= 0)
             return PerfilRequerido;
 
-        var rutNorm = NormalizadorRut.Normalizar(rut);
-        if (string.IsNullOrWhiteSpace(rutNorm))
-            return RutRequerido;
+        var rutRegla = RutChileno.Validar(rut);
+        if (rutRegla is not null)
+            return rutRegla;
 
         if (esAlta)
         {
