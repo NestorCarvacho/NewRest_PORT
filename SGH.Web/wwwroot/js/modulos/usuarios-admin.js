@@ -134,8 +134,8 @@ export function crearUsuariosAdmin(dependencias) {
                         boton.type = "button";
                         boton.className = "boton-secundario";
                         boton.textContent = "Editar";
-                        var id = fila && (fila.id != null ? fila.id : fila._fila && fila._fila.id);
-                        boton.addEventListener("click", function () { abrirEdicion(id); });
+                        var id = fila && fila.id;
+                        boton.addEventListener("click", function () { if (id != null) abrirEdicion(id); });
                         td.replaceChildren(boton);
                     }
                 };
