@@ -29,12 +29,14 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_usuario_admin_listar
     @Rut varchar(25) = NULL,
     @SoloActivos bit = 1,
     @Pagina int = 1,
-    @TamanoPagina int = 25
+    @TamanoPagina int = 10,
+    @PerfilId int = NULL,
+    @UsuarioId int = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF @TamanoPagina < 1 OR @TamanoPagina > 100 SET @TamanoPagina = 25;
+    IF @TamanoPagina < 1 OR @TamanoPagina > 100 SET @TamanoPagina = 10;
     IF @Pagina < 1 SET @Pagina = 1;
 
     DECLARE @Offset int = (@Pagina - 1) * @TamanoPagina;
@@ -53,11 +55,14 @@ BEGIN
         LEFT JOIN dbo.Perfiles AS p WITH (NOLOCK) ON p.Id = u.PerfilId
         WHERE (@EmpresaMandanteId <= 0 OR u.EmpresaMandanteId = @EmpresaMandanteId)
           AND (@SoloActivos = 0 OR u.IsActive = 1)
+          AND (@UsuarioId IS NULL OR @UsuarioId <= 0 OR u.Id = @UsuarioId)
+          AND (@PerfilId IS NULL OR @PerfilId <= 0 OR u.PerfilId = @PerfilId)
           AND (@Rut IS NULL OR LTRIM(RTRIM(@Rut)) = '' OR u.Rut LIKE '%' + LTRIM(RTRIM(@Rut)) + '%')
           AND (
               @Texto IS NULL OR LTRIM(RTRIM(@Texto)) = ''
               OR u.Nombre LIKE '%' + LTRIM(RTRIM(@Texto)) + '%'
               OR u.Apellidos LIKE '%' + LTRIM(RTRIM(@Texto)) + '%'
+              OR u.Rut LIKE '%' + LTRIM(RTRIM(@Texto)) + '%'
           )
     )
     SELECT COUNT(1) AS TotalRegistros FROM Filtrado;
@@ -77,11 +82,14 @@ BEGIN
         LEFT JOIN dbo.Perfiles AS p WITH (NOLOCK) ON p.Id = u.PerfilId
         WHERE (@EmpresaMandanteId <= 0 OR u.EmpresaMandanteId = @EmpresaMandanteId)
           AND (@SoloActivos = 0 OR u.IsActive = 1)
+          AND (@UsuarioId IS NULL OR @UsuarioId <= 0 OR u.Id = @UsuarioId)
+          AND (@PerfilId IS NULL OR @PerfilId <= 0 OR u.PerfilId = @PerfilId)
           AND (@Rut IS NULL OR LTRIM(RTRIM(@Rut)) = '' OR u.Rut LIKE '%' + LTRIM(RTRIM(@Rut)) + '%')
           AND (
               @Texto IS NULL OR LTRIM(RTRIM(@Texto)) = ''
               OR u.Nombre LIKE '%' + LTRIM(RTRIM(@Texto)) + '%'
               OR u.Apellidos LIKE '%' + LTRIM(RTRIM(@Texto)) + '%'
+              OR u.Rut LIKE '%' + LTRIM(RTRIM(@Texto)) + '%'
           )
     )
     SELECT

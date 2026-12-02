@@ -10,12 +10,16 @@
         <h3 class="formulario-titulo">Criterios</h3>
         <div class="formulario-grilla">
             <label class="campo">
-                <span>Texto (nombre o apellidos)</span>
-                <input type="search" name="texto" autocomplete="off" />
+                <span>Buscar (nombre, apellido o RUT)</span>
+                <input type="search" name="buscarUsuario" autocomplete="off" />
             </label>
             <label class="campo">
-                <span>RUT</span>
-                <input type="search" name="rut" autocomplete="off" />
+                <span>Usuario</span>
+                <select name="usuarioId" class="selector-buscable" data-catalogo="catalogousuarios"></select>
+            </label>
+            <label class="campo">
+                <span>Perfil</span>
+                <select name="perfilId" class="selector-buscable" data-catalogo="catalogoperfiles"></select>
             </label>
             <label class="campo campo-interruptor">
                 <span>Incluir inactivos</span>

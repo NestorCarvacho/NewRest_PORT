@@ -42,7 +42,9 @@ public sealed record FiltroListadoUsuariosAdmin(
     string? Rut,
     bool SoloActivos,
     int Pagina,
-    int TamanoPagina);
+    int TamanoPagina,
+    int? PerfilId = null,
+    int? UsuarioId = null);
 
 public sealed record PerfilListado(int Id, string Nombre, string Descripcion, bool IsActive, int? MineraId);
 

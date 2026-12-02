@@ -8,7 +8,7 @@ public static class ReglasUsuarioAdmin
 {
     public const int TamanoPaginaMinimo = 1;
     public const int TamanoPaginaMaximo = 100;
-    public const int TamanoPaginaPorDefecto = 25;
+    public const int TamanoPaginaPorDefecto = 10;
 
     public const string RutRequerido = "Ingrese el RUT del usuario.";
     public const string NombreRequerido = "Ingrese el nombre del usuario.";

@@ -20,7 +20,8 @@ public sealed class MidUsuarios(
         Accion("obtener", "Obtener", "dbo.he_sp_usuario_admin_obtener", "Detalle de usuario."),
         Accion("crear", "Crear", "dbo.he_sp_usuario_admin_guardar", "Alta de usuario."),
         Accion("editar", "Editar", "dbo.he_sp_usuario_admin_guardar", "Actualización de usuario."),
-        Accion("catalogoperfiles", "Catálogo perfiles", "dbo.he_sp_perfil_listar", "Opciones para combo perfil.")
+        Accion("catalogoperfiles", "Catálogo perfiles", "dbo.he_sp_perfil_listar", "Opciones para combo perfil."),
+        Accion("catalogousuarios", "Catálogo usuarios", "dbo.he_sp_usuario_admin_listar", "Búsqueda de usuarios para filtros.")
     ];
 
     public async Task<EjecucionMid> EjecutarAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
@@ -36,6 +37,7 @@ public sealed class MidUsuarios(
             "crear" => await GuardarAsync(filtro, sesion, esAlta: true, cancellationToken),
             "editar" => await GuardarAsync(filtro, sesion, esAlta: false, cancellationToken),
             "catalogoperfiles" => await CatalogoPerfilesAsync(sesion, cancellationToken),
+            "catalogousuarios" => await CatalogoUsuariosAsync(filtro, sesion, cancellationToken),
             _ => EjecucionMid.Fallo(400, $"La opción '{filtro.Opcion}' no está implementada en el Mid.")
         };
     }
@@ -44,6 +46,19 @@ public sealed class MidUsuarios(
     {
         var filas = await perfiles.ListarAsync(sesion.EmpresaMandanteId, soloActivos: true, cancellationToken);
         var opciones = filas.Select(f => new { f.Id, etiqueta = f.Nombre }).ToList();
+        return EjecucionMid.Ok(opciones);
+    }
+
+    private async Task<EjecucionMid> CatalogoUsuariosAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
+    {
+        var texto = LecturaPeticion.Texto(filtro, "texto");
+        var listado = await consulta.ListarAsync(new FiltroListadoUsuariosAdmin(
+            sesion.EmpresaMandanteId, texto, null, false, 1, 30), cancellationToken);
+        var opciones = listado.Filas.Select(u => new
+        {
+            u.Id,
+            etiqueta = $"{u.Rut} — {u.Nombre} {u.Apellidos}".Trim()
+        }).ToList();
         return EjecucionMid.Ok(opciones);
     }
 
@@ -60,13 +75,17 @@ public sealed class MidUsuarios(
         if (validacion is not null)
             return EjecucionMid.Fallo(400, validacion);
 
+        var usuarioId = LecturaPeticion.EnteroOpcional(filtro, "usuarioId");
+        var perfilId = LecturaPeticion.EnteroOpcional(filtro, "perfilId");
         var listado = await consulta.ListarAsync(new FiltroListadoUsuariosAdmin(
             sesion.EmpresaMandanteId,
             LecturaPeticion.Texto(filtro, "texto"),
             LecturaPeticion.Texto(filtro, "rut"),
             !LecturaPeticion.Bandera(filtro, "incluirInactivos"),
             pagina,
-            tamano), cancellationToken);
+            tamano,
+            perfilId is > 0 ? perfilId : null,
+            usuarioId is > 0 ? usuarioId : null), cancellationToken);
 
         return EjecucionMid.Ok(listado);
     }

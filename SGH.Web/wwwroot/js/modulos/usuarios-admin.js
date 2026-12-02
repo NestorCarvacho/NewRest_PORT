@@ -1,4 +1,4 @@
-import { cargarCatalogo } from "/Seguridad/Js/catalogos-seguridad.js";
+import { cargarCatalogo, poblarSelect, inicializarSelect2 } from "/Seguridad/Js/catalogos-seguridad.js";
 
 var RUTA_MID = "/Cuenta/Mid/MidUsuarios.cs";
 
@@ -20,15 +20,38 @@ export function crearUsuariosAdmin(dependencias) {
         return [{
             titulo: "Criterios",
             campos: [
-                { nombre: "texto", etiqueta: "Texto (nombre o apellidos)", tipo: "search" },
-                { nombre: "rut", etiqueta: "RUT", tipo: "search" },
+                { nombre: "buscarUsuario", etiqueta: "Buscar (nombre, apellido o RUT)", tipo: "search" },
+                { nombre: "usuarioId", etiqueta: "Usuario", tipo: "select" },
+                { nombre: "perfilId", etiqueta: "Perfil", tipo: "select" },
                 { nombre: "incluirInactivos", etiqueta: "Incluir inactivos", tipo: "checkbox" }
             ]
         }];
     }
 
     function filtroInicial() {
-        return { texto: "", rut: "", incluirInactivos: false };
+        return { buscarUsuario: "", usuarioId: "", perfilId: "", incluirInactivos: false };
+    }
+
+    function enlazarFiltrosModulo(form) {
+        if (!form || form.dataset.filtrosUsuariosEnlazados) return;
+        form.dataset.filtrosUsuariosEnlazados = "1";
+        var buscar = form.querySelector("[name='buscarUsuario']");
+        var selectUsuario = form.querySelector("[name='usuarioId']");
+        if (!buscar || !selectUsuario) return;
+        var temporizador = null;
+        buscar.addEventListener("input", function () {
+            if (temporizador) window.clearTimeout(temporizador);
+            temporizador = window.setTimeout(function () {
+                var texto = buscar.value.trim();
+                cargarCatalogo(RUTA_MID, "catalogousuarios", { texto: texto }).then(function (filas) {
+                    var previo = selectUsuario.value;
+                    poblarSelect(selectUsuario, filas, previo);
+                    inicializarSelect2(selectUsuario, { placeholder: "Seleccione…", allowClear: true });
+                }).catch(function (err) {
+                    dependencias.mostrarAviso(err.message, "error");
+                });
+            }, 350);
+        });
     }
 
     function buscar() {
@@ -147,7 +170,7 @@ export function crearUsuariosAdmin(dependencias) {
         if (!opciones) return;
         opciones.serverSide = true;
         opciones.processing = true;
-        opciones.pageLength = 25;
+        opciones.pageLength = 10;
         opciones.lengthMenu = [10, 25, 50, 100];
         opciones.searching = true;
         opciones.order = [[2, "asc"]];
@@ -158,10 +181,14 @@ export function crearUsuariosAdmin(dependencias) {
             var filtro = (nodo && nodo._filtro) || filtroInicial();
             var pagina = Math.floor(_data.start / _data.length) + 1;
             var busquedaDt = _data.search && _data.search.value ? _data.search.value.trim() : "";
+            var usuarioId = parseInt(filtro.usuarioId, 10);
+            var perfilId = parseInt(filtro.perfilId, 10);
+            var textoFiltro = filtro.buscarUsuario || "";
             dependencias.enviar(RUTA_MID, {
                 opcion: "listar",
-                texto: busquedaDt || filtro.texto || "",
-                rut: filtro.rut || "",
+                texto: busquedaDt || textoFiltro,
+                usuarioId: usuarioId > 0 ? usuarioId : undefined,
+                perfilId: perfilId > 0 ? perfilId : undefined,
                 incluirInactivos: !!filtro.incluirInactivos,
                 pagina: pagina,
                 tamanoPagina: _data.length
@@ -203,6 +230,7 @@ export function crearUsuariosAdmin(dependencias) {
         buscar: buscar,
         columnas: columnas,
         configurarOpcionesTabla: configurarOpcionesTabla,
-        abrirNuevo: abrirNuevo
+        abrirNuevo: abrirNuevo,
+        enlazarFiltrosModulo: enlazarFiltrosModulo
     };
 }
