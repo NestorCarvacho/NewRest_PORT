@@ -126,7 +126,8 @@ export function crearUsuariosAdmin(dependencias) {
         return ["acciones", "rut", "nombre", "apellidos", "perfil", "activo"].map(function (nombre) {
             if (nombre === "acciones") {
                 return {
-                    data: nombre,
+                    data: null,
+                    defaultContent: "",
                     orderable: false,
                     searchable: false,
                     createdCell: function (td, _dato, fila) {
@@ -170,6 +171,7 @@ export function crearUsuariosAdmin(dependencias) {
                 var filas = (resp.filas || []).map(function (u) {
                     return {
                         id: u.id,
+                        acciones: u,
                         rut: u.rut,
                         nombre: u.nombre,
                         apellidos: u.apellidos,
