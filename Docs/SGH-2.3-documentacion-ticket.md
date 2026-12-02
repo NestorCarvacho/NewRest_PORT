@@ -90,5 +90,6 @@ Migración completada en NewRest_PORT: mantenedores Usuarios (paginación servid
 ## Referencias
 
 - Épica: `Docs/SGH-2.3-seguridad-usuarios-perfiles.md`
+- **Plan de implementación:** `Docs/SGH-2.3-plan-implementacion.md`
 - Actividad: `Docs/actividades/SGH-2.3-seguridad-usuarios-perfiles.md`
 - Datos: `Docs/datos/diccionario-hoteldb-perfiles-menus.md`

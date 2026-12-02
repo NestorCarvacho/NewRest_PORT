@@ -88,6 +88,10 @@ wwwroot/.../Js/*.js               POST { opcion, id, filtros, pagina, tamanoPagi
 
 ---
 
+## Plan de implementación
+
+Roadmap por fases (2.3.0 inventario → 2.3.1–2.3.5), contrato de paginación usuarios, checklists y riesgos: **[`SGH-2.3-plan-implementacion.md`](SGH-2.3-plan-implementacion.md)**.
+
 ## Referencias
 
 - Registro de actividad: [`actividades/SGH-2.3-seguridad-usuarios-perfiles.md`](actividades/SGH-2.3-seguridad-usuarios-perfiles.md)
