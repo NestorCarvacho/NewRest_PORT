@@ -1,4 +1,4 @@
-import { cargarCatalogo, poblarSelect, inicializarSelect2 } from "/Seguridad/Js/catalogos-seguridad.js";
+import { cargarCatalogo } from "/Seguridad/Js/catalogos-seguridad.js";
 
 var RUTA_MID = "/Cuenta/Mid/MidUsuarios.cs";
 
@@ -20,8 +20,7 @@ export function crearUsuariosAdmin(dependencias) {
         return [{
             titulo: "Criterios",
             campos: [
-                { nombre: "buscarUsuario", etiqueta: "Buscar (nombre, apellido o RUT)", tipo: "search" },
-                { nombre: "usuarioId", etiqueta: "Usuario", tipo: "select" },
+                { nombre: "usuarioId", etiqueta: "Usuario (nombre, apellido o RUT)", tipo: "select" },
                 { nombre: "perfilId", etiqueta: "Perfil", tipo: "select" },
                 { nombre: "incluirInactivos", etiqueta: "Incluir inactivos", tipo: "checkbox" }
             ]
@@ -29,29 +28,64 @@ export function crearUsuariosAdmin(dependencias) {
     }
 
     function filtroInicial() {
-        return { buscarUsuario: "", usuarioId: "", perfilId: "", incluirInactivos: false };
+        return { usuarioId: "", perfilId: "", incluirInactivos: false };
     }
 
     function enlazarFiltrosModulo(form) {
         if (!form || form.dataset.filtrosUsuariosEnlazados) return;
         form.dataset.filtrosUsuariosEnlazados = "1";
-        var buscar = form.querySelector("[name='buscarUsuario']");
-        var selectUsuario = form.querySelector("[name='usuarioId']");
-        if (!buscar || !selectUsuario) return;
-        var temporizador = null;
-        buscar.addEventListener("input", function () {
-            if (temporizador) window.clearTimeout(temporizador);
-            temporizador = window.setTimeout(function () {
-                var texto = buscar.value.trim();
-                cargarCatalogo(RUTA_MID, "catalogousuarios", { texto: texto }).then(function (filas) {
-                    var previo = selectUsuario.value;
-                    poblarSelect(selectUsuario, filas, previo);
-                    inicializarSelect2(selectUsuario, { placeholder: "Seleccione…", allowClear: true });
-                }).catch(function (err) {
-                    dependencias.mostrarAviso(err.message, "error");
-                });
-            }, 350);
+        var selectUsuario = form.querySelector("[name='usuarioId'][data-select2-ajax='1']");
+        if (!selectUsuario || !window.jQuery || !window.jQuery.fn.select2) return;
+        var $ = window.jQuery;
+        var $el = $(selectUsuario);
+        if ($el.hasClass("select2-hidden-accessible")) $el.select2("destroy");
+        $el.select2({
+            width: "100%",
+            allowClear: true,
+            placeholder: "Buscar por nombre, apellido o RUT…",
+            minimumInputLength: 2,
+            dropdownParent: $("#panel-lateral"),
+            language: {
+                inputTooShort: function () { return "Escriba al menos 2 caracteres"; },
+                searching: function () { return "Buscando…"; },
+                noResults: function () { return "Sin resultados"; }
+            },
+            ajax: {
+                delay: 350,
+                data: function (params) {
+                    return { term: params.term };
+                },
+                transport: function (params, success, failure) {
+                    var termino = (params.data && params.data.term) ? String(params.data.term).trim() : "";
+                    dependencias.enviar(RUTA_MID, { opcion: "catalogousuarios", texto: termino })
+                        .then(function (filas) {
+                            success({
+                                results: (filas || []).map(function (f) {
+                                    return {
+                                        id: String(f.id),
+                                        text: f.etiqueta || String(f.id)
+                                    };
+                                })
+                            });
+                        })
+                        .catch(failure);
+                },
+                processResults: function (data) {
+                    return data;
+                }
+            }
         });
+        var filtro = form._contenedorPadre && form._contenedorPadre._filtro;
+        var idPrevio = filtro && filtro.usuarioId ? String(filtro.usuarioId) : "";
+        if (idPrevio && dependencias.enviar) {
+            dependencias.enviar(RUTA_MID, { opcion: "obtener", id: parseInt(idPrevio, 10) })
+                .then(function (u) {
+                    var etiqueta = (u.rut ? u.rut + " — " : "") + (u.nombre || "") + " " + (u.apellidos || "");
+                    var opcion = new Option(etiqueta.trim(), idPrevio, true, true);
+                    $el.append(opcion).trigger("change");
+                })
+                .catch(function () { /* sin selección previa */ });
+        }
     }
 
     function buscar() {
@@ -183,10 +217,9 @@ export function crearUsuariosAdmin(dependencias) {
             var busquedaDt = _data.search && _data.search.value ? _data.search.value.trim() : "";
             var usuarioId = parseInt(filtro.usuarioId, 10);
             var perfilId = parseInt(filtro.perfilId, 10);
-            var textoFiltro = filtro.buscarUsuario || "";
             dependencias.enviar(RUTA_MID, {
                 opcion: "listar",
-                texto: busquedaDt || textoFiltro,
+                texto: busquedaDt || "",
                 usuarioId: usuarioId > 0 ? usuarioId : undefined,
                 perfilId: perfilId > 0 ? perfilId : undefined,
                 incluirInactivos: !!filtro.incluirInactivos,
