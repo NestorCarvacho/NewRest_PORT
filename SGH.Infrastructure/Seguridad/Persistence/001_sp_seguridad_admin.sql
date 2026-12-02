@@ -4,7 +4,7 @@ GO
 
     --======================================================
     --  author: Nestor Carvacho
-    --  date: 2026-11-20
+    --  date: 2026-12-02
     --  description: Campamentos del mandante para combos de administración.
     --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_campamento_admin_listar
@@ -24,7 +24,7 @@ GO
 
     --======================================================
     --  author: Nestor Carvacho
-    --  date: 2026-11-20
+    --  date: 2026-12-02
     --  description: Listado paginado de usuarios con filtros texto, RUT, perfil e id.
     --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_usuario_admin_listar
@@ -112,7 +112,7 @@ GO
 
     --======================================================
     --  author: Nestor Carvacho
-    --  date: 2026-11-20
+    --  date: 2026-12-02
     --  description: Detalle de un usuario por id y mandante.
     --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_usuario_admin_obtener
@@ -138,7 +138,7 @@ GO
 
     --======================================================
     --  author: Nestor Carvacho
-    --  date: 2026-11-20
+    --  date: 2026-12-02
     --  description: Alta o actualización de usuario; hash BCrypt en Password y PasswordV2.
     --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_usuario_admin_guardar
@@ -186,7 +186,7 @@ GO
 
     --======================================================
     --  author: Nestor Carvacho
-    --  date: 2026-11-20
+    --  date: 2026-12-02
     --  description: Catálogo de perfiles por mandante.
     --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_perfil_listar
@@ -211,7 +211,7 @@ GO
 
     --======================================================
     --  author: Nestor Carvacho
-    --  date: 2026-11-20
+    --  date: 2026-12-02
     --  description: Detalle de perfil por id.
     --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_perfil_obtener
@@ -227,7 +227,7 @@ GO
 
     --======================================================
     --  author: Nestor Carvacho
-    --  date: 2026-11-20
+    --  date: 2026-12-02
     --  description: Alta o actualización de perfil con auditoría de usuario.
     --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_perfil_guardar
@@ -271,7 +271,7 @@ GO
 
     --======================================================
     --  author: Nestor Carvacho
-    --  date: 2026-11-20
+    --  date: 2026-12-02
     --  description: Asignaciones perfil–usuario–campamento por mandante.
     --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_perfiles_usuario_listar
@@ -307,7 +307,7 @@ GO
 
     --======================================================
     --  author: Nestor Carvacho
-    --  date: 2026-11-20
+    --  date: 2026-12-02
     --  description: Alta o actualización de asignación perfil por usuario y campamento.
     --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_perfiles_usuario_guardar
@@ -353,7 +353,7 @@ GO
 
     --======================================================
     --  author: Nestor Carvacho
-    --  date: 2026-11-20
+    --  date: 2026-12-02
     --  description: Listado de ítems de menú para administración.
     --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_menu_admin_listar
@@ -370,7 +370,7 @@ GO
 
     --======================================================
     --  author: Nestor Carvacho
-    --  date: 2026-11-20
+    --  date: 2026-12-02
     --  description: Detalle de ítem de menú por id.
     --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_menu_admin_obtener
@@ -386,7 +386,7 @@ GO
 
     --======================================================
     --  author: Nestor Carvacho
-    --  date: 2026-11-20
+    --  date: 2026-12-02
     --  description: Alta o actualización de menú; edición sin columnas de actualización en dbo.Menus.
     --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_menu_admin_guardar
@@ -434,7 +434,7 @@ GO
 
     --======================================================
     --  author: Nestor Carvacho
-    --  date: 2026-11-20
+    --  date: 2026-12-02
     --  description: Menús asignados a un perfil.
     --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_menus_perfil_listar
@@ -452,7 +452,7 @@ GO
 
     --======================================================
     --  author: Nestor Carvacho
-    --  date: 2026-11-20
+    --  date: 2026-12-02
     --  description: Asocia un menú a un perfil si no existe la fila.
     --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_menus_perfil_agregar
@@ -473,7 +473,7 @@ GO
 
     --======================================================
     --  author: Nestor Carvacho
-    --  date: 2026-11-20
+    --  date: 2026-12-02
     --  description: Quita la asociación menú–perfil.
     --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_menus_perfil_quitar
@@ -489,7 +489,7 @@ GO
 
     --======================================================
     --  author: Nestor Carvacho
-    --  date: 2026-11-20
+    --  date: 2026-12-02
     --  description: Listado de políticas si existe dbo.Politicas; si no, conjunto vacío.
     --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_politica_admin_listar
@@ -509,7 +509,7 @@ GO
 
     --======================================================
     --  author: Nestor Carvacho
-    --  date: 2026-11-20
+    --  date: 2026-12-02
     --  description: Detalle de política por id si existe la tabla.
     --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_politica_admin_obtener
@@ -530,7 +530,7 @@ GO
 
     --======================================================
     --  author: Nestor Carvacho
-    --  date: 2026-11-20
+    --  date: 2026-12-02
     --  description: Alta o actualización de política en dbo.Politicas.
     --======================================================
 CREATE OR ALTER PROCEDURE dbo.he_sp_politica_admin_guardar
