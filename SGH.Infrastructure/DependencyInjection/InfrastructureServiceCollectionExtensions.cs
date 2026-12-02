@@ -36,7 +36,10 @@ using SGH.Infrastructure.Seguridad.Commands;
 using SGH.Domain.Listas.Interfaces;
 using SGH.Infrastructure.Listas.Commands;
 using SGH.Infrastructure.Listas.Queries;
+using SGH.Domain.Empresa.Interfaces;
 using SGH.Domain.Organizacion.Interfaces;
+using SGH.Infrastructure.Empresa.Commands;
+using SGH.Infrastructure.Empresa.Queries;
 using SGH.Infrastructure.Organizacion.Commands;
 using SGH.Infrastructure.Organizacion.Queries;
 
@@ -104,6 +107,10 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IComandoListasMaestras, ComandoListasMaestras>();
         services.AddScoped<IConsultaUnidadesNegocio, ConsultaUnidadesNegocio>();
         services.AddScoped<IComandoUnidadesNegocio, ComandoUnidadesNegocio>();
+        services.AddScoped<IConsultaEmpresasAdmin, ConsultaEmpresasAdmin>();
+        services.AddScoped<IComandoEmpresasAdmin, ComandoEmpresasAdmin>();
+        services.AddScoped<IConsultaDivisiones, ConsultaDivisiones>();
+        services.AddScoped<IComandoDivisiones, ComandoDivisiones>();
         return services;
     }
 }

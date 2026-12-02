@@ -1,0 +1,94 @@
+@page
+@model SGH.Web.Pages.Empresas.DatosModel
+@{
+    ViewData["Title"] = "Empresas";
+}
+<partial name="_AvisosModuloPost" />
+<section class="seguridad-panel listas-maestras" data-mid="/Empresas/Mid/MidEmpresas.cs">
+    <header class="seguridad-panel__cabecera">
+        <h1>Empresas</h1>
+        <button type="button" class="boton boton-primario" data-accion="nuevo">Nueva</button>
+    </header>
+    <div class="listas-maestras__filtros">
+        <label>
+            RUT
+            <input type="search" name="rut" data-filtro-rut placeholder="Filtrar…" />
+        </label>
+        <label>
+            Nombre
+            <input type="search" name="nombre" data-filtro-nombre placeholder="Filtrar…" />
+        </label>
+        <label>
+            Correo
+            <input type="search" name="email" data-filtro-email placeholder="Filtrar…" />
+        </label>
+        <label class="seguridad-check">
+            <input type="checkbox" name="incluirInactivas" data-filtro-inactivas /> Incluir inactivas
+        </label>
+        <button type="button" class="boton" data-accion="buscar">Buscar</button>
+    </div>
+    <div class="tabla-contenedor">
+        <table class="tabla-escritorio" data-tabla-lista>
+            <thead>
+                <tr>
+                    <th>Id</th>
+                    <th>RUT</th>
+                    <th>Nombre</th>
+                    <th>Tipo</th>
+                    <th>Unidad</th>
+                    <th>Activa</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</section>
+<dialog class="modal-seguridad" data-modal-form>
+    <form method="dialog">
+        <h2 data-modal-titulo>Empresa</h2>
+        <input type="hidden" name="id" value="0" />
+        <label>
+            RUT
+            <input name="rut" required maxlength="25" />
+        </label>
+        <label>
+            Nombre
+            <input name="nombre" required maxlength="100" />
+        </label>
+        <label>
+            Tipo
+            <select name="tipoEmpresa" data-select-tipo required>
+                <option value="">Seleccione…</option>
+            </select>
+        </label>
+        <label>
+            Unidad de negocio
+            <select name="unidadNegocioId" data-select-unidad>
+                <option value="">(Sin unidad)</option>
+            </select>
+        </label>
+        <label>
+            Correo
+            <input name="email" type="email" maxlength="100" />
+        </label>
+        <label>
+            Teléfono
+            <input name="telefono" maxlength="50" />
+        </label>
+        <label>
+            Contrato
+            <input name="contrato" maxlength="50" />
+        </label>
+        <label class="seguridad-check">
+            <input type="checkbox" name="inactivo" /> Inactiva
+        </label>
+        <menu class="modal-seguridad__acciones">
+            <button type="button" class="boton" value="cancel">Cancelar</button>
+            <button type="submit" class="boton boton-primario">Guardar</button>
+        </menu>
+    </form>
+</dialog>
+@section Scripts {
+    <script type="module" src="~/Empresas/Js/datos.js" asp-append-version="true"></script>
+}

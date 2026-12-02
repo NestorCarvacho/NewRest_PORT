@@ -60,6 +60,8 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<MidPoliticasAdmin>();
         services.AddScoped<MidListas>();
         services.AddScoped<MidUnidadesNegocio>();
+        services.AddScoped<MidEmpresas>();
+        services.AddScoped<MidDivisiones>();
         return services;
     }
 }

@@ -10,6 +10,8 @@ Ver épica [`SGH-2.1-maestros-base.md`](SGH-2.1-maestros-base.md). Este archivo 
 | **2.1.1-SP** | `/Configuracion/Listas` + `MidListas` (plantilla lotes Listas) |
 | **2.1.1a** | Atajos lote IdTabla 1, 5–8, 17 (`CatalogosListasLotes`) |
 | **2.1.4a** | `/Configuracion/UnidadesNegocio` + `MidUnidadesNegocio` |
+| **2.1.2** | `/Empresas/Datos` + `MidEmpresas` + `he_sp_empresa_admin_*` |
+| **2.1.4b** | `/Configuracion/Divisiones` + `MidDivisiones` |
 
 ## En curso / siguiente
 
@@ -17,8 +19,8 @@ Ver épica [`SGH-2.1-maestros-base.md`](SGH-2.1-maestros-base.md). Este archivo 
 |----|--------|
 | **2.1.0** | Volcar `Menus` HOTELDB; aclarar 41 vs 40; spike Empresas EF vs SP |
 | **2.1.1b–h** | Resto lotes Listas (misma plantilla) |
-| **2.1.2–2.1.3** | Empresas y Áreas |
-| **2.1.4b–c** | Divisiones y Departamentos |
+| **2.1.3** | Áreas empresa |
+| **2.1.4c** | Departamentos |
 | **2.1.5** | QA menú Configuración completo |
 
 ## Patrón técnico Listas

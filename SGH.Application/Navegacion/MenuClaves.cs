@@ -16,4 +16,6 @@ public static class MenuClaves
     public const string PoliticasAdmin = "politicasadmin";
     public const string ListasMaestras = "listasmaestras";
     public const string UnidadesNegocio = "unidadesnegocio";
+    public const string Empresas = "empresas";
+    public const string Divisiones = "divisiones";
 }

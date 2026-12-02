@@ -1,0 +1,65 @@
+@page
+@model SGH.Web.Pages.Configuracion.DivisionesModel
+@{
+    ViewData["Title"] = "Divisiones";
+}
+<partial name="_AvisosModuloPost" />
+<section class="seguridad-panel listas-maestras" data-mid="/Configuracion/Mid/MidDivisiones.cs">
+    <header class="seguridad-panel__cabecera">
+        <h1>Divisiones</h1>
+        <button type="button" class="boton boton-primario" data-accion="nuevo">Nueva</button>
+    </header>
+    <div class="listas-maestras__filtros">
+        <label>
+            Unidad de negocio
+            <select data-filtro-unidad>
+                <option value="">Todas</option>
+            </select>
+        </label>
+        <label>
+            Nombre
+            <input type="search" name="nombre" data-filtro-nombre placeholder="Filtrar…" />
+        </label>
+        <button type="button" class="boton" data-accion="buscar">Buscar</button>
+    </div>
+    <div class="tabla-contenedor">
+        <table class="tabla-escritorio" data-tabla-lista>
+            <thead>
+                <tr>
+                    <th>Id</th>
+                    <th>Nombre</th>
+                    <th>Unidad</th>
+                    <th>Activa</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</section>
+<dialog class="modal-seguridad" data-modal-form>
+    <form method="dialog">
+        <h2 data-modal-titulo>División</h2>
+        <input type="hidden" name="id" value="0" />
+        <label>
+            Unidad de negocio
+            <select name="unidadNegocioId" data-select-unidad required>
+                <option value="">Seleccione…</option>
+            </select>
+        </label>
+        <label>
+            Nombre
+            <input name="nombre" required maxlength="50" />
+        </label>
+        <label class="seguridad-check">
+            <input type="checkbox" name="inactivo" /> Inactiva
+        </label>
+        <menu class="modal-seguridad__acciones">
+            <button type="button" class="boton" value="cancel">Cancelar</button>
+            <button type="submit" class="boton boton-primario">Guardar</button>
+        </menu>
+    </form>
+</dialog>
+@section Scripts {
+    <script type="module" src="~/Configuracion/Js/divisiones.js" asp-append-version="true"></script>
+}

@@ -40,6 +40,8 @@ internal static class MenuRespaldoEstatico
                 Item("Usuarios", MenuClaves.Usuarios, "/Cuenta/Usuarios"),
                 Item("Listas", MenuClaves.ListasMaestras, "/Configuracion/Listas"),
                 Item("Unidades de negocio", MenuClaves.UnidadesNegocio, "/Configuracion/UnidadesNegocio"),
+                Item("Empresas", MenuClaves.Empresas, "/Empresas/Datos"),
+                Item("Divisiones", MenuClaves.Divisiones, "/Configuracion/Divisiones"),
             };
             grupos.Add(new MenuGrupoVm(
                 "Configuración",
