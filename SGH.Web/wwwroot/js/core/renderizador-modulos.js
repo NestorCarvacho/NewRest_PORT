@@ -15,6 +15,7 @@ export function crearRenderizadorModulos(dependencias) {
         if (modo === "habitaciones" || modo === "banos" || modo === "tiposcama") {
             return dependencias.habitacion.columnas(modo, dependencias.movimientosHabitacion.crearAcciones);
         }
+        if (modo === "usuarios" && dependencias.usuarios) return dependencias.usuarios.columnas();
         return dependencias.reserva.columnas(modo, dependencias.movimientosReserva.crearAcciones);
     }
 

@@ -28,7 +28,8 @@ export function ensamblarEntorno(idsPantalla) {
         solicitud: null,
         movimientosReserva: null,
         habitacion: null,
-        movimientosHabitacion: null
+        movimientosHabitacion: null,
+        usuarios: null
     };
     var modulos = {};
 
@@ -47,7 +48,8 @@ export function ensamblarEntorno(idsPantalla) {
         solicitud: instancia.solicitud,
         movimientosReserva: instancia.movimientosReserva,
         habitacion: instancia.habitacion,
-        movimientosHabitacion: instancia.movimientosHabitacion
+        movimientosHabitacion: instancia.movimientosHabitacion,
+        usuarios: instancia.usuarios
     });
     var abrirFiltrosModulo = crearFiltrosModulo({
         prepararCatalogo: base.prepararCatalogo,
@@ -90,6 +92,7 @@ export function ensamblarEntorno(idsPantalla) {
         enlazarVistaMisCensosQr: instancia.enlazarVistaMisCensosQr,
         habitacion: instancia.habitacion,
         movimientosReserva: instancia.movimientosReserva,
+        usuarios: instancia.usuarios,
         abrirFiltrosModulo: abrirFiltrosModulo
     });
 
@@ -103,6 +106,7 @@ export function ensamblarEntorno(idsPantalla) {
             reserva: instancia.reserva,
             solicitud: instancia.solicitud,
             habitacion: instancia.habitacion,
+            usuarios: instancia.usuarios,
             mostrarEstado: base.mostrarEstado,
             mostrarAviso: base.mostrarAviso,
             bloquearPantalla: base.bloquearPantalla,
@@ -139,6 +143,8 @@ export function ensamblarEntorno(idsPantalla) {
             ajustarOpciones = instancia.reserva.configurarOpcionesTabla;
         } else if ((nodo.dataset.id === "censo" || nodo.dataset.id === "misCensos") && instancia.censo) {
             ajustarOpciones = instancia.censo.configurarOpcionesTabla;
+        } else if (nodo.dataset.id === "usuarios" && instancia.usuarios) {
+            ajustarOpciones = instancia.usuarios.configurarOpcionesTabla;
         }
         var api = base.tablas.inicializar(nodo, columnas, ordenInicial, ajustarOpciones);
         if (nodo && nodo.dataset && nodo.dataset.id === "reserva"

@@ -5,7 +5,7 @@
     ViewData["ModuloId"] = "usuarios";
 }
 <partial name="_ModuloPagina" />
-<partial name="Cuenta/_ListadoUsuarios" />
+<partial name="_ListadoUsuarios" />
 
 <dialog id="modal-usuario" class="modal-seguridad">
     <form id="form-usuario" method="dialog">
@@ -48,5 +48,5 @@
 }
 
 @section Scripts {
-    <script type="module" src="~/Cuenta/Js/usuarios.js" asp-append-version="true"></script>
+    <script type="module" src="~/js/escritorio.js" asp-append-version="true"></script>
 }
