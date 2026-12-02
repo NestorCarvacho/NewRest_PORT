@@ -160,3 +160,10 @@ public interface IComandoPoliticasAdmin
 {
     Task<int> GuardarAsync(PoliticaGuardar datos, CancellationToken cancellationToken);
 }
+
+public sealed record CampamentoOpcion(int Id, string Nombre, int EmpresaMandanteId);
+
+public interface IConsultaCampamentosAdmin
+{
+    Task<IReadOnlyList<CampamentoOpcion>> ListarAsync(int empresaMandanteId, CancellationToken cancellationToken);
+}

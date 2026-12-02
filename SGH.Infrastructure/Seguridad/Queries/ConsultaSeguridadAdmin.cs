@@ -5,6 +5,20 @@ using SGH.Infrastructure.Persistence;
 
 namespace SGH.Infrastructure.Seguridad.Queries;
 
+public sealed class ConsultaCampamentosAdmin(IFabricaConexionSql fabrica) : IConsultaCampamentosAdmin
+{
+    public async Task<IReadOnlyList<CampamentoOpcion>> ListarAsync(int empresaMandanteId, CancellationToken cancellationToken)
+    {
+        using var conexion = fabrica.Crear();
+        var filas = await conexion.QueryAsync<CampamentoOpcion>(new CommandDefinition(
+            "dbo.he_sp_campamento_admin_listar",
+            new { EmpresaMandanteId = empresaMandanteId },
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken));
+        return filas.AsList();
+    }
+}
+
 public sealed class ConsultaUsuariosAdmin(IFabricaConexionSql fabrica) : IConsultaUsuariosAdmin
 {
     public async Task<ListadoUsuariosPaginado> ListarAsync(FiltroListadoUsuariosAdmin filtro, CancellationToken cancellationToken)

@@ -1,9 +1,11 @@
 import { crearApi } from "/js/core/api.js";
+import { cargarCatalogo, inicializarSelect2, poblarSelect } from "/Seguridad/Js/catalogos-seguridad.js";
 
 var api = crearApi();
 var rutaMid = document.querySelector("[data-mid]")?.dataset.mid || "/Cuenta/Mid/MidUsuarios.cs";
 var paginaActual = 1;
 var tamanoPagina = 25;
+var mapaPerfiles = {};
 
 function mostrarAviso(mensaje, esError) {
     var contenedor = document.querySelector(".avisos-modulo");
@@ -11,6 +13,10 @@ function mostrarAviso(mensaje, esError) {
     contenedor.textContent = mensaje || "";
     contenedor.classList.toggle("avisos-modulo--error", !!esError);
     contenedor.hidden = !mensaje;
+}
+
+function nombrePerfil(id) {
+    return mapaPerfiles[id] || String(id);
 }
 
 function pintarTabla(filas) {
@@ -23,7 +29,7 @@ function pintarTabla(filas) {
             "<td>" + escapeHtml(fila.rut) + "</td>" +
             "<td>" + escapeHtml(fila.nombre) + "</td>" +
             "<td>" + escapeHtml(fila.apellidos) + "</td>" +
-            "<td>" + fila.perfilId + "</td>" +
+            "<td>" + escapeHtml(nombrePerfil(fila.perfilId)) + "</td>" +
             "<td>" + (fila.isActive ? "Sí" : "No") + "</td>" +
             '<td><button type="button" class="boton boton-secundario btn-editar" data-id="' + fila.id + '">Editar</button></td>';
         cuerpo.appendChild(tr);
@@ -50,13 +56,9 @@ function pintarPaginacion(total, pagina, tamano) {
     if (!nav) return;
     nav.replaceChildren();
     var ultima = Math.max(1, Math.ceil(total / tamano));
-    if (pagina > 1) {
-        nav.appendChild(crearBotonPagina("Anterior", pagina - 1));
-    }
+    if (pagina > 1) nav.appendChild(crearBotonPagina("Anterior", pagina - 1));
     nav.appendChild(document.createTextNode(" Página " + pagina + " / " + ultima + " "));
-    if (pagina < ultima) {
-        nav.appendChild(crearBotonPagina("Siguiente", pagina + 1));
-    }
+    if (pagina < ultima) nav.appendChild(crearBotonPagina("Siguiente", pagina + 1));
 }
 
 function crearBotonPagina(etiqueta, pagina) {
@@ -100,6 +102,16 @@ function cargarListado() {
 
 var modal = document.getElementById("modal-usuario");
 var form = document.getElementById("form-usuario");
+var selectPerfil = document.getElementById("usuario-perfil-id");
+
+function cargarPerfiles() {
+    return cargarCatalogo(rutaMid, "catalogoperfiles").then(function (filas) {
+        mapaPerfiles = {};
+        (filas || []).forEach(function (f) { mapaPerfiles[f.id] = f.etiqueta; });
+        poblarSelect(selectPerfil, filas);
+        inicializarSelect2(selectPerfil, { placeholder: "Elegir perfil…" });
+    });
+}
 
 function abrirNuevo() {
     document.getElementById("modal-usuario-titulo").textContent = "Nuevo usuario";
@@ -108,20 +120,24 @@ function abrirNuevo() {
     form.reset();
     document.getElementById("usuario-clave-wrap").hidden = false;
     document.getElementById("usuario-contrasena").required = true;
-    modal.showModal();
+    cargarPerfiles().then(function () { modal.showModal(); }).catch(function (e) { mostrarAviso(e.message, true); });
 }
 
 function abrirEdicion(id) {
-    api.enviar(rutaMid, { opcion: "obtener", id: id }).then(function (u) {
+    Promise.all([
+        cargarPerfiles(),
+        api.enviar(rutaMid, { opcion: "obtener", id: id })
+    ]).then(function (resultados) {
+        var u = resultados[1];
         document.getElementById("modal-usuario-titulo").textContent = "Editar usuario";
         document.getElementById("usuario-opcion").value = "editar";
         document.getElementById("usuario-id").value = u.id;
         document.getElementById("usuario-rut").value = u.rut;
         document.getElementById("usuario-nombre").value = u.nombre;
         document.getElementById("usuario-apellidos").value = u.apellidos;
-        document.getElementById("usuario-perfil-id").value = u.perfilId;
+        selectPerfil.value = String(u.perfilId);
+        window.jQuery(selectPerfil).trigger("change");
         document.getElementById("usuario-inactivo").checked = !u.isActive;
-        document.getElementById("usuario-clave-wrap").hidden = false;
         document.getElementById("usuario-contrasena").required = false;
         document.getElementById("usuario-contrasena").value = "";
         modal.showModal();
@@ -137,7 +153,7 @@ form.addEventListener("submit", function (evento) {
         rut: document.getElementById("usuario-rut").value,
         nombre: document.getElementById("usuario-nombre").value,
         apellidos: document.getElementById("usuario-apellidos").value,
-        perfilId: parseInt(document.getElementById("usuario-perfil-id").value, 10),
+        perfilId: parseInt(selectPerfil.value, 10),
         inactivo: document.getElementById("usuario-inactivo").checked,
         contrasena: document.getElementById("usuario-contrasena").value
     };
@@ -155,4 +171,4 @@ document.getElementById("filtros-usuarios")?.addEventListener("submit", function
     cargarListado();
 });
 
-cargarListado();
+cargarPerfiles().then(cargarListado).catch(function () { cargarListado(); });

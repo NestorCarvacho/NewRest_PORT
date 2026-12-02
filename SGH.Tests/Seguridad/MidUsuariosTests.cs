@@ -10,7 +10,7 @@ public class MidUsuariosTests
     [Fact]
     public async Task Listar_sin_mandante_falla()
     {
-        var mid = new MidUsuarios(new ConsultaNula(), new ComandoNulo(), new VerificadorNulo());
+        var mid = new MidUsuarios(new ConsultaNula(), new ComandoNulo(), new PerfilesNulo(), new VerificadorNulo());
         var ejecucion = await mid.EjecutarAsync(
             new FiltroPeticion { Opcion = "listar", Resto = new() },
             new DatosSesion(1, 10, 0),
@@ -24,6 +24,14 @@ public class MidUsuariosTests
             Task.FromResult(new ListadoUsuariosPaginado([], 0, 1, 25));
         public Task<UsuarioAdminDetalle?> ObtenerAsync(int id, int empresaMandanteId, CancellationToken cancellationToken) =>
             Task.FromResult<UsuarioAdminDetalle?>(null);
+    }
+
+    private sealed class PerfilesNulo : IConsultaPerfilesAdmin
+    {
+        public Task<IReadOnlyList<PerfilListado>> ListarAsync(int empresaMandanteId, bool soloActivos, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<PerfilListado>>([]);
+        public Task<PerfilDetalle?> ObtenerAsync(int id, CancellationToken cancellationToken) =>
+            Task.FromResult<PerfilDetalle?>(null);
     }
 
     private sealed class ComandoNulo : IComandoUsuariosAdmin

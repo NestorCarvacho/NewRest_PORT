@@ -2,6 +2,8 @@
 
 Script: `SGH.Infrastructure/Seguridad/Persistence/001_sp_seguridad_admin.sql`
 
+UI: `wwwroot/css/seguridad-admin.css`, combos vía opciones `catalogo*` en Mid, editor MenúsPerfil en `/Seguridad/Perfiles`.
+
 | Entidad | listar | obtener | crear/editar | Otros |
 |---------|--------|---------|--------------|-------|
 | Usuarios | `he_sp_usuario_admin_listar` (paginado) | `he_sp_usuario_admin_obtener` | `he_sp_usuario_admin_guardar` | — |

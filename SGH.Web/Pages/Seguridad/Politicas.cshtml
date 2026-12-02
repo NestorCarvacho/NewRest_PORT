@@ -3,8 +3,12 @@
 @{
     ViewData["Title"] = "Políticas";
 }
+@section Styles {
+    <partial name="_SeguridadEstilos" />
+}
 <partial name="_AvisosModuloPost" />
-<section class="seguridad-panel" data-mid="/Seguridad/Mid/MidPoliticasAdmin.cs">
+<partial name="_SeguridadCabecera" />
+<section class="seguridad-panel" data-mid="/Seguridad/Mid/MidPoliticasAdmin.cs" data-entidad="politica">
     <header class="seguridad-panel__cabecera">
         <h1>Políticas y términos</h1>
         <button type="button" class="boton boton-primario" data-accion="nuevo">Nueva</button>

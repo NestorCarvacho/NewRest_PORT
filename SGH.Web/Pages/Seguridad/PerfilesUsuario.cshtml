@@ -3,15 +3,19 @@
 @{
     ViewData["Title"] = "Perfiles por usuario";
 }
+@section Styles {
+    <partial name="_SeguridadEstilos" />
+}
 <partial name="_AvisosModuloPost" />
-<section class="seguridad-panel" data-mid="/Seguridad/Mid/MidPerfilesUsuario.cs">
+<partial name="_SeguridadCabecera" />
+<section class="seguridad-panel" data-mid="/Seguridad/Mid/MidPerfilesUsuario.cs" data-usa-catalogos="1">
     <header class="seguridad-panel__cabecera">
         <h1>Asignaciones Perfil–Usuario</h1>
         <button type="button" class="boton boton-primario" data-accion="nuevo">Nueva asignación</button>
     </header>
     <div class="tabla-contenedor">
         <table class="tabla-escritorio" data-tabla-lista>
-            <thead><tr><th>Id</th><th>Usuario</th><th>Perfil</th><th>Campamento</th><th>Activo</th></tr></thead>
+            <thead><tr><th>Usuario</th><th>Perfil</th><th>Campamento</th><th>Activo</th><th></th></tr></thead>
             <tbody></tbody>
         </table>
     </div>
@@ -20,9 +24,22 @@
     <form method="dialog">
         <h2 data-modal-titulo>Asignación</h2>
         <input type="hidden" name="id" />
-        <label>Usuario Id <input name="usuarioId" type="number" min="1" required /></label>
-        <label>Perfil Id <input name="perfilId" type="number" min="1" required /></label>
-        <label>Campamento Id <input name="campamentoId" type="number" min="1" required /></label>
+        <label>
+            Buscar usuario
+            <input type="search" id="pu-buscar-usuario" placeholder="Nombre o RUT" autocomplete="off" />
+        </label>
+        <label>
+            Usuario
+            <select name="usuarioId" id="pu-usuario-id" required data-catalogo="catalogousuarios"></select>
+        </label>
+        <label>
+            Perfil
+            <select name="perfilId" id="pu-perfil-id" required data-catalogo="catalogoperfiles"></select>
+        </label>
+        <label>
+            Campamento
+            <select name="campamentoId" id="pu-campamento-id" required data-catalogo="catalogocampamentos"></select>
+        </label>
         <label class="seguridad-check"><input type="checkbox" name="inactivo" /> Inactivo</label>
         <menu class="modal-seguridad__acciones">
             <button type="button" class="boton" value="cancel">Cancelar</button>

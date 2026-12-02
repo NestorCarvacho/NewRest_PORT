@@ -83,6 +83,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IComandoCama, ComandoCama>();
         services.AddScoped<IConsultaTipoCama, ConsultaTipoCama>();
         services.AddScoped<IComandoTipoCama, ComandoTipoCama>();
+        services.AddScoped<IConsultaCampamentosAdmin, ConsultaCampamentosAdmin>();
         services.AddScoped<IConsultaUsuariosAdmin, ConsultaUsuariosAdmin>();
         services.AddScoped<IComandoUsuariosAdmin, ComandoUsuariosAdmin>();
         services.AddScoped<IConsultaPerfilesAdmin, ConsultaPerfilesAdmin>();

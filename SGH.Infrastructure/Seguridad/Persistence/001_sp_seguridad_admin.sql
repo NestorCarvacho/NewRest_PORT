@@ -6,6 +6,22 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
+/* ---- Campamentos (combo administración) ---- */
+CREATE OR ALTER PROCEDURE dbo.he_sp_campamento_admin_listar
+    @EmpresaMandanteId int
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        c.Id,
+        c.Nombre,
+        c.EmpresaMandanteId
+    FROM dbo.Campamentos AS c WITH (NOLOCK)
+    WHERE (@EmpresaMandanteId <= 0 OR c.EmpresaMandanteId = @EmpresaMandanteId)
+    ORDER BY c.Nombre, c.Id;
+END
+GO
+
 /* ---- Usuarios (listado paginado) ---- */
 CREATE OR ALTER PROCEDURE dbo.he_sp_usuario_admin_listar
     @EmpresaMandanteId int,

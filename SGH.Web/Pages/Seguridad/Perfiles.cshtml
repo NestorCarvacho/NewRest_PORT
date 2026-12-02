@@ -3,7 +3,11 @@
 @{
     ViewData["Title"] = "Perfiles";
 }
+@section Styles {
+    <partial name="_SeguridadEstilos" />
+}
 <partial name="_AvisosModuloPost" />
+<partial name="_SeguridadCabecera" />
 <section class="seguridad-panel" data-mid="/Seguridad/Mid/MidPerfilesAdmin.cs" data-entidad="perfil">
     <header class="seguridad-panel__cabecera">
         <h1>Perfiles</h1>
@@ -15,6 +19,27 @@
             <tbody></tbody>
         </table>
     </div>
+
+    <section class="seguridad-menus-perfil" aria-labelledby="titulo-menus-perfil">
+        <h2 id="titulo-menus-perfil">Menús del perfil</h2>
+        <div class="seguridad-menus-perfil__selector">
+            <label>
+                Perfil
+                <select id="perfil-menus-id" aria-label="Seleccionar perfil para editar menús"></select>
+            </label>
+        </div>
+        <div class="seguridad-menus-dual">
+            <div class="seguridad-menus-columna">
+                <h3>Disponibles</h3>
+                <ul id="menus-disponibles"></ul>
+            </div>
+            <div class="seguridad-menus-dual__centro" aria-hidden="true"></div>
+            <div class="seguridad-menus-columna">
+                <h3>Asignados</h3>
+                <ul id="menus-asignados"></ul>
+            </div>
+        </div>
+    </section>
 </section>
 <dialog class="modal-seguridad" data-modal-form>
     <form method="dialog">
@@ -31,4 +56,5 @@
 </dialog>
 @section Scripts {
     <script type="module" src="~/Seguridad/Js/crud-simple.js" asp-append-version="true"></script>
+    <script type="module" src="~/Seguridad/Js/menus-perfil-editor.js" asp-append-version="true"></script>
 }

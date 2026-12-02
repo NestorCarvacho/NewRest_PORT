@@ -9,6 +9,7 @@ namespace SGH.Application.Mid;
 public sealed class MidUsuarios(
     IConsultaUsuariosAdmin consulta,
     IComandoUsuariosAdmin comando,
+    IConsultaPerfilesAdmin perfiles,
     IVerificadorContrasena verificador)
 {
     public const string Ruta = "Mid/MidUsuarios.cs";
@@ -18,7 +19,8 @@ public sealed class MidUsuarios(
         Accion("listar", "Listar", "dbo.he_sp_usuario_admin_listar", "Listado paginado de usuarios."),
         Accion("obtener", "Obtener", "dbo.he_sp_usuario_admin_obtener", "Detalle de usuario."),
         Accion("crear", "Crear", "dbo.he_sp_usuario_admin_guardar", "Alta de usuario."),
-        Accion("editar", "Editar", "dbo.he_sp_usuario_admin_guardar", "Actualización de usuario.")
+        Accion("editar", "Editar", "dbo.he_sp_usuario_admin_guardar", "Actualización de usuario."),
+        Accion("catalogoperfiles", "Catálogo perfiles", "dbo.he_sp_perfil_listar", "Opciones para combo perfil.")
     ];
 
     public async Task<EjecucionMid> EjecutarAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
@@ -33,8 +35,16 @@ public sealed class MidUsuarios(
             "obtener" => await ObtenerAsync(filtro, sesion, cancellationToken),
             "crear" => await GuardarAsync(filtro, sesion, esAlta: true, cancellationToken),
             "editar" => await GuardarAsync(filtro, sesion, esAlta: false, cancellationToken),
+            "catalogoperfiles" => await CatalogoPerfilesAsync(sesion, cancellationToken),
             _ => EjecucionMid.Fallo(400, $"La opción '{filtro.Opcion}' no está implementada en el Mid.")
         };
+    }
+
+    private async Task<EjecucionMid> CatalogoPerfilesAsync(DatosSesion sesion, CancellationToken cancellationToken)
+    {
+        var filas = await perfiles.ListarAsync(sesion.EmpresaMandanteId, soloActivos: true, cancellationToken);
+        var opciones = filas.Select(f => new { f.Id, etiqueta = f.Nombre }).ToList();
+        return EjecucionMid.Ok(opciones);
     }
 
     private async Task<EjecucionMid> ListarAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)

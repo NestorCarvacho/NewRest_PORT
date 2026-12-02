@@ -3,7 +3,11 @@
 @{
     ViewData["Title"] = "Usuarios";
 }
+@section Styles {
+    <partial name="_SeguridadEstilos" />
+}
 <partial name="_AvisosModuloPost" />
+<partial name="_SeguridadCabecera" />
 <section class="seguridad-panel" data-mid="/Cuenta/Mid/MidUsuarios.cs">
     <header class="seguridad-panel__cabecera">
         <h1>Administración de usuarios</h1>
@@ -61,8 +65,8 @@
             <input name="apellidos" id="usuario-apellidos" required maxlength="100" />
         </label>
         <label>
-            Perfil (Id)
-            <input name="perfilId" id="usuario-perfil-id" type="number" min="1" required />
+            Perfil
+            <select name="perfilId" id="usuario-perfil-id" required></select>
         </label>
         <label id="usuario-clave-wrap">
             Contraseña
