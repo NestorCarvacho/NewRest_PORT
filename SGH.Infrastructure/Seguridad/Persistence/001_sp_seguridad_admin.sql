@@ -60,6 +60,26 @@ BEGIN
     )
     SELECT COUNT(1) AS TotalRegistros FROM Filtrado;
 
+    /* El CTE solo alcanza un statement; se repite para el listado paginado. */
+    ;WITH Filtrado AS (
+        SELECT
+            u.Id,
+            u.Rut,
+            u.Nombre,
+            u.Apellidos,
+            u.PerfilId,
+            u.EmpresaMandanteId,
+            u.IsActive
+        FROM dbo.Usuarios AS u WITH (NOLOCK)
+        WHERE (@EmpresaMandanteId <= 0 OR u.EmpresaMandanteId = @EmpresaMandanteId)
+          AND (@SoloActivos = 0 OR u.IsActive = 1)
+          AND (@Rut IS NULL OR LTRIM(RTRIM(@Rut)) = '' OR u.Rut LIKE '%' + LTRIM(RTRIM(@Rut)) + '%')
+          AND (
+              @Texto IS NULL OR LTRIM(RTRIM(@Texto)) = ''
+              OR u.Nombre LIKE '%' + LTRIM(RTRIM(@Texto)) + '%'
+              OR u.Apellidos LIKE '%' + LTRIM(RTRIM(@Texto)) + '%'
+          )
+    )
     SELECT
         Id,
         Rut,
