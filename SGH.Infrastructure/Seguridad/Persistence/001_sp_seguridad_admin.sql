@@ -334,6 +334,7 @@ BEGIN
     END
     ELSE
     BEGIN
+        /* dbo.Menus solo documenta FechaCreacion/UsuarioCreacionId (sin columnas de actualización). */
         UPDATE dbo.Menus
         SET Nombre = @Nombre,
             Link = @Link,
@@ -341,9 +342,7 @@ BEGIN
             Ubicacion = @Ubicacion,
             Orden = @Orden,
             Icono = @Icono,
-            IsActive = @IsActive,
-            UsuarioActualizacionId = @UsuarioId,
-            FechaActualizacion = SYSUTCDATETIME()
+            IsActive = @IsActive
         WHERE Id = @Id;
     END
 
