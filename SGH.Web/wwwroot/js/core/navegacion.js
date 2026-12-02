@@ -9,9 +9,15 @@ export function crearNavegacion(dependencias) {
         var modulo = dependencias.modulos[id];
         if (!modulo) return;
         if (orden.indexOf(id) < 0) {
+            var panel;
+            try {
+                panel = dependencias.crearPanel(id, modulo);
+            } catch (error) {
+                console.error(error);
+                return;
+            }
             orden.push(id);
             solapas.append(crearSolapa(id, modulo.titulo));
-            var panel = dependencias.crearPanel(id, modulo);
             if (!paneles.contains(panel)) paneles.append(panel);
         }
         activar(id);
