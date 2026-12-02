@@ -7,6 +7,14 @@ namespace SGH.Infrastructure.Organizacion.Queries;
 
 public sealed class ConsultaUnidadesNegocio(IFabricaConexionSql fabrica) : IConsultaUnidadesNegocio
 {
+    private sealed class UnidadNegocioSpFila
+    {
+        public int Id { get; init; }
+        public string Nombre { get; init; } = "";
+        public int Minera { get; init; }
+        public string? MineraNombre { get; init; }
+        public bool IsActive { get; init; }
+    }
     public async Task<int> ResolverMineraIdAsync(int empresaMandanteId, CancellationToken cancellationToken)
     {
         if (empresaMandanteId <= 0)
@@ -27,7 +35,7 @@ public sealed class ConsultaUnidadesNegocio(IFabricaConexionSql fabrica) : ICons
         CancellationToken cancellationToken)
     {
         using var conexion = fabrica.Crear();
-        var filas = await conexion.QueryAsync<UnidadNegocioFila>(new CommandDefinition(
+        var filas = await conexion.QueryAsync<UnidadNegocioSpFila>(new CommandDefinition(
             "dbo.UNG_ObtieneUnidadesNegocio",
             new
             {
@@ -37,7 +45,9 @@ public sealed class ConsultaUnidadesNegocio(IFabricaConexionSql fabrica) : ICons
             },
             commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));
-        return filas.AsList();
+        return filas
+            .Select(f => new UnidadNegocioFila(f.Id, f.Nombre, f.IsActive, f.Minera))
+            .ToList();
     }
 
     public async Task<UnidadNegocioDetalle?> ObtenerAsync(int id, CancellationToken cancellationToken)

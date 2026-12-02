@@ -78,6 +78,10 @@
             @RenderBody()
         </div>
         <div id="paneles"></div>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <partial name="Modulos/_PlantillasEscritorio" />
+        }
     </main>
 
     <div id="velo" class="velo" hidden></div>

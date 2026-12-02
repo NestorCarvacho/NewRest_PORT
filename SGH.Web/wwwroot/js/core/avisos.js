@@ -54,6 +54,7 @@ export function crearAvisos() {
     }
 
     function mostrarEstado(nodo, mensaje) {
+        if (!nodo) return;
         var estado = nodo.querySelector(".modulo-estado");
         if (!estado) return;
         if (mensaje === "Cargando datos...") {
