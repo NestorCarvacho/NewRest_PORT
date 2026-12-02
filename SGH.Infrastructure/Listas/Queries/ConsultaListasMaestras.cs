@@ -7,6 +7,17 @@ namespace SGH.Infrastructure.Listas.Queries;
 
 public sealed class ConsultaListasMaestras(IFabricaConexionSql fabrica) : IConsultaListasMaestras
 {
+    /// <summary>Fila cruda de LIS_*; Dapper no mapea bien a records con menos propiedades.</summary>
+    private sealed class ListaSpFila
+    {
+        public int IdTabla { get; set; }
+        public string Tipo { get; set; } = "";
+        public string Descripcion { get; set; } = "";
+        public string Valor1 { get; set; } = "";
+        public int Orden { get; set; }
+        public bool IsEditable { get; set; }
+        public int? MineraId { get; set; }
+    }
     public async Task<int> ResolverMineraIdAsync(int empresaMandanteId, CancellationToken cancellationToken)
     {
         if (empresaMandanteId <= 0)
@@ -23,23 +34,34 @@ public sealed class ConsultaListasMaestras(IFabricaConexionSql fabrica) : IConsu
     public async Task<IReadOnlyList<ListaCatalogoCabecera>> ListarCatalogosAsync(int mineraId, CancellationToken cancellationToken)
     {
         using var conexion = fabrica.Crear();
-        var filas = await conexion.QueryAsync<ListaCatalogoCabecera>(new CommandDefinition(
+        var filas = await conexion.QueryAsync<ListaSpFila>(new CommandDefinition(
             "dbo.LIS_ObtieneListas",
             new { minera = mineraId },
             commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));
-        return filas.AsList();
+        return filas
+            .Select(r => new ListaCatalogoCabecera(r.IdTabla, r.Tipo, r.Descripcion, r.Valor1))
+            .ToList();
     }
 
     public async Task<IReadOnlyList<ListaItemFila>> ListarItemsAsync(int mineraId, int idTabla, CancellationToken cancellationToken)
     {
         using var conexion = fabrica.Crear();
-        var filas = await conexion.QueryAsync<ListaItemFila>(new CommandDefinition(
+        var filas = await conexion.QueryAsync<ListaSpFila>(new CommandDefinition(
             "dbo.LIS_ObtenerListasPorMinera",
             new { Minera = mineraId, IdTabla = idTabla },
             commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));
-        return filas.AsList();
+        return filas
+            .Select(r => new ListaItemFila(
+                r.IdTabla,
+                r.Tipo,
+                r.Descripcion,
+                r.Valor1,
+                r.Orden,
+                r.IsEditable,
+                r.MineraId))
+            .ToList();
     }
 
     public async Task<ListaItemFila?> ObtenerItemAsync(
