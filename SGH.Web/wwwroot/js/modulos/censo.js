@@ -1,4 +1,5 @@
 import { renderizadorCeldaTruncada } from "../core/celda-truncada.js";
+import { sincronizarSelectHabilitado } from "../core/periodo-filtro.js";
 
 export function crearCenso(dependencias) {
     function combinarFilas(respuestas) {
@@ -161,11 +162,11 @@ export function crearCenso(dependencias) {
                     porRango.checked = false;
                     porRango.disabled = true;
                 }
-                if (periodo) periodo.disabled = true;
+                sincronizarSelectHabilitado(periodo, false);
                 return;
             }
             if (porRango) porRango.disabled = false;
-            if (periodo) periodo.disabled = false;
+            sincronizarSelectHabilitado(periodo, true);
             if (desde) desde.readOnly = false;
             if (hasta) hasta.readOnly = false;
             if (dependencias.refrescarPeriodoFiltro) dependencias.refrescarPeriodoFiltro(form);
@@ -265,7 +266,7 @@ export function crearCenso(dependencias) {
         if (clave === "ocupadas") return 2;
         if (clave === "camas") return 3;
         if (clave === "ocupadasCheckIn") return 4;
-        if (clave === "fecha") return 10007;
+        if (clave === "fecha") return 10099;
         if (clave === "turno") return 10008;
         if (clave === "numero") return 10001;
         if (clave === "modulo" || clave === "campamento") return 10002;
@@ -304,7 +305,8 @@ export function crearCenso(dependencias) {
                     responsivePriority: prioridadColumnaCenso(clave)
                 };
                 if (celdaTextoAncho[clave]) columna.render = renderTruncada;
-                if (clave === "habitacion") columna.className = "col-habitacion-censo";
+                if (clave === "fecha") columna.className = "col-fecha-censo";
+                else if (clave === "habitacion") columna.className = "col-habitacion-censo";
                 else if (celdaCompacta[clave]) columna.className = "col-compacta-censo";
                 return columna;
             });
@@ -317,7 +319,8 @@ export function crearCenso(dependencias) {
                         responsivePriority: prioridadColumnaCenso(clave)
                     };
                     if (celdaTextoAncho[clave]) columna.render = renderTruncada;
-                    if (clave === "habitacion") columna.className = "col-habitacion-censo";
+                    if (clave === "fecha") columna.className = "col-fecha-censo";
+                    else if (clave === "habitacion") columna.className = "col-habitacion-censo";
                     else if (clave === "camas" || clave === "ocupadas" || clave === "turno") {
                         columna.className = "col-compacta-censo";
                     }
@@ -325,6 +328,51 @@ export function crearCenso(dependencias) {
                 });
         }
         return null;
+    }
+
+    function configurarOpcionesTabla(opciones) {
+        if (!opciones || !opciones.responsive) return;
+        opciones.responsive.details = {
+            type: "column",
+            target: "tr"
+        };
+    }
+
+    function colapsarDetalleResponsiveFila(filaApi, exceptoTr) {
+        var tr = filaApi.node();
+        if (!tr || tr === exceptoTr || tr.classList.contains("child")) return;
+        if (!tr.classList.contains("dtr-expanded")) return;
+        filaApi.child(false);
+        tr.classList.remove("dtr-expanded");
+    }
+
+    function colapsarOtrosDetallesCenso(api, filaActivaTr) {
+        api.rows({ page: "current", search: "applied" }).every(function () {
+            colapsarDetalleResponsiveFila(this, filaActivaTr);
+        });
+    }
+
+    function enlazarTablaResponsiveCenso(nodo, api) {
+        if (!api || !nodo || nodo._censoResponsiveEnlazado) return;
+        nodo._censoResponsiveEnlazado = true;
+        var tabla = api.table().node();
+        if (tabla && !tabla._censoAccordionClick) {
+            tabla._censoAccordionClick = true;
+            tabla.addEventListener("click", function (evento) {
+                if (!tabla.classList.contains("collapsed")) return;
+                var destino = evento.target;
+                if (!destino || typeof destino.closest !== "function") return;
+                var tr = destino.closest("tbody tr");
+                if (!tr || tr.classList.contains("child") || !tabla.contains(tr)) return;
+                colapsarOtrosDetallesCenso(api, tr);
+            }, true);
+        }
+        api.on("responsive-display", function (_evento, dt, row, showHide) {
+            if (!showHide) return;
+            var filaAbierta = row.node();
+            if (!filaAbierta) return;
+            colapsarOtrosDetallesCenso(dt, filaAbierta);
+        });
     }
 
     function camasComoEntero(valor) {
@@ -396,6 +444,9 @@ export function crearCenso(dependencias) {
         filaCenso: filaCenso,
         filaMisCensos: filaMisCensos,
         columnas: columnas,
-        guardar: guardar
+        configurarOpcionesTabla: configurarOpcionesTabla,
+        enlazarTablaResponsiveCenso: enlazarTablaResponsiveCenso,
+        guardar: guardar,
+        fechaUnicaCenso: fechaUnicaCenso
     };
 }

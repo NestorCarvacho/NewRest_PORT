@@ -25,7 +25,30 @@ export function crearTablas() {
         return envoltorio;
     }
 
-    function inicializar(nodo, columnas, ordenInicial) {
+    /** Alinea &lt;thead&gt; con la definición de columnas (evita desfase con HTML en caché). */
+    function prepararEncabezadosTabla(elementoTabla, columnas) {
+        var modo = elementoTabla.dataset.modulo;
+        var titulos = modo ? encabezadosModulo(modo) : [];
+        var thead = elementoTabla.querySelector("thead");
+        if (!thead) {
+            thead = document.createElement("thead");
+            elementoTabla.prepend(thead);
+        }
+        var fila = thead.querySelector("tr");
+        if (!fila) {
+            fila = document.createElement("tr");
+            thead.append(fila);
+        }
+        fila.replaceChildren();
+        (columnas || []).forEach(function (_columna, indice) {
+            var th = document.createElement("th");
+            th.scope = "col";
+            th.textContent = titulos[indice] != null ? titulos[indice] : "";
+            fila.append(th);
+        });
+    }
+
+    function inicializar(nodo, columnas, ordenInicial, ajustarOpciones) {
         function t(texto) {
             return window.SGHI18n ? window.SGHI18n.traducir(texto) : texto;
         }
@@ -63,15 +86,17 @@ export function crearTablas() {
             });
         }
         if (ordenInicial) opciones.order = ordenInicial;
+        if (typeof ajustarOpciones === "function") ajustarOpciones(opciones, columnas, nodo);
         var elementoTabla = nodo.querySelector("table.modulo-tabla, table.tabla");
         if (!elementoTabla) {
             throw new Error("No hay tabla en el panel del módulo.");
         }
+        if (columnas && columnas.length) prepararEncabezadosTabla(elementoTabla, columnas);
         var tabla = new DataTable(elementoTabla, opciones);
         tabla.on("draw", function () {
-            completarFilas(tabla);
             enlazarTooltipsCelda(nodo);
             ocultarTooltipCelda();
+            completarFilas(tabla);
         });
         completarFilas(tabla);
         enlazarTooltipsCelda(nodo);
@@ -98,6 +123,16 @@ export function crearTablas() {
         return -1;
     }
 
+    function indiceColumnaDatos(api, nombreDato) {
+        var ajustes = api.settings()[0];
+        var columnas = ajustes.aoColumns || [];
+        for (var indice = 0; indice < columnas.length; indice++) {
+            var dato = columnas[indice].mData;
+            if (typeof dato === "string" && dato === nombreDato) return indice;
+        }
+        return -1;
+    }
+
     function filaApiPorId(api, id) {
         var numeroId = Number(id);
         var encontrada = null;
@@ -116,6 +151,12 @@ export function crearTablas() {
         api.clear();
         filas.forEach(function (fila) { api.row.add(mapear(fila)); });
         api.draw();
+    }
+
+    function nodoCeldaDatos(api, indiceFila, nombreDato) {
+        var columna = indiceColumnaDatos(api, nombreDato);
+        if (columna < 0) return null;
+        return api.cell(indiceFila, columna).node();
     }
 
     function quitarFila(nodo, id) {
@@ -150,10 +191,7 @@ export function crearTablas() {
             fila.invalidate();
             api.draw(false);
             var indice = fila.index();
-            if (repintarAcciones) {
-                var celdaAcciones = api.cell(indice, 0).node();
-                if (celdaAcciones) celdaAcciones.replaceChildren(repintarAcciones(mapeada));
-            }
+            if (repintarAcciones) repintarAcciones(api, indice, mapeada);
             return;
         }
         api.row.add(mapeada).draw(false);
@@ -167,23 +205,24 @@ export function crearTablas() {
         cuerpo.querySelectorAll("tr").forEach(function (fila) {
             if (fila.querySelector(".dt-empty") || fila.classList.contains("fila-vacia")) fila.remove();
         });
-        cuerpo.querySelectorAll(".fila-relleno").forEach(function (fila) { fila.remove(); });
-        var columnas = api.columns().count();
-        if (cuerpo.rows.length === 0) {
+        cuerpo.querySelectorAll(".fila-relleno, .fila-detalle-reserva-expandida").forEach(function (fila) { fila.remove(); });
+        var columnasVisibles = api.columns(":visible").count();
+        var filasDatos = api.rows({ page: "current", search: "applied" }).count();
+        if (filasDatos === 0) {
             var vacia = document.createElement("tr");
             vacia.className = "fila-vacia";
             var celda = document.createElement("td");
-            celda.colSpan = columnas;
+            celda.colSpan = columnasVisibles;
             celda.innerHTML = '<div class="tabla-vacia" style="--filas:' + cantidad + '"><img src="/img/estado/tabla-vacia.svg" alt="" /><p>No hay registros para mostrar</p></div>';
             vacia.append(celda);
             cuerpo.append(vacia);
             return;
         }
-        var faltan = cantidad - cuerpo.rows.length;
+        var faltan = cantidad - filasDatos;
         for (var i = 0; i < faltan; i++) {
             var filaRelleno = document.createElement("tr");
             filaRelleno.className = "fila-relleno";
-            for (var columna = 0; columna < columnas; columna++) {
+            for (var columna = 0; columna < columnasVisibles; columna++) {
                 var celdaRelleno = document.createElement("td");
                 celdaRelleno.textContent = "\u00a0";
                 filaRelleno.append(celdaRelleno);
@@ -201,6 +240,7 @@ export function crearTablas() {
         inicializar: inicializar,
         pintar: pintar,
         sincronizarFila: sincronizarFila,
+        nodoCeldaDatos: nodoCeldaDatos,
         quitarFila: quitarFila,
         destruir: destruir
     };

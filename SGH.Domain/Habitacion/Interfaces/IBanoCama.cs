@@ -24,6 +24,7 @@ public sealed record HabitacionVinculadaBano(int Id, string Nombre);
 
 public sealed record TipoCamaListado(
     int Id,
+    int CampamentoId,
     string Nombre,
     short AnchoCm,
     short LargoCm,
@@ -68,6 +69,7 @@ public sealed record DatosGuardarCama(
     string? ColchonObservacion,
     DateTime? FechaCambioRopa,
     string? RopaCamaObservacion,
+    bool IncluyeInventarioMandante,
     int UsuarioId);
 
 public sealed record ResultadoGuardarCama(bool Exito, string Mensaje, int Id);

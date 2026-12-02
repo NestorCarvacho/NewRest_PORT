@@ -28,4 +28,40 @@ public class ReglasReservaTests
         Assert.NotNull(ReglasReserva.ValidarMovimiento(8, null, ReglasReserva.CheckOut));
         Assert.NotNull(ReglasReserva.ValidarMovimiento(8, fecha, "X"));
     }
+
+    [Fact]
+    public void AnularRechazaReservasCerradas()
+    {
+        Assert.Null(ReglasReserva.ValidarAnular(5, ReglasReserva.EstadoAsignada));
+        Assert.NotNull(ReglasReserva.ValidarAnular(0, "A"));
+        Assert.NotNull(ReglasReserva.ValidarAnular(5, ReglasReserva.EstadoAnulada));
+        Assert.NotNull(ReglasReserva.ValidarAnular(5, ReglasReserva.EstadoFinalizada));
+    }
+
+    [Fact]
+    public void EditarRechazaReservasCerradas()
+    {
+        Assert.Null(ReglasReserva.ValidarEditar(ReglasReserva.EstadoAsignada));
+        Assert.Null(ReglasReserva.ValidarEditar(ReglasReserva.EstadoPendiente));
+        Assert.NotNull(ReglasReserva.ValidarEditar(ReglasReserva.EstadoAnulada));
+        Assert.NotNull(ReglasReserva.ValidarEditar(ReglasReserva.EstadoFinalizada));
+    }
+
+    [Fact]
+    public void FinalizarExigeAsignadaConCheckOut()
+    {
+        Assert.Null(ReglasReserva.ValidarFinalizar(9, ReglasReserva.EstadoAsignada, "11/11/2026 13:00"));
+        Assert.NotNull(ReglasReserva.ValidarFinalizar(9, "P", "11/11/2026 13:00"));
+        Assert.NotNull(ReglasReserva.ValidarFinalizar(9, ReglasReserva.EstadoAsignada, null));
+    }
+
+    [Fact]
+    public void ReversarExigeAsignadaConCheckInOCheckOut()
+    {
+        Assert.Null(ReglasReserva.ValidarReversarMovimiento(9, ReglasReserva.EstadoAsignada, "10/11/2026 08:00", null));
+        Assert.Null(ReglasReserva.ValidarReversarMovimiento(9, ReglasReserva.EstadoAsignada, "10/11/2026 08:00", "11/11/2026 13:00"));
+        Assert.NotNull(ReglasReserva.ValidarReversarMovimiento(0, ReglasReserva.EstadoAsignada, "10/11/2026 08:00", null));
+        Assert.NotNull(ReglasReserva.ValidarReversarMovimiento(9, ReglasReserva.EstadoFinalizada, "10/11/2026 08:00", null));
+        Assert.NotNull(ReglasReserva.ValidarReversarMovimiento(9, ReglasReserva.EstadoAsignada, null, null));
+    }
 }

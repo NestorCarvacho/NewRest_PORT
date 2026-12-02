@@ -27,7 +27,6 @@ export function ensamblarEntorno(idsPantalla) {
         censo: null,
         solicitud: null,
         movimientosReserva: null,
-        censoQr: null,
         habitacion: null,
         movimientosHabitacion: null
     };
@@ -85,8 +84,12 @@ export function ensamblarEntorno(idsPantalla) {
         exportarTabla: base.exportarTabla,
         solicitud: instancia.solicitud,
         censo: instancia.censo,
-        censoQr: instancia.censoQr,
+        censoQrFlujo: instancia.censoQrFlujo,
+        abrirFlujoCensoQrDesdeNodo: instancia.abrirFlujoCensoQrDesdeNodo,
+        fechaActual: base.fechaActual,
+        enlazarVistaMisCensosQr: instancia.enlazarVistaMisCensosQr,
         habitacion: instancia.habitacion,
+        movimientosReserva: instancia.movimientosReserva,
         abrirFiltrosModulo: abrirFiltrosModulo
     });
 
@@ -130,11 +133,42 @@ export function ensamblarEntorno(idsPantalla) {
         instancia.reserva.enlazarSincronizacionListado(enlazarSincronizacion);
     }
 
+    function inicializarTablaModulo(nodo, columnas, ordenInicial) {
+        var ajustarOpciones = null;
+        if (nodo.dataset.id === "reserva" && instancia.reserva) {
+            ajustarOpciones = instancia.reserva.configurarOpcionesTabla;
+        } else if ((nodo.dataset.id === "censo" || nodo.dataset.id === "misCensos") && instancia.censo) {
+            ajustarOpciones = instancia.censo.configurarOpcionesTabla;
+        }
+        var api = base.tablas.inicializar(nodo, columnas, ordenInicial, ajustarOpciones);
+        if (nodo && nodo.dataset && nodo.dataset.id === "reserva"
+            && instancia.reserva && typeof instancia.reserva.enlazarTablaDraw === "function"
+            && instancia.movimientosReserva) {
+            instancia.reserva.enlazarTablaDraw(nodo, api, {
+                nodoCeldaDatos: base.tablas.nodoCeldaDatos,
+                crearAcciones: instancia.movimientosReserva.crearAcciones
+            });
+            if (instancia.movimientosReserva.enlazarBotonMovimientoMasivo) {
+                instancia.movimientosReserva.enlazarBotonMovimientoMasivo(nodo);
+            }
+        }
+        if (nodo && nodo.dataset
+            && (nodo.dataset.id === "censo" || nodo.dataset.id === "misCensos")
+            && instancia.censo && typeof instancia.censo.enlazarTablaResponsiveCenso === "function") {
+            instancia.censo.enlazarTablaResponsiveCenso(nodo, api);
+        }
+        return api;
+    }
+
+    var tablas = Object.assign({}, base.tablas, {
+        inicializar: inicializarTablaModulo
+    });
+
     return Object.assign(instancia, {
         modulos: modulos,
         renderizador: renderizador,
         crearPanel: crearPanel,
-        tablas: base.tablas,
+        tablas: tablas,
         prepararCatalogo: base.prepararCatalogo,
         cargar: base.cargar,
         enlazarCargador: function (obtenerNodo) {

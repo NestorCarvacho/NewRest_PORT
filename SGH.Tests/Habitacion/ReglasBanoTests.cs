@@ -21,6 +21,9 @@ public sealed class ReglasBanoTests
     [InlineData("M", "MIXTO", true)]
     [InlineData("F", "HOMBRE", false)]
     [InlineData("F", "F", true)]
+    [InlineData("MIXTO", "MIXTO", true)]
+    [InlineData("MIXTO", "M", false)]
+    [InlineData("MIXTO", "F", false)]
     public void Rn02CompatibleBano(string habitacion, string bano, bool esperado) =>
         Assert.Equal(esperado, ReglasHabitacion.SexoCompatibleBano(habitacion, bano));
 

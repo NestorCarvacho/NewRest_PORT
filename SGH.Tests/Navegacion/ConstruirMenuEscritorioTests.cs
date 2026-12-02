@@ -13,8 +13,10 @@ public sealed class ConstruirMenuEscritorioTests
 
         Assert.Equal(4, menu.Grupos.Count);
         Assert.Equal("Gestión", menu.Grupos[0].Titulo);
+        Assert.Equal("fas fa-bed", menu.Grupos[0].Icono);
         Assert.True(menu.Grupos[0].Columnas[0].Items.Count > 0);
         Assert.Equal("Configuración", menu.Grupos.Single(g => g.EsConfiguracion).Titulo);
+        Assert.Equal("fas fa-cog", menu.Grupos.Single(g => g.EsConfiguracion).Icono);
     }
 
     [Fact]
@@ -64,6 +66,11 @@ public sealed class ConstruirMenuEscritorioTests
         Assert.True(banos.Disponible);
         Assert.Equal(MenuClaves.Banos, banos.ClaveModulo);
         Assert.Equal("/Habitacion/Banos", banos.RutaPagina);
+
+        var tipos = config.Single(i => i.Nombre == "Tipos de cama");
+        Assert.True(tipos.Disponible);
+        Assert.Equal(MenuClaves.TiposCama, tipos.ClaveModulo);
+        Assert.Equal("/Habitacion/TiposCama", tipos.RutaPagina);
     }
 
     [Fact]
@@ -88,6 +95,7 @@ public sealed class ConstruirMenuEscritorioTests
         new(18, "Usuarios", "/app/config/usuario", 4, "side", 6, null),
         new(901, "Habitaciones", "/app/config/habitaciones", 4, "side", 7, null),
         new(902, "Baños", "/app/config/banos", 4, "side", 8, null),
+        new(903, "Tipos de cama", "/app/config/tiposcama", 4, "side", 9, null),
     ];
 
     private static List<MenuPerfilItem> DatosPerfil137() =>

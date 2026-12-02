@@ -11,6 +11,7 @@ public sealed class MidCenso(
     IBuscarCensos buscar,
     IBuscarMisCensos buscarMios,
     IObtenerCatalogoCenso catalogo,
+    IObtenerHabitacionCensoQr habitacionQr,
     IGuardarCensos guardar)
 {
     public const string Ruta = "Mid/MidCenso.cs";
@@ -21,7 +22,8 @@ public sealed class MidCenso(
         Accion("listarrango", "Listar rango", "he_sp_censo_buscar", "Devuelve el censo para cada día del período en una sola petición."),
         Accion("miscensos", "Mis censos", "he_sp_censo_buscar_por_usuario", "Devuelve los censos del usuario."),
         Accion("miscensosrango", "Mis censos rango", "he_sp_censo_buscar_por_usuario", "Mis censos por período en una sola petición."),
-        Accion("catalogo", "Catálogo", "he_sp_censo_listar_catalogo", "Devuelve módulos, pisos y habitaciones."),
+        Accion("catalogo", "Catálogo", "he_sp_censo_listar_catalogo", "Devuelve módulos, pisos, tipos de instalación y habitaciones."),
+        Accion("obtenerhabitacionqr", "Habitación QR", "he_sp_censo_obtener_habitacion_qr", "Detalle de habitación para censo QR."),
         Accion("guardar", "Guardar", "he_sp_censo_guardar", "Guarda las filas del censo."),
         Accion("guardarqr", "Guardar QR", "he_sp_censo_guardar", "Guarda el censo leído desde un código QR.")
     ];
@@ -39,12 +41,20 @@ public sealed class MidCenso(
             "miscensos" => await MiosAsync(filtro, sesion, cancellationToken),
             "miscensosrango" => await MiosRangoAsync(filtro, sesion, cancellationToken),
             "catalogo" => await CatalogoAsync(sesion, cancellationToken),
+            "obtenerhabitacionqr" => await HabitacionQrAsync(filtro, sesion, cancellationToken),
             "guardar" => await GuardarAsync(filtro, sesion, cancellationToken),
             "guardarqr" => await GuardarQrAsync(filtro, sesion, cancellationToken),
             _ => EjecucionMid.Fallo(400, $"La opción '{filtro.Opcion}' no está implementada en el Mid.")
         };
     }
 
+    /// <summary>
+    /// Lista los censos según los filtros proporcionados.
+    /// </summary>
+    /// <param name="filtro">El filtro con los parámetros de la solicitud.</param>
+    /// <param name="sesion">Los datos de la sesión del usuario.</param>
+    /// <param name="cancellationToken">El token de cancelación.</param>
+    /// <returns>El resultado de la operación de listado de censos.</returns>
     private async Task<EjecucionMid> ListarAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         var resultado = await buscar.EjecutarAsync(new SolicitudBuscarCensos(
@@ -64,6 +74,13 @@ public sealed class MidCenso(
         };
     }
 
+    /// <summary>
+    /// Lista los censos en un rango de fechas según los filtros proporcionados.
+    /// </summary>
+    /// <param name="filtro">El filtro con los parámetros de la solicitud.</param>
+    /// <param name="sesion">Los datos de la sesión del usuario.</param>
+    /// <param name="cancellationToken">El token de cancelación.</param>
+    /// <returns>El resultado de la operación de listado de censos en rango.</returns>
     private async Task<EjecucionMid> ListarRangoAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         var desde = LecturaPeticion.FechaOpcional(filtro, "desde");
@@ -116,7 +133,13 @@ public sealed class MidCenso(
         var (filas, truncado) = ReglasConsultaListado.AplicarTopeFilas(acumulado);
         return EjecucionMid.Ok(new { filas, truncado, maxFilas = ReglasConsultaListado.MaxFilas });
     }
-
+    /// <summary>
+    /// Lista mis censos en un rango de fechas según los filtros proporcionados.
+    /// </summary>
+    /// <param name="filtro">El filtro con los parámetros de la solicitud.</param>
+    /// <param name="sesion">Los datos de la sesión del usuario.</param>
+    /// <param name="cancellationToken">El token de cancelación.</param>
+    /// <returns>El resultado de la operación de listado de mis censos en rango.</returns>
     private async Task<EjecucionMid> MiosRangoAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         var desde = LecturaPeticion.FechaOpcional(filtro, "desde");
@@ -149,6 +172,13 @@ public sealed class MidCenso(
         return EjecucionMid.Ok(new { filas, truncado, maxFilas = ReglasConsultaListado.MaxFilas });
     }
 
+    /// <summary>
+    /// Lista mis censos para una fecha específica según los filtros proporcionados.
+    /// </summary>
+    /// <param name="filtro">El filtro con los parámetros de la solicitud.</param>
+    /// <param name="sesion">Los datos de la sesión del usuario.</param>
+    /// <param name="cancellationToken">El token de cancelación.</param>
+    /// <returns>El resultado de la operación de listado de mis censos para la fecha.</returns>
     private async Task<EjecucionMid> MiosAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         var fecha = LecturaPeticion.Fecha(LecturaPeticion.Texto(filtro, "fecha"));
@@ -166,6 +196,12 @@ public sealed class MidCenso(
         };
     }
 
+    /// <summary>
+    /// Obtiene el catálogo de censos para el campamento y empresa mandante de la sesión.
+    /// </summary>
+    /// <param name="sesion">Los datos de la sesión del usuario.</param>
+    /// <param name="cancellationToken">El token de cancelación.</param>
+    /// <returns>El resultado de la operación de obtención del catálogo de censos.</returns>
     private async Task<EjecucionMid> CatalogoAsync(DatosSesion sesion, CancellationToken cancellationToken)
     {
         var resultado = await catalogo.EjecutarAsync(sesion.EmpresaMandanteId, sesion.CampamentoId, cancellationToken);
@@ -177,6 +213,13 @@ public sealed class MidCenso(
         };
     }
 
+    /// <summary>
+    /// Guarda los censos proporcionados para una fecha específica.
+    /// </summary>
+    /// <param name="filtro">El filtro con los parámetros de la solicitud.</param>
+    /// <param name="sesion">Los datos de la sesión del usuario.</param>
+    /// <param name="cancellationToken">El token de cancelación.</param>
+    /// <returns>El resultado de la operación de guardado de censos.</returns>
     private async Task<EjecucionMid> GuardarAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         var fecha = LecturaPeticion.Fecha(LecturaPeticion.Texto(filtro, "fecha"));
@@ -195,34 +238,78 @@ public sealed class MidCenso(
         };
     }
 
-    private Task<EjecucionMid> GuardarQrAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
+    /// <summary>
+    /// Obtiene la información de una habitación a partir de su código QR.
+    /// </summary>
+    /// <param name="filtro">El filtro con los parámetros de la solicitud.</param>
+    /// <param name="sesion">Los datos de la sesión del usuario.</param>
+    /// <param name="cancellationToken">El token de cancelación.</param>
+    /// <returns>El resultado de la operación de obtención de la habitación.</returns>
+    private async Task<EjecucionMid> HabitacionQrAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
+    {
+        var habitacion = LecturaPeticion.Entero(filtro, "habitacionId");
+        if (habitacion <= 0)
+            return EjecucionMid.Fallo(400, "El código QR no contiene una habitación válida.");
+
+        var resultado = await habitacionQr.EjecutarAsync(sesion.CampamentoId, habitacion, cancellationToken);
+        return resultado switch
+        {
+            ResultadoHabitacionCensoQr.Listo listo => EjecucionMid.Ok(listo.Detalle),
+            ResultadoHabitacionCensoQr.NoEncontrada => EjecucionMid.Fallo(404, ReglasCenso.HabitacionAjena),
+            ResultadoHabitacionCensoQr.Rechazado rechazado => EjecucionMid.Fallo(400, rechazado.Mensaje),
+            _ => EjecucionMid.Fallo(400, "No se pudo consultar la habitación.")
+        };
+    }
+
+    /// <summary>
+    /// Guarda la información de censos a partir de un código QR de habitación.
+    /// </summary>
+    /// <param name="filtro">El filtro con los parámetros de la solicitud.</param>
+    /// <param name="sesion">Los datos de la sesión del usuario.</param>
+    /// <param name="cancellationToken">El token de cancelación.</param>
+    /// <returns>El resultado de la operación de guardado de censos por QR.</returns>
+    private async Task<EjecucionMid> GuardarQrAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         var habitacion = LecturaPeticion.Texto(filtro, "habitacionId");
         var cantidad = LecturaPeticion.Texto(filtro, "cantidad");
         var turno = LecturaPeticion.Texto(filtro, "turno");
         if (!int.TryParse(habitacion, out var habitacionId) || habitacionId <= 0)
-            return Task.FromResult(EjecucionMid.Fallo(400, "El código QR no contiene una habitación válida."));
+            return EjecucionMid.Fallo(400, "El código QR no contiene una habitación válida.");
         if (!int.TryParse(cantidad, out var camas) || camas < 0)
-            return Task.FromResult(EjecucionMid.Fallo(400, "La cantidad de camas no es válida."));
+            return EjecucionMid.Fallo(400, "La cantidad de camas no es válida.");
         if (turno is not ("D" or "N" or "A"))
-            return Task.FromResult(EjecucionMid.Fallo(400, "Seleccione un turno válido."));
+            return EjecucionMid.Fallo(400, "Seleccione un turno válido.");
 
         var noche = LecturaPeticion.Texto(filtro, "cantidadNoche");
-        if (turno == "A" && (!int.TryParse(noche, out var cantidadNoche) || cantidadNoche < 0))
-            return Task.FromResult(EjecucionMid.Fallo(400, "La cantidad de camas nocturnas no es válida."));
+        var cantidadNoche = 0;
+        if (turno == "A" && (!int.TryParse(noche, out cantidadNoche) || cantidadNoche < 0))
+            return EjecucionMid.Fallo(400, "La cantidad de camas nocturnas no es válida.");
+
+        var capacidadHabitacion = LecturaPeticion.Entero(filtro, "capacidadHabitacion");
+        var detalle = await habitacionQr.EjecutarAsync(sesion.CampamentoId, habitacionId, cancellationToken);
+        if (detalle is ResultadoHabitacionCensoQr.Listo listo && listo.Detalle.Capacidad > 0)
+            capacidadHabitacion = listo.Detalle.Capacidad;
+        else if (capacidadHabitacion <= 0)
+            capacidadHabitacion = ReglasCenso.MaxCamasAbsoluto;
+
+        var camasDia = turno == "N" ? 0 : camas;
+        var camasNoche = turno == "D" ? 0 : (turno == "N" ? camas : cantidadNoche);
+        var mensajeCapacidad = ReglasCenso.ValidarOcupacionCamas(capacidadHabitacion, turno, camasDia, camasNoche);
+        if (mensajeCapacidad is not null)
+            return EjecucionMid.Fallo(400, mensajeCapacidad);
 
         var filas = new List<FilaGuardarCensoDto>
         {
             new(string.Empty, habitacionId, camas.ToString(), turno == "A" ? "D" : turno)
         };
         if (turno == "A")
-            filas.Add(new FilaGuardarCensoDto(string.Empty, habitacionId, noche ?? "0", "N"));
+            filas.Add(new FilaGuardarCensoDto(string.Empty, habitacionId, cantidadNoche.ToString(), "N"));
 
         var fecha = LecturaPeticion.Fecha(LecturaPeticion.Texto(filtro, "fecha"));
         if (fecha is null)
-            return Task.FromResult(EjecucionMid.Fallo(400, "Debe ingresar la fecha de censo."));
+            return EjecucionMid.Fallo(400, "Debe ingresar la fecha de censo.");
 
-        return GuardarListaAsync(sesion, fecha.Value, filas, cancellationToken);
+        return await GuardarListaAsync(sesion, fecha.Value, filas, cancellationToken);
     }
 
     private async Task<EjecucionMid> GuardarListaAsync(DatosSesion sesion, DateTime fecha, IReadOnlyList<FilaGuardarCensoDto> filas, CancellationToken cancellationToken)
@@ -236,12 +323,16 @@ public sealed class MidCenso(
             _ => EjecucionMid.Fallo(400, "No se pudo guardar el censo.")
         };
     }
-
+    /// <summary>
+    /// Lee las filas de censos desde el filtro de la solicitud.
+    /// </summary>
+    /// <param name="filtro">El filtro con los parámetros de la solicitud.</param>
+    /// <returns>La lista de filas de censos leídas del filtro.</returns>
     private static List<FilaGuardarCensoDto> LeerFilas(FiltroPeticion filtro)
     {
         var lista = LecturaPeticion.Lista(filtro, "filas");
         if (lista is null)
-            return [];
+            return new List<FilaGuardarCensoDto>();
 
         var filas = new List<FilaGuardarCensoDto>();
         foreach (var item in lista.Value.EnumerateArray())

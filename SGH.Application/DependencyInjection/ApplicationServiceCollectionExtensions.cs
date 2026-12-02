@@ -29,10 +29,14 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<IImportarReservas, ImportarReservas>();
         services.AddScoped<IRegistrarMovimientoReserva, RegistrarMovimientoReserva>();
         services.AddScoped<IActualizarReserva, RegistrarMovimientoReserva.ActualizarReserva>();
+        services.AddScoped<IAnularReserva, AnularReserva>();
+        services.AddScoped<IFinalizarReserva, FinalizarReservaCheckout>();
+        services.AddScoped<IReversarMovimientoReserva, ReversarMovimientoReserva>();
         services.AddScoped<IGestionSolicitudes, GestionSolicitudes>();
         services.AddScoped<IBuscarCensos, BuscarCensos>();
         services.AddScoped<IBuscarMisCensos, BuscarMisCensos>();
         services.AddScoped<IObtenerCatalogoCenso, ObtenerCatalogoCenso>();
+        services.AddScoped<IObtenerHabitacionCensoQr, ObtenerHabitacionCensoQr>();
         services.AddScoped<IGuardarCensos, GuardarCensos>();
         services.AddScoped<IConsultarGestionDiaria, ConsultarGestionDiaria>();
         services.AddScoped<IGenerarInformeGeneral, GenerarInformeGeneral>();
@@ -48,6 +52,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<IGestionHabitaciones, GestionHabitaciones>();
         services.AddScoped<MidHabitaciones>();
         services.AddScoped<IServicioMenuPerfil, ServicioMenuPerfil>();
+        services.AddScoped<IFinalizarMasivoReserva, FinalizarMasivoReserva>();
         return services;
     }
 }

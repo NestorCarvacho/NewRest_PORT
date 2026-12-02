@@ -82,9 +82,10 @@ export function crearSolicitud(d) {
         var solicitante = campo(form, "Solicitante", "solicitanteId", "select");
         llenar(solicitante, catalogo.solicitantes, detalle && detalle.usuarioSolicitanteId);
         solicitante.disabled = edicion;
-        var fechaSolicitud = campo(form, "Fecha solicitud", "fechaSolicitud", "date", edicion ? fecha(detalle.fechaSolicitud) : d.fechaActual(), true);
-        var checkIn = campo(form, "Check-in", "fechaCheckIn", "date", edicion ? fecha(detalle.fechaCheckIn) : d.fechaActual(), true);
-        var checkOut = campo(form, "Check-out", "fechaCheckOut", "date", edicion ? fecha(detalle.fechaCheckOut) : d.fechaActual());
+        var fechaSolicitud = campo(form, "Fecha solicitud", "fechaSolicitud", "date", edicion ? fecha(detalle.fechaSolicitud) : "", true);
+        if (!edicion) fechaSolicitud.min = d.fechaActual();
+        var checkIn = campo(form, "Check-in", "fechaCheckIn", "date", edicion ? fecha(detalle.fechaCheckIn) : "");
+        var checkOut = campo(form, "Check-out", "fechaCheckOut", "date", edicion ? fecha(detalle.fechaCheckOut) : "");
         var conTurno = campo(form, "Sistema de turno", "conSistemaTurno", "checkbox", edicion && detalle.conSistemaTurno);
         var turno = campo(form, "Turno", "turnoId", "select", null, true);
         var rotacion = campo(form, "Turno rotación", "turnoRotacionId", "select");
@@ -97,7 +98,14 @@ export function crearSolicitud(d) {
         }
         conTurno.addEventListener("change", actualizarTurnos);
         actualizarTurnos();
-        var email = campo(form, "Correo de contacto", "emailContactoCampamento", "email", edicion ? detalle.emailContactoCampamento : "", true);
+        function correoSugerido(cat) {
+            if (!cat) return "";
+            if (cat.emailEmpresa) return cat.emailEmpresa;
+            if (cat.emailCampamento) return cat.emailCampamento;
+            return "";
+        }
+        var email = campo(form, "Correo de contacto", "emailContactoCampamento", "email",
+            edicion ? (detalle.emailContactoCampamento || "") : correoSugerido(catalogo));
         var telefono = campo(form, "Teléfono", "numeroContactoCampamento", "text", detalle && detalle.numeroContactoCampamento);
         var adc = campo(form, "ADC", "adc", "text", detalle && detalle.adc);
         var unidad = campo(form, "Unidad de negocio", "unidadNegocioId", "select");
@@ -258,6 +266,7 @@ export function crearSolicitud(d) {
                     abrirDetalle(detalle.id);
                 });
             });
+            generar.className = "boton-primario boton-generar-reservas";
             generar.disabled = true;
         }
         var seleccion = new Set();
@@ -273,6 +282,7 @@ export function crearSolicitud(d) {
             encabezado.append(celdaSeleccion);
         }
         var columnasPasajeros = ["Habitación", "Identificador", "Tipo identificador", "Nombre"];
+        if (detalle.estado === "R" || detalle.estado === "A") columnasPasajeros.splice(1, 0, "Nº reserva");
         if (detalle.estado === "P") columnasPasajeros.push("Acciones");
         columnasPasajeros.forEach(function (texto) {
             var th = document.createElement("th");
@@ -293,7 +303,10 @@ export function crearSolicitud(d) {
         }
         function actualizarSeleccion() {
             if (detalle.estado !== "P") return;
-            generar.disabled = seleccion.size === 0;
+            var todosConHabitacion = pasajeros.length > 0 && pasajeros.every(function (p) {
+                return Number(p.habitacionId) > 0;
+            });
+            if (generar) generar.disabled = !todosConHabitacion;
             eliminarSeleccionados.disabled = seleccion.size === 0;
             asignarSeleccionados.disabled = seleccion.size === 0;
             desasignarSeleccionados.disabled = pasajerosSeleccionadosConHabitacion().length === 0;
@@ -374,8 +387,12 @@ export function crearSolicitud(d) {
                 tdSeleccion.append(checkbox);
                 fila.append(tdSeleccion);
             }
-            [pasajero.habitacion || "", pasajero.rut || "", pasajero.tipoIdentificador || "",
-                pasajero.nombrePasajero || "Cupo sin identificar"].forEach(function (valor) {
+            var celdas = [pasajero.habitacion || ""];
+            if (detalle.estado === "R" || detalle.estado === "A")
+                celdas.push(pasajero.numeroReserva ? String(pasajero.numeroReserva) : "—");
+            celdas.push(pasajero.rut || "", pasajero.tipoIdentificador || "",
+                pasajero.nombrePasajero || "Cupo sin identificar");
+            celdas.forEach(function (valor) {
                 var td = document.createElement("td");
                 td.textContent = valor;
                 fila.append(td);
@@ -492,6 +509,7 @@ export function crearSolicitud(d) {
                 if (anterior === id) return true;
                 var habitacion = habitacionesPorId.get(id);
                 if (!habitacion || (ocupacion.get(id) || 0) >= habitacion.cantidadCamasDisponibles) return false;
+                if (!sexoCompatiblePasajero(pasajero.genero, habitacion.sexo)) return false;
                 if (anterior) ocupacion.set(anterior, (ocupacion.get(anterior) || 0) - 1);
                 ocupacion.set(id, (ocupacion.get(id) || 0) + 1);
                 return true;
@@ -549,27 +567,69 @@ export function crearSolicitud(d) {
             function normalizar(texto) {
                 return texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
             }
+            function normalizarCodigoSexo(texto) {
+                if (!texto) return "";
+                var s = String(texto).trim().toUpperCase();
+                if (s === "HOMBRE" || s === "MASCULINO") return "M";
+                if (s === "MUJER" || s === "FEMENINO") return "F";
+                if (s === "OTROS") return "O";
+                return s;
+            }
+            function sexoCompatiblePasajero(generoPasajero, sexoHabitacion) {
+                var p = normalizarCodigoSexo(generoPasajero);
+                if (!p) return false;
+                var h = normalizarCodigoSexo(sexoHabitacion) || "MIXTO";
+                if (p === "O" || p === "MIXTO") return h === "MIXTO";
+                if (h === "MIXTO") return p === "M" || p === "F";
+                return h === p;
+            }
+            function prioridadHabitacionParaPasajero(habitacion, generoPasajero) {
+                var g = normalizarCodigoSexo(generoPasajero);
+                var s = normalizarCodigoSexo(habitacion.sexo) || "MIXTO";
+                if (g && s === g) return 0;
+                if (s === "MIXTO") return 1;
+                return 2;
+            }
+            function referenciaPasajero(pasajero) {
+                return pasajero.nombrePasajero || pasajero.rut || ("cupo " + pasajero.id);
+            }
             function asignarAutomaticamente() {
                 var propuesta = seleccionadas.slice();
                 var ocupacion = calcularOcupacion(propuesta);
-                var visibles = Array.from(controlesHabitacion.keys());
-                var indiceHabitacion = 0;
-                while (propuesta.length < pasajeros.length && indiceHabitacion < visibles.length) {
-                    var id = visibles[indiceHabitacion];
-                    if (aplicarOcupacion(ocupacion, id, pasajeros[propuesta.length])) {
-                        propuesta.push(id);
-                    } else {
-                        indiceHabitacion++;
+                while (propuesta.length < pasajeros.length) {
+                    var pasajero = pasajeros[propuesta.length];
+                    if (!pasajero.genero) {
+                        d.mostrarAviso(ReglasSolicitudHabitacionSinGenero(pasajero), "error");
+                        return;
                     }
-                }
-                if (propuesta.length !== pasajeros.length) {
-                    d.mostrarAviso("No se pudo completar la asignación automática. Pasajeros pendientes: " +
-                        (pasajeros.length - propuesta.length) + ". Revise las habitaciones y filtros.", "error");
-                    return;
+                    var visibles = Array.from(controlesHabitacion.keys()).sort(function (a, b) {
+                        var ha = habitacionesPorId.get(a);
+                        var hb = habitacionesPorId.get(b);
+                        return prioridadHabitacionParaPasajero(ha, pasajero.genero) -
+                            prioridadHabitacionParaPasajero(hb, pasajero.genero);
+                    });
+                    var asignado = false;
+                    for (var indice = 0; indice < visibles.length; indice++) {
+                        var id = visibles[indice];
+                        if (aplicarOcupacion(ocupacion, id, pasajero)) {
+                            propuesta.push(id);
+                            asignado = true;
+                            break;
+                        }
+                    }
+                    if (!asignado) {
+                        d.mostrarAviso("No hay habitación compatible con el género del pasajero " +
+                            referenciaPasajero(pasajero) + ".", "error");
+                        return;
+                    }
                 }
                 seleccionadas = propuesta;
                 actualizarResumen();
                 guardarAsignaciones();
+            }
+            function ReglasSolicitudHabitacionSinGenero(pasajero) {
+                return "El pasajero " + referenciaPasajero(pasajero) +
+                    " no tiene género registrado; no se puede asignar automáticamente.";
             }
             function actualizarResumen() {
                 contador.textContent = "Pasajeros con habitación seleccionada: " + seleccionadas.length + " de " + pasajeros.length;
@@ -684,8 +744,19 @@ export function crearSolicitud(d) {
             var acciones = document.createElement("div");
             acciones.className = "solicitud-acciones";
             acciones.append(boton("Cancelar", function () { abrirDetalle(detalle.id); }), asignar, automatico);
+            var tituloAsignados = document.createElement("h3");
+            tituloAsignados.textContent = "Pasajeros asignados";
+            var cuerpoAsignacion = document.createElement("div");
+            cuerpoAsignacion.className = "solicitud-asignacion-cuerpo";
+            var columnaHabitaciones = document.createElement("div");
+            columnaHabitaciones.className = "solicitud-asignacion-habitaciones";
+            var columnaAsignados = document.createElement("div");
+            columnaAsignados.className = "solicitud-asignacion-asignados";
+            columnaHabitaciones.append(avisoVacio, lista);
+            columnaAsignados.append(tituloAsignados, resumenSeleccion);
+            cuerpoAsignacion.append(columnaHabitaciones, columnaAsignados);
             form.prepend(acciones);
-            form.append(contador, instruccion, siguientePasajero, avisoVacio, lista, resumenSeleccion);
+            form.append(contador, instruccion, siguientePasajero, cuerpoAsignacion);
             mostrarHabitaciones();
             async function guardarAsignaciones() {
                 if (seleccionadas.length !== pasajeros.length) {

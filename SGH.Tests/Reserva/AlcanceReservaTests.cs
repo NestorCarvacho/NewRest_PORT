@@ -78,10 +78,38 @@ public class AlcanceReservaTests
     }
 
     [Fact]
+    public async Task AnularValidaAlcanceYEstado()
+    {
+        var comando = new ComandoReservaFalso();
+        var consulta = new ConsultaReservaFalsa
+        {
+            ReservasPropias = [8],
+            Filas = [new ReservaListada(8, 2, 3, 4, 5, "G", "P", "H", "Asignada", "A",
+                "01/01/2026", "02/01/2026", null, "", "")]
+        };
+        var caso = new AnularReserva(comando, consulta);
+
+        var ajena = await caso.EjecutarAsync(new SolicitudAnularReserva(4, 1, 20, 3), CancellationToken.None);
+        var propia = await caso.EjecutarAsync(new SolicitudAnularReserva(8, 1, 20, 3), CancellationToken.None);
+
+        Assert.IsType<ResultadoAnularReserva.Rechazada>(ajena);
+        Assert.IsType<ResultadoAnularReserva.Anulada>(propia);
+        Assert.Equal(1, comando.Anulaciones);
+    }
+
+    [Fact]
     public async Task ReservaDeOtroCampamentoNoSeActualiza()
     {
         var comando = new ComandoReservaFalso();
-        var consulta = new ConsultaReservaFalsa { ReservasPropias = [12] };
+        var consulta = new ConsultaReservaFalsa
+        {
+            ReservasPropias = [12],
+            Filas =
+            [
+                new ReservaListada(12, 2, 3, 4, 5, "G", "P", "H", "Asignada", "A",
+                    "01/01/2026", "02/01/2026", null, "", "")
+            ]
+        };
         var caso = new RegistrarMovimientoReserva.ActualizarReserva(comando, consulta);
         var fecha = new DateTime(2026, 11, 7, 10, 0, 0);
 
@@ -119,6 +147,9 @@ public class AlcanceReservaTests
 
         public Task<bool> ReservaEstaEnCampamentoAsync(int reservaId, int campamentoId, CancellationToken cancellationToken) =>
             Task.FromResult(ReservasPropias is not null && ReservasPropias.Contains(reservaId));
+
+        public Task<bool> ReservaEstaEnCampamentoMasivoAsync(object reservaId, int campamentoId, CancellationToken cancellationToken) =>
+            Task.FromResult(reservaId is int id && ReservasPropias is not null && ReservasPropias.Contains(id));
     }
 
     private sealed class ComandoReservaFalso : IComandoReserva
@@ -157,5 +188,27 @@ public class AlcanceReservaTests
             Actualizaciones++;
             return Task.CompletedTask;
         }
+
+        public int Anulaciones { get; private set; }
+
+        public int Finalizaciones { get; private set; }
+
+        public Task AnularAsync(int reservaId, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken)
+        {
+            Anulaciones++;
+            return Task.CompletedTask;
+        }
+
+        public Task FinalizarCheckoutAsync(int reservaId, int empresaMandanteId, int usuarioId, CancellationToken cancellationToken)
+        {
+            Finalizaciones++;
+            return Task.CompletedTask;
+        }
+
+        public Task FinalizarMasivoAsync(int reservaId, int campamentoId, int usuarioId, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        public Task ReversarMovimientoAsync(int reservaId, int campamentoId, int usuarioId, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
     }
 }

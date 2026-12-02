@@ -70,12 +70,22 @@ export function crearPanelModulo(dependencias) {
 
         var acciones = {
             "nueva-solicitud": function () { dependencias.solicitud.abrirNueva(); },
-            "censo-qr": function () { dependencias.censoQr.abrir(); },
+            "censo-qr": function () {
+                if (dependencias.abrirFlujoCensoQrDesdeNodo) {
+                    dependencias.abrirFlujoCensoQrDesdeNodo(nodo);
+                    return;
+                }
+                if (dependencias.censoQrFlujo) dependencias.censoQrFlujo.abrir({ fechaCenso: dependencias.fechaActual && dependencias.fechaActual() });
+            },
             "guardar-censo": function () { dependencias.censo.guardar(nodo); },
             "nueva-habitacion": function () { dependencias.habitacion.abrirNuevaHabitacion(); },
             "nuevo-bano": function () { dependencias.habitacion.abrirNuevoBano(); },
             "nuevo-tipo-cama": function () { dependencias.habitacion.abrirNuevoTipoCama(); },
-            "cargar-camas": function () { dependencias.habitacion.abrirImportacionCamas(); }
+            "cargar-camas": function () { dependencias.habitacion.abrirImportacionCamas(); },
+            "movimiento-masivo": function () {
+                if (!dependencias.movimientosReserva || !dependencias.movimientosReserva.movimientoMasivo) return;
+                dependencias.movimientosReserva.movimientoMasivo(nodo);
+            }
         };
         Object.keys(acciones).forEach(function (clave) {
             var boton = barra.querySelector("[data-accion='" + clave + "']");
@@ -84,6 +94,10 @@ export function crearPanelModulo(dependencias) {
 
         var guardarCenso = barra.querySelector("[data-rol='guardar-censo']");
         if (guardarCenso) nodo._guardar = guardarCenso;
+
+        if (id === "reserva" && dependencias.movimientosReserva && dependencias.movimientosReserva.enlazarBotonMovimientoMasivo) {
+            dependencias.movimientosReserva.enlazarBotonMovimientoMasivo(nodo);
+        }
     }
 
     function obtenerPanel(id) {
@@ -106,6 +120,21 @@ export function crearPanelModulo(dependencias) {
         nodo.hidden = true;
         nodo._filtro = modulo.filtroInicial();
         enlazarBarra(nodo, id, modulo);
+        if (id === "misCensos" && typeof dependencias.enlazarVistaMisCensosQr === "function") {
+            dependencias.enlazarVistaMisCensosQr(nodo, {
+                recargarModulo: function () {
+                    var fechaInp = nodo.querySelector("[name='fechaCenso']");
+                    if (fechaInp && fechaInp.value) {
+                        nodo._filtro = Object.assign({}, nodo._filtro || {}, {
+                            desde: fechaInp.value,
+                            hasta: fechaInp.value,
+                            periodoPorRango: false
+                        });
+                    }
+                    return dependencias.cargar(id, { bloquearPantalla: false, avisarConteo: false });
+                }
+            });
+        }
         return nodo;
     }
 
