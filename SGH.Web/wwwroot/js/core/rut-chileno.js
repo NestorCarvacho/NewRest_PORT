@@ -1,4 +1,7 @@
-/** RUT chileno en cliente: formato visual y validación módulo 11 (cuerpo ≥ 7 dígitos). */
+/** RUT chileno: formato visual y validación en el campo (sin avisos globales). */
+
+var MENSAJE_VACIO = "Ingrese el RUT.";
+var MENSAJE_INVALIDO = "Ingrese un RUT válido.";
 
 export function soloDigitosYK(valor) {
     if (!valor) return "";
@@ -25,11 +28,11 @@ export function calcularDv(cuerpo) {
 }
 
 export function validarRut(valor) {
-    var partes = dividirRut(valor);
-    if (!partes) return "El RUT no tiene un formato válido.";
-    if (partes.cuerpo.length < 7) return "El RUT debe tener al menos 7 dígitos en el cuerpo.";
-    if (partes.cuerpo.length > 9) return "El RUT excede la cantidad de dígitos permitida en el cuerpo.";
-    if (calcularDv(partes.cuerpo) !== partes.dv) return "El dígito verificador no corresponde (módulo 11).";
+    var t = (valor || "").trim();
+    if (!t) return MENSAJE_VACIO;
+    var partes = dividirRut(t);
+    if (!partes || partes.cuerpo.length < 7 || partes.cuerpo.length > 9) return MENSAJE_INVALIDO;
+    if (calcularDv(partes.cuerpo) !== partes.dv) return MENSAJE_INVALIDO;
     return null;
 }
 
@@ -46,18 +49,66 @@ export function formatearRut(valor) {
     return formateado + "-" + partes.dv;
 }
 
-export function enlazarCampoRut(input, mostrarAviso) {
+function campoRutDe(input) {
+    return input && input.closest("label.campo");
+}
+
+export function pintarErrorRut(input, mensaje) {
     if (!input) return;
-    input.addEventListener("blur", function () {
-        var t = input.value.trim();
-        if (!t) return;
-        var err = validarRut(t);
-        if (err) {
-            if (mostrarAviso) mostrarAviso(err, "warning");
-            return;
-        }
-        input.value = formatearRut(t);
-    });
+    var campo = campoRutDe(input);
+    if (!campo) return;
+    var ayuda = campo.querySelector(".campo-rut-validacion");
+    if (!ayuda) {
+        ayuda = document.createElement("small");
+        ayuda.className = "campo-rut-validacion";
+        campo.append(ayuda);
+    }
+    var texto = (mensaje || "").trim();
+    ayuda.textContent = texto;
+    ayuda.hidden = texto.length === 0;
+    campo.classList.toggle("campo-error", texto.length > 0);
+    input.setAttribute("aria-invalid", texto.length > 0 ? "true" : "false");
+}
+
+export function limpiarErrorRut(input) {
+    pintarErrorRut(input, "");
+}
+
+export function enlazarCampoRut(input) {
+    if (!input) return;
     input.setAttribute("inputmode", "text");
     input.setAttribute("autocomplete", "off");
+
+    input.addEventListener("input", function () {
+        if (!(input.value || "").trim()) limpiarErrorRut(input);
+    });
+
+    input.addEventListener("blur", function () {
+        var t = (input.value || "").trim();
+        if (!t) {
+            limpiarErrorRut(input);
+            return;
+        }
+        var err = validarRut(t);
+        if (err) {
+            pintarErrorRut(input, err);
+            return;
+        }
+        limpiarErrorRut(input);
+        input.value = formatearRut(t);
+    });
+}
+
+/** Devuelve false si el RUT no es válido (ya pinta el error bajo el input). */
+export function rutValidoEnFormulario(form) {
+    var input = form && form.querySelector("[name='rut']");
+    if (!input) return true;
+    var err = validarRut(input.value);
+    if (err) {
+        pintarErrorRut(input, err);
+        input.focus();
+        return false;
+    }
+    limpiarErrorRut(input);
+    return true;
 }
