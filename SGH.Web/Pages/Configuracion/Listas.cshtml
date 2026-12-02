@@ -9,6 +9,12 @@
         <h1>Listas maestras</h1>
         <button type="button" class="boton boton-primario" data-accion="nuevo" hidden>Nuevo ítem</button>
     </header>
+    <nav class="listas-maestras__lote" aria-label="Lote 2.1.1a">
+        @foreach (var id in Model.Lote211a)
+        {
+            <a class="boton" href="/Configuracion/Listas?IdTabla=@id">@Model.NombreCorto(id)</a>
+        }
+    </nav>
     <div class="listas-maestras__filtros">
         <label>
             Catálogo

@@ -46,6 +46,14 @@ public sealed class MapeoEnlacesMenuTests
         Assert.Equal("/Configuracion/Listas", mapeo.RutaPagina);
     }
 
+    [Fact]
+    public void TryMapear_unidades_negocio_config()
+    {
+        Assert.True(MapeoEnlacesMenu.TryMapear("/app/config/unidadesNegocio", out var mapeo));
+        Assert.Equal(MenuClaves.UnidadesNegocio, mapeo.ClaveModulo);
+        Assert.Equal("/Configuracion/UnidadesNegocio", mapeo.RutaPagina);
+    }
+
     [Theory]
     [InlineData("/app/config/habitaciones", MenuClaves.Habitaciones, "/Habitacion/Datos")]
     [InlineData("/app/config/banos", MenuClaves.Banos, "/Habitacion/Banos")]

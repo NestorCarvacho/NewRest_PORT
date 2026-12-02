@@ -8,14 +8,17 @@ Ver épica [`SGH-2.1-maestros-base.md`](SGH-2.1-maestros-base.md). Este archivo 
 |----|------------|
 | — | Inventario `maestros-listas-inventario.md` + as-is `DOC_MODULO_*` |
 | **2.1.1-SP** | `/Configuracion/Listas` + `MidListas` (plantilla lotes Listas) |
+| **2.1.1a** | Atajos lote IdTabla 1, 5–8, 17 (`CatalogosListasLotes`) |
+| **2.1.4a** | `/Configuracion/UnidadesNegocio` + `MidUnidadesNegocio` |
 
 ## En curso / siguiente
 
 | ID | Acción |
 |----|--------|
 | **2.1.0** | Volcar `Menus` HOTELDB; aclarar 41 vs 40; spike Empresas EF vs SP |
-| **2.1.1a** | Regresión IdTabla 1, 5–8, 17 |
-| **2.1.2–2.1.4** | Empresas, Áreas, UN/DIV/DEP (usar DOC as-is) |
+| **2.1.1b–h** | Resto lotes Listas (misma plantilla) |
+| **2.1.2–2.1.3** | Empresas y Áreas |
+| **2.1.4b–c** | Divisiones y Departamentos |
 | **2.1.5** | QA menú Configuración completo |
 
 ## Patrón técnico Listas

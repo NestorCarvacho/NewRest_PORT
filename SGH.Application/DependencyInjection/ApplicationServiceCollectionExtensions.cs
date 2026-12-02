@@ -59,6 +59,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<MidMenusAdmin>();
         services.AddScoped<MidPoliticasAdmin>();
         services.AddScoped<MidListas>();
+        services.AddScoped<MidUnidadesNegocio>();
         return services;
     }
 }
