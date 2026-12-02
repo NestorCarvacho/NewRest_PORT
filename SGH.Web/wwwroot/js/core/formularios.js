@@ -204,8 +204,11 @@ export function crearFormularios(dependencias) {
         limpiarContenedorSelect2(select);
         if (select._sghSelect2Mousedown) {
             select.removeEventListener("mousedown", select._sghSelect2Mousedown, true);
+            select.removeEventListener("click", select._sghSelect2Mousedown, true);
+            select.removeEventListener("pointerdown", select._sghSelect2Mousedown, true);
             select._sghSelect2Mousedown = null;
         }
+        select.removeAttribute("aria-hidden");
     }
 
     function destruirSelectores(form) {
@@ -214,6 +217,10 @@ export function crearFormularios(dependencias) {
     }
 
     function padreDesplegableSelect2(select) {
+        var panel = document.getElementById("panel-lateral");
+        if (panel && panel.contains(select)) {
+            return window.jQuery(panel);
+        }
         var padre = window.jQuery(select).closest(".campo");
         if (!padre.length) padre = window.jQuery(select).closest("form");
         if (!padre.length) padre = window.jQuery("#panel-cuerpo");
@@ -223,11 +230,16 @@ export function crearFormularios(dependencias) {
 
     function enlazarBloqueosSelectNativo(select) {
         if (select._sghSelect2Mousedown) return;
-        select._sghSelect2Mousedown = function (evento) {
+        function bloquear(evento) {
             evento.preventDefault();
-        };
-        select.addEventListener("mousedown", select._sghSelect2Mousedown, true);
+            evento.stopPropagation();
+        }
+        select._sghSelect2Mousedown = bloquear;
+        select.addEventListener("mousedown", bloquear, true);
+        select.addEventListener("click", bloquear, true);
+        select.addEventListener("pointerdown", bloquear, true);
         select.setAttribute("tabindex", "-1");
+        select.setAttribute("aria-hidden", "true");
     }
 
     function iniciarSelect2En(select) {
