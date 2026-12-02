@@ -6,7 +6,10 @@ function siNo(valor) {
     return valor ? "Sí" : "No";
 }
 
-/** En UI solo MIXTO / HOMBRE / MUJER; el Mid acepta también M/F legados. */
+/*
+ * Documentar las funciones más complejas
+    
+*/
 function tipoSexoBanoParaFormulario(codigo) {
     if (!codigo) return "MIXTO";
     var u = String(codigo).trim().toUpperCase();
@@ -23,6 +26,7 @@ function opcionesTipoSexoBano() {
         { value: "MUJER", text: "Mujer" }
     ];
 }
+
 
 export function crearHabitacion(dependencias) {
     function mid(opcion, datos, enviarMid) {
@@ -159,8 +163,53 @@ export function crearHabitacion(dependencias) {
         return s.length >= 10 ? s.substring(0, 10) : s;
     }
 
+    function etiquetaTipoCama(fila) {
+        return (fila.nombre || "") + " (" + (fila.anchoCm || 0) + " × " + (fila.largoCm || 0) + " cm)";
+    }
+
+    function opcionesTiposCamaDesdeFilas(filas) {
+        return (filas || []).map(function (fila) {
+            return { value: String(fila.id), text: etiquetaTipoCama(fila) };
+        });
+    }
+
     function opcionesTiposCama(catalogo) {
         return dependencias.aOpcion(catalogo.tiposCama || []);
+    }
+
+    /**
+     * Obtiene las opciones de tipos de cama para un formulario, incluyendo la opción seleccionada aunque esté inactiva.
+     * @param {Object} catalogo - El catálogo de tipos de cama.
+     * @param {Object} cama - La cama seleccionada.
+     * @returns {Promise<Array>} - Una promesa que resuelve con la lista de opciones de tipos de cama.
+     */
+    function opcionesTiposCamaParaFormulario(catalogo, cama) {
+        var desdeCatalogo = opcionesTiposCama(catalogo);
+        var promesa = desdeCatalogo.length
+            ? Promise.resolve({ opciones: desdeCatalogo, filas: null })
+            : mid("listartiposcama", { soloActivos: 1 }).then(function (resultado) {
+                var filas = filasDeRespuesta(resultado);
+                if (catalogo && filas.length) {
+                    catalogo.tiposCama = filas.map(function (fila) {
+                        return { id: fila.id, etiqueta: etiquetaTipoCama(fila), padreId: 0 };
+                    });
+                }
+                return { opciones: opcionesTiposCamaDesdeFilas(filas), filas: filas };
+            });
+        return promesa.then(function (paquete) {
+            var lista = paquete.opciones.slice();
+            if (cama && cama.tipoCamaId && !lista.some(function (o) { return o.value === String(cama.tipoCamaId); })) {
+                var texto = cama.tipoCamaNombre
+                    ? cama.tipoCamaNombre + " (" + (cama.tipoCamaAnchoCm || "?") + " × " + (cama.tipoCamaLargoCm || "?") + " cm)"
+                    : ("Tipo " + cama.tipoCamaId);
+                lista.push({ value: String(cama.tipoCamaId), text: texto + " (inactivo)" });
+            }
+            return lista;
+        });
+    }
+
+    function opcionesTiposInstalacion(catalogo) {
+        return dependencias.aOpcion(catalogo.tiposInstalacion || []);
     }
 
     function filaHabitacion(fila) {
@@ -246,6 +295,13 @@ export function crearHabitacion(dependencias) {
         });
     }
 
+    /**
+     * Enlaza los selectores de pabellón y módulo en un formulario, actualizando las opciones de módulo según el pabellón seleccionado.
+     * @param {HTMLFormElement} form - El formulario que contiene los selectores.
+     * @param {Object} catalogo - El catálogo con los pabellones y módulos disponibles.
+     * @param {string|number} pabellonInicial - El valor inicial del pabellón.
+     * @param {string|number} moduloInicial - El valor inicial del módulo.
+     */
     function enlazarPabellonModulo(form, catalogo, pabellonInicial, moduloInicial) {
         var pabellon = form.querySelector("[name='pabellonId']");
         var modulo = form.querySelector("[name='moduloId']");
@@ -277,9 +333,45 @@ export function crearHabitacion(dependencias) {
         abrirFormularioHabitacion("editar", fila);
     }
 
+    function actualizarSelectBanosCompatible(form, sexoHabitacion, valorPreferido) {
+        var select = form.querySelector("[name='banoId']");
+        if (!select) return Promise.resolve();
+        return mid("listarbanos", { soloActivos: 1, sexoHabitacion: sexoHabitacion || "" })
+            .then(filasDeRespuesta)
+            .then(function (filas) {
+                var actual = valorPreferido != null ? String(valorPreferido) : select.value;
+                select.replaceChildren();
+                var vacio = document.createElement("option");
+                vacio.value = "";
+                vacio.textContent = "—";
+                select.append(vacio);
+                dependencias.aOpcion(filas.map(function (b) {
+                    return {
+                        id: b.id,
+                        etiqueta: b.codigoNombre || b.CodigoNombre || ("Baño " + b.id)
+                    };
+                })).forEach(function (op) {
+                    var opt = document.createElement("option");
+                    opt.value = op.value;
+                    opt.textContent = op.text;
+                    select.append(opt);
+                });
+                if (actual && Array.from(select.options).some(function (o) { return o.value === actual; })) {
+                    select.value = actual;
+                } else {
+                    select.value = "";
+                }
+                dependencias.actualizarSelector(select);
+            });
+    }
+
+    /**
+     * Abre el formulario de creación o edición de una habitación.
+     * @param {string} opcion - La opción de formulario ("crear" o "editar").
+     * @param {Object|null} fila - La fila de datos de la habitación a editar, o null para crear una nueva.
+     */
     function abrirFormularioHabitacion(opcion, fila) {
-        var catalogo = obtenerCatalogo() || { pabellones: [], modulos: [], sexos: [], estadosHabitacion: [], banos: [] };
-        var banosOpts = dependencias.aOpcion(catalogo.banos || []);
+        var catalogo = obtenerCatalogo() || { pabellones: [], modulos: [], sexos: [], estadosHabitacion: [], tiposInstalacion: [], banos: [] };
         var esAlta = opcion === "crear";
         var titulo = esAlta ? "Nueva habitación" : "Editar habitación";
         var estados = opcionesEstado(catalogo);
@@ -296,8 +388,12 @@ export function crearHabitacion(dependencias) {
                 dependencias.campo("nombre", "Código / nombre", "text", [], { requerido: true, valor: fila ? fila.nombre : "" })
             ]),
             dependencias.seccion("Características", [
-                dependencias.campo("sexo", "Sexo", "select", opcionesSexo(catalogo), { requerido: true, valor: fila ? fila.sexo : "" }),
-                dependencias.campo("banoId", "Baño", "select", banosOpts, { valor: fila && fila.banoId ? fila.banoId : "" }),
+                dependencias.campo("sexo", "Género", "select", opcionesSexo(catalogo), { requerido: true, valor: fila ? fila.sexo : "" }),
+                dependencias.campo("tipoInstalacionId", "Tipo de alojamiento", "select", opcionesTiposInstalacion(catalogo), {
+                    requerido: true,
+                    valor: fila && fila.tipoInstalacionId ? fila.tipoInstalacionId : ""
+                }),
+                dependencias.campo("banoId", "Baño", "select", [{ value: "", text: "—" }], { valor: fila && fila.banoId ? fila.banoId : "" }),
                 dependencias.campo("cantidadCamas", "N° camas", "number", [], { requerido: true, valor: fila ? fila.cantidadCamas : 1 }),
                 dependencias.campo("estado", "Estado", "select", estados, {
                     sinVacio: estados.length > 0,
@@ -326,6 +422,7 @@ export function crearHabitacion(dependencias) {
                 moduloId: dependencias.numero(datos.moduloId),
                 nombre: (datos.nombre || "").trim(),
                 sexo: datos.sexo,
+                tipoInstalacionId: dependencias.numero(datos.tipoInstalacionId),
                 banoId: dependencias.numero(datos.banoId) || null,
                 cantidadCamas: dependencias.numero(datos.cantidadCamas) || 1,
                 estado: datos.estado,
@@ -344,15 +441,34 @@ export function crearHabitacion(dependencias) {
             });
         });
         enlazarPabellonModulo(form, catalogo, fila ? fila.pabellonId : null, fila ? fila.moduloId : null);
+        var sexoCampo = form.querySelector("[name='sexo']");
+        function sincronizarBanosCompatibles(valorBano) {
+            var sexo = sexoCampo ? sexoCampo.value : (fila ? fila.sexo : "");
+            var preferido = valorBano != null ? valorBano : (fila && fila.banoId ? fila.banoId : "");
+            return actualizarSelectBanosCompatible(form, sexo, preferido);
+        }
+        if (sexoCampo) {
+            sexoCampo.addEventListener("change", function () {
+                sincronizarBanosCompatibles("").catch(function (error) {
+                    dependencias.mostrarAviso(error.message, "error");
+                });
+            });
+        }
+        sincronizarBanosCompatibles(fila && fila.banoId ? fila.banoId : "").catch(function (error) {
+            dependencias.mostrarAviso(error.message, "error");
+        });
         if (!esAlta && fila) {
             mid("obtener", { id: fila.id }).then(function (det) {
                 var min = form.querySelector("[name='minutosMin']");
                 if (min) min.value = String(det.tiempoHigienizacionMin || det.minutosMin || 0);
                 if (det.banoId) {
-                    var bano = form.querySelector("[name='banoId']");
-                    if (bano) {
-                        bano.value = String(det.banoId);
-                        dependencias.actualizarSelector(bano);
+                    sincronizarBanosCompatibles(det.banoId).catch(function () { });
+                }
+                if (det.tipoInstalacionId) {
+                    var tipoAloj = form.querySelector("[name='tipoInstalacionId']");
+                    if (tipoAloj) {
+                        tipoAloj.value = String(det.tipoInstalacionId);
+                        dependencias.actualizarSelector(tipoAloj);
                     }
                 }
             }).catch(function () { });
@@ -588,11 +704,11 @@ export function crearHabitacion(dependencias) {
                         + (cama.habilitada ? " — Habilitada" : " — No habilitada")
                         + estadoPlaza;
                     tarjeta.appendChild(resumen);
-                    var editar = dependencias.boton ? dependencias.boton("Editar inventario", "accion-fila", function () {
+                    var editar = dependencias.boton ? dependencias.boton("Editar", "accion-fila", function () {
                         abrirFormularioCama(fila, cama, catalogo);
                     }) : document.createElement("button");
                     if (!dependencias.boton) {
-                        editar.textContent = "Editar inventario";
+                        editar.textContent = "Editar";
                         editar.addEventListener("click", function () { abrirFormularioCama(fila, cama, catalogo); });
                     }
                     tarjeta.appendChild(editar);
@@ -604,60 +720,41 @@ export function crearHabitacion(dependencias) {
     }
 
     function abrirFormularioCama(habitacion, cama, catalogo) {
-        var tiposOpts = opcionesTiposCama(catalogo);
-        var form = dependencias.formulario([
-            dependencias.seccion("Plaza", [
-                dependencias.campo("codigoCama", "Código", "text", [], {
-                    requerido: true,
-                    valor: cama.codigoCama || ""
-                }),
-                dependencias.campo("tipoCamaId", "Tipo de cama", "select", tiposOpts, {
-                    valor: cama.tipoCamaId ? String(cama.tipoCamaId) : ""
-                }),
-                dependencias.campo("habilitada", "Habilitada (operativa)", "select", [
-                    { value: "1", text: "Sí" },
-                    { value: "0", text: "No" }
-                ], { valor: cama.habilitada ? "1" : "0" }),
-                dependencias.campo("plazaActiva", "Plaza activa (IsActive)", "select", [
-                    { value: "1", text: "Sí — en inventario de la habitación" },
-                    { value: "0", text: "No — baja lógica" }
-                ], { valor: cama.isActive === false || cama.isActive === 0 ? "0" : "1" })
-            ]),
-            dependencias.seccion("Colchón", [
-                dependencias.campo("fechaColchon", "Fecha cambio colchón", "date", [], {
-                    valor: fechaCampo(cama.fechaColchon)
-                }),
-                dependencias.campo("colchonObservacion", "Observación colchón", "textarea", [], {
-                    valor: cama.colchonObservacion || ""
-                })
-            ]),
-            dependencias.seccion("Ropa de cama", [
-                dependencias.campo("fechaCambioRopa", "Fecha cambio ropa", "date", [], {
-                    valor: fechaCampo(cama.fechaCambioRopa)
-                }),
-                dependencias.campo("ropaCamaObservacion", "Observación ropa", "textarea", [], {
-                    valor: cama.ropaCamaObservacion || ""
-                })
-            ])
-        ], "Guardar", true, function (datos) {
-            return mid("guardarcama", {
-                id: cama.id,
-                habitacionId: habitacion.id,
-                codigoCama: (datos.codigoCama || "").trim(),
-                tipoCamaId: dependencias.numero(datos.tipoCamaId) || null,
-                habilitada: datos.habilitada === "1",
-                inactivo: datos.plazaActiva === "0",
-                orden: cama.orden || 0,
-                fechaColchon: datos.fechaColchon || null,
-                colchonObservacion: (datos.colchonObservacion || "").trim() || null,
-                fechaCambioRopa: datos.fechaCambioRopa || null,
-                ropaCamaObservacion: (datos.ropaCamaObservacion || "").trim() || null
-            }).then(function () {
-                dependencias.mostrarAviso("Cama guardada.", "success");
-                return abrirCamasHabitacion(habitacion);
+        opcionesTiposCamaParaFormulario(catalogo, cama).then(function (tiposOpts) {
+            var form = dependencias.formulario([
+                dependencias.seccion("Plaza", [
+                    dependencias.campo("codigoCama", "Código", "text", [], {
+                        requerido: true,
+                        valor: cama.codigoCama || ""
+                    }),
+                    dependencias.campo("tipoCamaId", "Tipo de cama", "select", tiposOpts, {
+                        valor: cama.tipoCamaId ? String(cama.tipoCamaId) : ""
+                    }),
+                    dependencias.campo("estado", "Estado", "select", [
+                        { value: "1", text: "1 — Activa" },
+                        { value: "0", text: "0 — Inactiva" }
+                    ], {
+                        valor: (cama.habilitada && cama.isActive !== false && cama.isActive !== 0) ? "1" : "0"
+                    })
+                ])
+            ], "Guardar", true, function (datos) {
+                return mid("guardarcama", {
+                    id: cama.id,
+                    habitacionId: habitacion.id,
+                    codigoCama: (datos.codigoCama || "").trim(),
+                    tipoCamaId: dependencias.numero(datos.tipoCamaId) || null,
+                    habilitada: datos.estado === "1",
+                    inactivo: datos.estado !== "1",
+                    orden: cama.orden || 0
+                }).then(function () {
+                    dependencias.mostrarAviso("Cama guardada.", "success");
+                    return abrirCamasHabitacion(habitacion);
+                });
             });
+            dependencias.abrirPanel("Editar cama — " + (habitacion.nombre || ""), form);
+        }).catch(function (error) {
+            dependencias.mostrarAviso(error.message, "error");
         });
-        dependencias.abrirPanel("Editar cama — " + (habitacion.nombre || ""), form);
     }
 
   function pintarResultadoImportacion(contenedor, datos) {

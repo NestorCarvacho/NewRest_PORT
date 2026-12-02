@@ -2,7 +2,6 @@ using SGH.Application.Reserva.DTOs;
 using SGH.Application.Reserva.Interfaces;
 using SGH.Application.Sesion;
 using SGH.Domain.Consulta;
-
 namespace SGH.Application.Mid;
 
 public sealed class MidReservas(
@@ -12,7 +11,11 @@ public sealed class MidReservas(
     IImportarReservas importar,
     IPlanillaReservaExcel planilla,
     IRegistrarMovimientoReserva movimiento,
-    IActualizarReserva actualizar)
+    IActualizarReserva actualizar,
+    IAnularReserva anular,
+    IFinalizarReserva finalizar,
+    IReversarMovimientoReserva reversar,
+    IFinalizarMasivoReserva finalizarMasivo)
 {
     public const string Ruta = "Mid/MidReservas.cs";
 
@@ -23,8 +26,14 @@ public sealed class MidReservas(
         Accion("crear", "Crear", "dbo.he_sp_reserva_crear", "Inserta una reserva."),
         Accion("editar", "Editar", "dbo.he_sp_reserva_actualizar", "Actualiza una reserva."),
         Accion("movimiento", "Movimiento", "dbo.he_sp_reserva_registrar_movimiento", "Registra check-in o check-out."),
+        Accion("movimientosmasivo", "Movimiento masivo", "dbo.he_sp_reserva_registrar_movimiento", "Registra check-in masivo."),
+        Accion("anular", "Anular", "dbo.he_sp_reserva_anular", "Anula una reserva."),
+        Accion("finalizar", "Finalizar", "dbo.he_sp_reserva_finalizar_checkout", "Finaliza la reserva tras check-out."),
+        Accion("reversar", "Anular movimiento", "dbo.he_sp_reserva_reversar_movimiento", "Anula (revierte) check-out o check-in según el último movimiento."),
         Accion("importar", "Importar", "dbo.he_sp_reserva_crear", "Crea reservas desde una planilla."),
-        Accion("plantilla", "Plantilla", "planilla", "Devuelve la planilla de importación.")
+        Accion("plantilla", "Plantilla", "planilla", "Devuelve la planilla de importación."),
+        Accion("finalizarmasivo", "Finalizar masivo", "dbo.he_sp_reserva_finalizar_checkout", "Finaliza las reservas seleccionadas."
+        )    
     ];
 
     public async Task<EjecucionMid> EjecutarAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
@@ -45,6 +54,17 @@ public sealed class MidReservas(
                 return await EditarAsync(filtro, sesion, cancellationToken);
             case "movimiento":
                 return await MovimientoAsync(filtro, sesion, cancellationToken);
+            case "movimientosmasivo":
+                return await MovimientosMasivoAsync(filtro, sesion, cancellationToken);
+            case "anular":
+                return await AnularAsync(filtro, sesion, cancellationToken);
+            case "finalizar":
+                return await FinalizarAsync(filtro, sesion, cancellationToken);
+            case "reversar":
+                return await ReversarAsync(filtro, sesion, cancellationToken);
+            case "finalizarmasivo":
+                return await FinalizarMasivoAsync(filtro, sesion, cancellationToken);
+                // return await FinalizarMasivoAsync(filtro, sesion, cancellationToken);
             case "plantilla":
                 return EjecucionMid.Descarga(
                     planilla.CrearPlantilla(),
@@ -65,6 +85,10 @@ public sealed class MidReservas(
         return EjecucionMid.Ok(resultado);
     }
 
+
+    /// <summary>
+    /// Lista las reservas según los filtros proporcionados.
+    /// </summary>
     private async Task<EjecucionMid> ListarAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         var fechaReserva = FechaDia(LecturaPeticion.Texto(filtro, "fechaReserva"));
@@ -117,6 +141,9 @@ public sealed class MidReservas(
         };
     }
 
+    /// <summary>
+    /// Obtiene el catálogo de reservas para la sesión proporcionada.
+    /// </summary>
     private async Task<EjecucionMid> CatalogoAsync(DatosSesion sesion, CancellationToken cancellationToken)
     {
         var resultado = await catalogo.EjecutarAsync(sesion.EmpresaMandanteId, sesion.CampamentoId, cancellationToken);
@@ -128,6 +155,9 @@ public sealed class MidReservas(
         };
     }
 
+    /// <summary>
+    /// Crea una nueva reserva con los datos proporcionados en el filtro.
+    /// </summary>
     private async Task<EjecucionMid> CrearAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         if (!FechaHora(LecturaPeticion.Texto(filtro, "fechaReserva"), out var reserva)
@@ -153,6 +183,9 @@ public sealed class MidReservas(
         };
     }
 
+    /// <summary>
+    /// Edita una reserva existente con los datos proporcionados en el filtro.
+    /// </summary>
     private async Task<EjecucionMid> EditarAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         if (!FechaHora(LecturaPeticion.Texto(filtro, "fechaReserva"), out var reserva)
@@ -183,6 +216,86 @@ public sealed class MidReservas(
         };
     }
 
+    /// <summary>
+    /// Realiza movimientos masivos de reservas según los datos proporcionados en el filtro.
+    /// </summary>
+    private async Task<EjecucionMid> MovimientosMasivoAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
+    {
+        var fecha = LecturaPeticion.Fecha(LecturaPeticion.Texto(filtro, "fecha"));
+        if (fecha is null)
+            return EjecucionMid.Fallo(400, "Seleccione la fecha.");
+        var operacion = LecturaPeticion.Texto(filtro, "operacion") ?? "I";
+        var ids = LecturaPeticion.Enteros(filtro, "reservaIds");
+        if (ids.Count == 0)
+            return EjecucionMid.Fallo(400, "Seleccione al menos una reserva.");
+
+        var exitos = new List<int>();
+        var fallos = new List<object>();
+        foreach (var reservaId in ids.Distinct())
+        {
+            var resultado = await movimiento.EjecutarAsync(new SolicitudMovimientoReserva(
+                reservaId, fecha.Value, sesion.UsuarioId, operacion,
+                sesion.EmpresaMandanteId, sesion.CampamentoId), cancellationToken);
+            if (resultado is ResultadoMovimientoReserva.Registrado)
+                exitos.Add(reservaId);
+            else if (resultado is ResultadoMovimientoReserva.Rechazado rechazado)
+                fallos.Add(new { reservaId, mensaje = rechazado.Mensaje });
+            else
+                fallos.Add(new { reservaId, mensaje = "No se pudo registrar el movimiento." });
+        }
+
+        return EjecucionMid.Ok(new { exitos, fallos });
+    }
+    /// <summary>
+    /// Anula una reserva según los datos proporcionados en el filtro.
+    /// </summary>
+    private async Task<EjecucionMid> AnularAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
+    {
+        var resultado = await anular.EjecutarAsync(new SolicitudAnularReserva(
+            LecturaPeticion.Entero(filtro, "reservaId"),
+            sesion.EmpresaMandanteId, sesion.CampamentoId, sesion.UsuarioId), cancellationToken);
+        return resultado switch
+        {
+            ResultadoAnularReserva.Anulada => EjecucionMid.Ok(new { listo = true }),
+            ResultadoAnularReserva.Rechazada rechazada => EjecucionMid.Fallo(400, rechazada.Mensaje),
+            _ => EjecucionMid.Fallo(400, "No se pudo anular la reserva.")
+        };
+    }
+
+    private async Task<EjecucionMid> FinalizarAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
+    {
+        var resultado = await finalizar.EjecutarAsync(new SolicitudFinalizarReserva(
+            LecturaPeticion.Entero(filtro, "reservaId"),
+            sesion.EmpresaMandanteId, sesion.CampamentoId, sesion.UsuarioId), cancellationToken);
+        return resultado switch
+        {
+            ResultadoFinalizarReserva.Finalizada => EjecucionMid.Ok(new { listo = true }),
+            ResultadoFinalizarReserva.Rechazada rechazada => EjecucionMid.Fallo(400, rechazada.Mensaje),
+            _ => EjecucionMid.Fallo(400, "No se pudo finalizar la reserva.")
+        };
+    }
+    /// <summary>
+    /// Finaliza una reserva según los datos proporcionados en el filtro.
+    /// </summary>
+
+    private async Task<EjecucionMid> ReversarAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
+    {
+        var resultado = await reversar.EjecutarAsync(new SolicitudReversarMovimientoReserva(
+            LecturaPeticion.Entero(filtro, "reservaId"),
+            sesion.EmpresaMandanteId,
+            sesion.CampamentoId,
+            sesion.UsuarioId), cancellationToken);
+        return resultado switch
+        {
+            ResultadoReversarMovimientoReserva.Reversado => EjecucionMid.Ok(new { listo = true }),
+            ResultadoReversarMovimientoReserva.Rechazado rechazado => EjecucionMid.Fallo(400, rechazado.Mensaje),
+            _ => EjecucionMid.Fallo(400, "No se pudo anular el movimiento.")
+        };
+    }
+
+    /// <summary>
+    /// Reversa un movimiento de reserva según los datos proporcionados en el filtro.
+    /// </summary>
     private async Task<EjecucionMid> MovimientoAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         var fecha = LecturaPeticion.Fecha(LecturaPeticion.Texto(filtro, "fecha"));
@@ -204,7 +317,67 @@ public sealed class MidReservas(
             _ => EjecucionMid.Fallo(400, "No se pudo registrar el movimiento.")
         };
     }
+    /// <summary>
+    /// Finaliza múltiples reservas según los datos proporcionados en el filtro.
+    /// </summary>
+    private async Task<EjecucionMid> FinalizarMasivoAsync(
+    FiltroPeticion filtro,
+    DatosSesion sesion,
+    CancellationToken cancellationToken)
+{
+    var ids = LecturaPeticion.Enteros(filtro, "reservaIds")
+        .Where(id => id > 0)
+        .Distinct()
+        .ToList();
 
+    if (ids.Count == 0)
+        return EjecucionMid.Fallo(400, "Seleccione al menos una reserva.");
+
+    var exitos = new List<int>();
+    var fallos = new List<object>();
+
+    foreach (var reservaId in ids)
+    {
+        var resultado = await finalizar.EjecutarAsync(
+            new SolicitudFinalizarReserva(
+                reservaId,
+                sesion.EmpresaMandanteId,
+                sesion.CampamentoId,
+                sesion.UsuarioId),
+            cancellationToken);
+
+        if (resultado is ResultadoFinalizarReserva.Finalizada)
+        {
+            exitos.Add(reservaId);
+        }
+        else if (resultado is ResultadoFinalizarReserva.Rechazada rechazado)
+        {
+            fallos.Add(new
+            {
+                reservaId,
+                mensaje = rechazado.Mensaje
+            });
+        }
+        else
+        {
+            fallos.Add(new
+            {
+                reservaId,
+                mensaje = "No se pudo finalizar la reserva."
+            });
+        }
+    }
+
+    return EjecucionMid.Ok(new
+    {
+        exitos,
+        fallos
+    });
+}
+
+    /// <summary>
+    /// Crea una acción de API con los parámetros proporcionados.
+    /// </summary>
     private static AccionApi Accion(string opcion, string etiqueta, string procedimiento, string descripcion) => new()
     {
         Id = opcion,

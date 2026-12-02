@@ -20,14 +20,22 @@ export function crearEntornoBase() {
     var cargarDeferido = crearCargarDeferido();
     var exportarTabla = crearExportadorTabla();
     var enlazarFormulario = function () { };
+    var interfazFormularios;
 
-    var interfazFormularios = crearFormularios({
+    function cerrarPanel() {
+        var cuerpo = document.getElementById("panel-cuerpo");
+        var form = cuerpo && cuerpo.querySelector("form");
+        if (form && interfazFormularios) interfazFormularios.destruirSelectores(form);
+        panelLateral.cerrar();
+    }
+
+    interfazFormularios = crearFormularios({
         momentoLocal: fechas.momentoLocal,
         enlazar: function (form) {
             enlazarFormulario(form);
             periodoFiltro.enlazarFormulario(form);
         },
-        cerrarPanel: panelLateral.cerrar,
+        cerrarPanel: cerrarPanel,
         mostrarAviso: avisos.mostrarAviso
     });
 
@@ -44,7 +52,7 @@ export function crearEntornoBase() {
         mostrarEstado: avisos.mostrarEstado,
         panelLateral: panelLateral,
         abrirPanel: panelLateral.abrir,
-        cerrarPanel: panelLateral.cerrar,
+        cerrarPanel: cerrarPanel,
         fechas: fechas,
         fechaActual: fechas.fechaActual,
         momentoLocal: fechas.momentoLocal,
@@ -71,6 +79,7 @@ export function crearEntornoBase() {
         contenido: interfazFormularios.contenido,
         aOpcion: interfazFormularios.aOpcion,
         inicializarSelectores: interfazFormularios.inicializarSelectores,
+        destruirSelectores: interfazFormularios.destruirSelectores,
         actualizarSelector: interfazFormularios.actualizarSelector,
         leerFormulario: interfazFormularios.leer,
         setEnlazarFormulario: function (fn) { enlazarFormulario = fn; }

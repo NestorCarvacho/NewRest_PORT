@@ -1,5 +1,6 @@
 using SGH.Application.Habitacion.Interfaces;
 using SGH.Application.Sesion;
+using SGH.Domain.Habitacion;
 using SGH.Domain.Habitacion.Interfaces;
 
 namespace SGH.Application.Mid;
@@ -62,6 +63,13 @@ public sealed class MidHabitaciones(IGestionHabitaciones gestion, IPlanillaCamas
         };
     }
 
+    /// <summary>
+    /// Lista las habitaciones según los filtros proporcionados.
+    /// </summary>
+    /// <param name="filtro">El filtro con los parámetros de la solicitud.</param>
+    /// <param name="sesion">Los datos de la sesión del usuario.</param>
+    /// <param name="cancellationToken">El token de cancelación.</param>
+    /// <returns>El resultado de la operación de listado de habitaciones.</returns>
     private async Task<EjecucionMid> ListarAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         var filas = await gestion.ListarAsync(new FiltroListadoHabitacion(
@@ -77,12 +85,25 @@ public sealed class MidHabitaciones(IGestionHabitaciones gestion, IPlanillaCamas
         return EjecucionMid.Ok(RespuestaListado.ConTope(filas));
     }
 
+    /// <summary>
+    /// Obtiene el catálogo de habitaciones para el campamento y empresa mandante de la sesión.
+    /// </summary>
+    /// <param name="sesion">Los datos de la sesión del usuario.</param>
+    /// <param name="cancellationToken">El token de cancelación.</param>
+    /// <returns>El resultado de la operación de obtención del catálogo.</returns>
     private async Task<EjecucionMid> CatalogoAsync(DatosSesion sesion, CancellationToken cancellationToken)
     {
         var catalogo = await gestion.CatalogoAsync(sesion.CampamentoId, sesion.EmpresaMandanteId, cancellationToken);
         return EjecucionMid.Ok(catalogo);
     }
 
+    /// <summary>
+    /// Obtiene los detalles de una habitación específica.
+    /// </summary>
+    /// <param name="filtro">El filtro con los parámetros de la solicitud.</param>
+    /// <param name="sesion">Los datos de la sesión del usuario.</param>
+    /// <param name="cancellationToken">El token de cancelación.</param>
+    /// <returns>El resultado de la operación de obtención de la habitación.</returns>
     private async Task<EjecucionMid> ObtenerAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         var id = LecturaPeticion.Entero(filtro, "id");
@@ -94,6 +115,14 @@ public sealed class MidHabitaciones(IGestionHabitaciones gestion, IPlanillaCamas
         return EjecucionMid.Ok(detalle);
     }
 
+    /// <summary>
+    /// Guarda los datos de una habitación, ya sea creando una nueva o actualizando una existente.
+    /// </summary>
+    /// <param name="filtro">El filtro con los parámetros de la solicitud.</param>
+    /// <param name="sesion">Los datos de la sesión del usuario.</param>
+    /// <param name="esAlta">Indica si es una creación (true) o actualización (false).</param>
+    /// <param name="cancellationToken">El token de cancelación.</param>
+    /// <returns>El resultado de la operación de guardado.</returns>
     private async Task<EjecucionMid> GuardarAsync(
         FiltroPeticion filtro, DatosSesion sesion, bool esAlta, CancellationToken cancellationToken)
     {
@@ -107,6 +136,13 @@ public sealed class MidHabitaciones(IGestionHabitaciones gestion, IPlanillaCamas
         return EjecucionMid.Ok(new { resultado = true, id = resultado.Id, mensaje = "Habitación guardada." });
     }
 
+    /// <summary>
+    /// Inactiva una habitación específica.
+    /// </summary>
+    /// <param name="filtro">El filtro con los parámetros de la solicitud.</param>
+    /// <param name="sesion">Los datos de la sesión del usuario.</param>
+    /// <param name="cancellationToken">El token de cancelación.</param>
+    /// <returns>El resultado de la operación de inactivación.</returns>
     private async Task<EjecucionMid> InactivarAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         var id = LecturaPeticion.Entero(filtro, "id");
@@ -147,11 +183,24 @@ public sealed class MidHabitaciones(IGestionHabitaciones gestion, IPlanillaCamas
         return EjecucionMid.Ok(new { resultado = true, mensaje = "Habitación inactivada." });
     }
 
+    /// <summary>
+    /// Lista los baños según los filtros proporcionados.
+    /// </summary>
+    /// <param name="filtro">El filtro con los parámetros de la solicitud.</param>
+    /// <param name="sesion">Los datos de la sesión del usuario.</param>
+    /// <param name="cancellationToken">El token de cancelación.</param>
+    /// <returns>El resultado de la operación de listado de baños.</returns>
     private async Task<EjecucionMid> ListarBanosAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         var soloActivos = LecturaPeticion.EnteroOpcional(filtro, "soloActivos") ?? 1;
         var banoId = LecturaPeticion.Entero(filtro, "banoId");
         var filas = await gestion.ListarBanosAsync(sesion.CampamentoId, soloActivos, banoId, cancellationToken);
+        var sexoHabitacion = LecturaPeticion.Texto(filtro, "sexoHabitacion");
+        if (!string.IsNullOrWhiteSpace(sexoHabitacion))
+        {
+            filas = filas.Where(b =>
+                ReglasHabitacion.SexoCompatibleBano(sexoHabitacion, b.TipoSexo)).ToList();
+        }
         return EjecucionMid.Ok(RespuestaListado.ConTope(filas));
     }
 
@@ -174,6 +223,7 @@ public sealed class MidHabitaciones(IGestionHabitaciones gestion, IPlanillaCamas
         return EjecucionMid.Ok(new { resultado = true, id = resultado.Id, mensaje = "Baño guardado." });
     }
 
+    /// <summary>Inactiva un baño del campamento.</summary>
     private async Task<EjecucionMid> InactivarBanoAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         var id = LecturaPeticion.Entero(filtro, "id");
@@ -377,6 +427,8 @@ public sealed class MidHabitaciones(IGestionHabitaciones gestion, IPlanillaCamas
         if (tipoCamaId is 0)
             tipoCamaId = null;
 
+        var incluyeInventarioMandante = PeticionIncluyeInventarioMandante(filtro);
+
         return new DatosGuardarCama(
             LecturaPeticion.Entero(filtro, "id"),
             habitacionId,
@@ -389,8 +441,15 @@ public sealed class MidHabitaciones(IGestionHabitaciones gestion, IPlanillaCamas
             LecturaPeticion.Texto(filtro, "colchonObservacion"),
             LecturaPeticion.FechaOpcional(filtro, "fechaCambioRopa"),
             LecturaPeticion.Texto(filtro, "ropaCamaObservacion"),
+            incluyeInventarioMandante,
             usuarioId);
     }
+
+    private static bool PeticionIncluyeInventarioMandante(FiltroPeticion filtro) =>
+        LecturaPeticion.Campo(filtro, "fechaColchon") is not null
+        || LecturaPeticion.Campo(filtro, "colchonObservacion") is not null
+        || LecturaPeticion.Campo(filtro, "fechaCambioRopa") is not null
+        || LecturaPeticion.Campo(filtro, "ropaCamaObservacion") is not null;
 
     private static DatosGuardarTipoCama? LeerCuerpoTipoCama(FiltroPeticion filtro, int usuarioId, bool esAlta)
     {

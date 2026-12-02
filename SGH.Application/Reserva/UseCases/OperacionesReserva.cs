@@ -2,6 +2,7 @@ using SGH.Application.Reserva.DTOs;
 using SGH.Application.Reserva.Interfaces;
 using SGH.Application.Sesion;
 using SGH.Domain.Reserva;
+using SGH.Domain.Reserva.Entities;
 using SGH.Domain.Reserva.Interfaces;
 
 namespace SGH.Application.Reserva.UseCases;
@@ -196,6 +197,14 @@ public sealed class RegistrarMovimientoReserva : IRegistrarMovimientoReserva
             if (!propia)
                 return new ResultadoActualizacionReserva.Rechazada(ReglasReserva.ReservaAjena);
 
+            var fila = await ObtenerReservaAsync(solicitud.ReservaId, solicitud.CampamentoId, cancellationToken);
+            if (fila is null)
+                return new ResultadoActualizacionReserva.Rechazada(ReglasReserva.ReservaAjena);
+
+            var bloqueoEdicion = ReglasReserva.ValidarEditar(fila.EstadoNumero);
+            if (bloqueoEdicion is not null)
+                return new ResultadoActualizacionReserva.Rechazada(bloqueoEdicion);
+
             await _comando.ActualizarAsync(
                 solicitud.ReservaId, solicitud.EmpresaMandanteId, solicitud.CampamentoId, solicitud.AreaId,
                 solicitud.FechaReserva, solicitud.FechaLlegada, solicitud.FechaSalida,
@@ -203,5 +212,181 @@ public sealed class RegistrarMovimientoReserva : IRegistrarMovimientoReserva
                 solicitud.Estado, solicitud.TieneAgua, solicitud.UsuarioId, cancellationToken);
             return new ResultadoActualizacionReserva.Actualizada();
         }
+
+        private async Task<ReservaListada?> ObtenerReservaAsync(int reservaId, int campamentoId, CancellationToken cancellationToken)
+        {
+            var filas = await _consulta.BuscarAsync(new FiltroReserva(
+                campamentoId, reservaId, 0, "0", 0, "0", null, null, null, null, null, null, null, 0, 0, "0"), cancellationToken);
+            return filas.FirstOrDefault(f => f.Id == reservaId);
+        }
+    }
+}
+
+public sealed class AnularReserva : IAnularReserva
+{
+    private readonly IComandoReserva _comando;
+    private readonly IConsultaReserva _consulta;
+
+    public AnularReserva(IComandoReserva comando, IConsultaReserva consulta)
+    {
+        _comando = comando;
+        _consulta = consulta;
+    }
+
+    public async Task<ResultadoAnularReserva> EjecutarAsync(SolicitudAnularReserva solicitud, CancellationToken cancellationToken)
+    {
+        if (solicitud.UsuarioId <= 0)
+            return new ResultadoAnularReserva.Rechazada("La sesión no tiene un usuario.");
+
+        var alcance = AlcanceSesion.ValidarAlcance(solicitud.EmpresaMandanteId, solicitud.CampamentoId);
+        if (alcance is not null)
+            return new ResultadoAnularReserva.Rechazada(alcance);
+
+        var propia = await _consulta.ReservaEstaEnCampamentoAsync(solicitud.ReservaId, solicitud.CampamentoId, cancellationToken);
+        if (!propia)
+            return new ResultadoAnularReserva.Rechazada(ReglasReserva.ReservaAjena);
+
+        var fila = await ObtenerReservaAsync(solicitud.ReservaId, solicitud.CampamentoId, cancellationToken);
+        if (fila is null)
+            return new ResultadoAnularReserva.Rechazada(ReglasReserva.ReservaAjena);
+
+        var mensaje = ReglasReserva.ValidarAnular(solicitud.ReservaId, fila.EstadoNumero);
+        if (mensaje is not null)
+            return new ResultadoAnularReserva.Rechazada(mensaje);
+
+        await _comando.AnularAsync(
+            solicitud.ReservaId, solicitud.EmpresaMandanteId, solicitud.CampamentoId, solicitud.UsuarioId, cancellationToken);
+        return new ResultadoAnularReserva.Anulada();
+    }
+
+    private async Task<ReservaListada?> ObtenerReservaAsync(int reservaId, int campamentoId, CancellationToken cancellationToken)
+    {
+        var filas = await _consulta.BuscarAsync(new FiltroReserva(
+            campamentoId, reservaId, 0, "0", 0, "0", null, null, null, null, null, null, null, 0, 0, "0"), cancellationToken);
+        return filas.FirstOrDefault(f => f.Id == reservaId);
+    }
+}
+
+public sealed class FinalizarReservaCheckout : IFinalizarReserva
+{
+    private readonly IComandoReserva _comando;
+    private readonly IConsultaReserva _consulta;
+
+    public FinalizarReservaCheckout(IComandoReserva comando, IConsultaReserva consulta)
+    {
+        _comando = comando;
+        _consulta = consulta;
+    }
+
+    public async Task<ResultadoFinalizarReserva> EjecutarAsync(SolicitudFinalizarReserva solicitud, CancellationToken cancellationToken)
+    {
+        if (solicitud.UsuarioId <= 0)
+            return new ResultadoFinalizarReserva.Rechazada("La sesión no tiene un usuario.");
+
+        var alcance = AlcanceSesion.ValidarAlcance(solicitud.EmpresaMandanteId, solicitud.CampamentoId);
+        if (alcance is not null)
+            return new ResultadoFinalizarReserva.Rechazada(alcance);
+
+        var propia = await _consulta.ReservaEstaEnCampamentoAsync(solicitud.ReservaId, solicitud.CampamentoId, cancellationToken);
+        if (!propia)
+            return new ResultadoFinalizarReserva.Rechazada(ReglasReserva.ReservaAjena);
+
+        var filas = await _consulta.BuscarAsync(new FiltroReserva(
+            solicitud.CampamentoId, solicitud.ReservaId, 0, "0", 0, "0", null, null, null, null, null, null, null, 0, 0, "0"), cancellationToken);
+        var fila = filas.FirstOrDefault(f => f.Id == solicitud.ReservaId);
+        if (fila is null)
+            return new ResultadoFinalizarReserva.Rechazada(ReglasReserva.ReservaAjena);
+
+        var mensaje = ReglasReserva.ValidarFinalizar(solicitud.ReservaId, fila.EstadoNumero, fila.CheckOut);
+        if (mensaje is not null)
+            return new ResultadoFinalizarReserva.Rechazada(mensaje);
+
+        await _comando.FinalizarCheckoutAsync(
+            solicitud.ReservaId, solicitud.EmpresaMandanteId, solicitud.UsuarioId, cancellationToken);
+        return new ResultadoFinalizarReserva.Finalizada();
+    }
+}
+
+public sealed class ReversarMovimientoReserva : IReversarMovimientoReserva
+{
+    private readonly IComandoReserva _comando;
+    private readonly IConsultaReserva _consulta;
+
+    public ReversarMovimientoReserva(IComandoReserva comando, IConsultaReserva consulta)
+    {
+        _comando = comando;
+        _consulta = consulta;
+    }
+
+    public async Task<ResultadoReversarMovimientoReserva> EjecutarAsync(
+        SolicitudReversarMovimientoReserva solicitud, CancellationToken cancellationToken)
+    {
+        if (solicitud.UsuarioId <= 0)
+            return new ResultadoReversarMovimientoReserva.Rechazado("La sesión no tiene un usuario.");
+
+        var alcance = AlcanceSesion.ValidarAlcance(solicitud.EmpresaMandanteId, solicitud.CampamentoId);
+        if (alcance is not null)
+            return new ResultadoReversarMovimientoReserva.Rechazado(alcance);
+
+        var propia = await _consulta.ReservaEstaEnCampamentoAsync(solicitud.ReservaId, solicitud.CampamentoId, cancellationToken);
+        if (!propia)
+            return new ResultadoReversarMovimientoReserva.Rechazado(ReglasReserva.ReservaAjena);
+
+        var filas = await _consulta.BuscarAsync(new FiltroReserva(
+            solicitud.CampamentoId, solicitud.ReservaId, 0, "0", 0, "0", null, null, null, null, null, null, null, 0, 0, "0"), cancellationToken);
+        var fila = filas.FirstOrDefault(f => f.Id == solicitud.ReservaId);
+        if (fila is null)
+            return new ResultadoReversarMovimientoReserva.Rechazado(ReglasReserva.ReservaAjena);
+
+        var mensaje = ReglasReserva.ValidarReversarMovimiento(
+            solicitud.ReservaId, fila.EstadoNumero, fila.CheckIn, fila.CheckOut);
+        if (mensaje is not null)
+            return new ResultadoReversarMovimientoReserva.Rechazado(mensaje);
+
+        await _comando.ReversarMovimientoAsync(
+            solicitud.ReservaId, solicitud.CampamentoId, solicitud.UsuarioId, cancellationToken);
+        return new ResultadoReversarMovimientoReserva.Reversado();
+    }
+}
+
+//operacion finalizar reserva
+public sealed class FinalizarMasivoReserva : IFinalizarMasivoReserva
+{
+    private readonly IComandoReserva _comando;
+    private readonly IConsultaReserva _consulta;
+
+    public FinalizarMasivoReserva(IComandoReserva comando, IConsultaReserva consulta)
+    {
+        _comando = comando;
+        _consulta = consulta;
+    }
+
+    public async Task<ResultadoFinalizarMasivoReserva> EjecutarAsync(SolicitudFinalizarMasivoReserva solicitud, CancellationToken cancellationToken)
+    {
+        if (solicitud.UsuarioId <= 0)
+            return new ResultadoFinalizarMasivoReserva.Rechazado("La sesión no tiene un usuario.");
+
+        var alcance = AlcanceSesion.ValidarAlcance(solicitud.EmpresaMandanteId, solicitud.CampamentoId);
+        if (alcance is not null)
+            return new ResultadoFinalizarMasivoReserva.Rechazado(alcance);
+
+        var propia = await _consulta.ReservaEstaEnCampamentoAsync(solicitud.ReservaId, solicitud.CampamentoId, cancellationToken);
+        if (!propia)
+            return new ResultadoFinalizarMasivoReserva.Rechazado(ReglasReserva.ReservaAjena);
+
+        var filas = await _consulta.BuscarAsync(new FiltroReserva(
+            solicitud.CampamentoId, solicitud.ReservaId, 0, "0", 0, "0", null, null, null, null, null, null, null, 0, 0, "0"), cancellationToken);
+        var fila = filas.FirstOrDefault(f => f.Id == solicitud.ReservaId);
+        if (fila is null)
+            return new ResultadoFinalizarMasivoReserva.Rechazado(ReglasReserva.ReservaAjena);
+
+        var mensaje = ReglasReserva.ValidarFinalizarMasivo(
+            solicitud.ReservaId, fila.EstadoNumero, fila.CheckIn, fila.CheckOut);
+        if (mensaje is not null)
+            return new ResultadoFinalizarMasivoReserva.Rechazado(mensaje);
+
+        await _comando.FinalizarMasivoAsync(
+            solicitud.ReservaId, solicitud.CampamentoId, solicitud.UsuarioId, cancellationToken);
+        return new ResultadoFinalizarMasivoReserva.Finalizada();
     }
 }

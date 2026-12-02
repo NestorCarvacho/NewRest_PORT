@@ -19,6 +19,13 @@ export function crearRenderizadorModulos(dependencias) {
     }
 
     function pintar(nodo, filas, modo) {
+        if (modo === "reserva") {
+            nodo._seleccionReserva = new Set();
+            nodo._modoSeleccionMasiva = null;
+            if (dependencias.movimientosReserva && dependencias.movimientosReserva.actualizarBotonMovimientoMasivo) {
+                dependencias.movimientosReserva.actualizarBotonMovimientoMasivo(nodo);
+            }
+        }
         dependencias.tablas.pintar(nodo, filas, function (filaOrigen) {
             return fila(filaOrigen, modo);
         });
@@ -42,8 +49,13 @@ export function crearRenderizadorModulos(dependencias) {
     function sincronizarFila(nodo, id, filaOrigen, modo) {
         dependencias.tablas.sincronizarFila(nodo, id, filaOrigen, function (origen) {
             return fila(origen, modo);
-        }, function (mapeada) {
-            return widgetAcciones(mapeada, modo);
+        }, function (api, indice, mapeada) {
+            var celdaAcciones = dependencias.tablas.nodoCeldaDatos(api, indice, "acciones");
+            if (celdaAcciones) celdaAcciones.replaceChildren(widgetAcciones(mapeada, modo));
+            if (modo === "reserva" && dependencias.reserva.pintarSeleccionMasiva) {
+                var celdaSel = dependencias.tablas.nodoCeldaDatos(api, indice, "seleccionMasiva");
+                if (celdaSel) dependencias.reserva.pintarSeleccionMasiva(celdaSel, mapeada);
+            }
         });
     }
 

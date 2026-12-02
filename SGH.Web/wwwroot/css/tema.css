@@ -103,7 +103,7 @@ html .campo input:disabled,
 html .campo input[readonly],
 html .campo textarea:disabled,
 html .campo textarea[readonly],
-html .campo select:disabled,
+html .campo select:not(.select2-hidden-accessible):disabled,
 html .campo .select2-container--disabled .select2-selection--single,
 html .login-input:disabled,
 html .login-input[readonly],
@@ -119,11 +119,11 @@ html .campo .select2-container--disabled .select2-selection__rendered {
   color: #514842 !important;
 }
 
-html:not([data-tema="claro"]) .campo select {
+html:not([data-tema="claro"]) .campo select:not(.select2-hidden-accessible) {
   color-scheme: dark;
 }
 
-html[data-tema="claro"] .campo select {
+html[data-tema="claro"] .campo select:not(.select2-hidden-accessible) {
   color-scheme: light;
 }
 
@@ -131,7 +131,7 @@ html:not([data-tema="claro"]) .campo input:disabled,
 html:not([data-tema="claro"]) .campo input[readonly],
 html:not([data-tema="claro"]) .campo textarea:disabled,
 html:not([data-tema="claro"]) .campo textarea[readonly],
-html:not([data-tema="claro"]) .campo select:disabled,
+html:not([data-tema="claro"]) .campo select:not(.select2-hidden-accessible):disabled,
 html:not([data-tema="claro"]) .campo .select2-container--disabled .select2-selection--single,
 html:not([data-tema="claro"]) .login-input:disabled,
 html:not([data-tema="claro"]) .login-input[readonly],

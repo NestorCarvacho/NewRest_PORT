@@ -51,12 +51,14 @@ builder.Services.AddSingleton<EmisorCookieSesion>();
 builder.Services.AddSingleton<ClavePendienteAlmacen>();
 builder.Services.AddSingleton<RegistroVentanaIngreso>();
 builder.Services.AddScoped<FiltroPilaAvisos>();
+var minutosSesionOperaciones = builder.Configuration.GetValue("Sesion:MinutosOperaciones", 240);
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(opciones =>
     {
         opciones.LoginPath = "/Cuenta/Login";
         opciones.AccessDeniedPath = "/AccesoDenegado";
         opciones.SlidingExpiration = true;
+        opciones.ExpireTimeSpan = TimeSpan.FromMinutes(minutosSesionOperaciones);
         opciones.Cookie.HttpOnly = true;
         opciones.Cookie.SameSite = SameSiteMode.Lax;
         opciones.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
@@ -143,6 +145,7 @@ builder.Services.AddRazorPages(opciones =>
     opciones.Conventions.AuthorizePage("/Cuenta/Usuarios", PoliticasAplicacion.AdministrarUsuarios);
     opciones.Conventions.AuthorizePage("/Habitacion/Datos", PoliticasAplicacion.GestionarHabitaciones);
     opciones.Conventions.AuthorizePage("/Habitacion/Banos", PoliticasAplicacion.GestionarHabitaciones);
+    opciones.Conventions.AuthorizePage("/Habitacion/TiposCama", PoliticasAplicacion.GestionarHabitaciones);
     opciones.Conventions.AllowAnonymousToPage("/Cuenta/Login");
     opciones.Conventions.AllowAnonymousToPage("/Cuenta/CambiarClave");
     opciones.Conventions.AllowAnonymousToPage("/Cuenta/Salir");
