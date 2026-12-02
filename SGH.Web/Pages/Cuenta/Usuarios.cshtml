@@ -1,0 +1,84 @@
+@page
+@model SGH.Web.Pages.Cuenta.UsuariosModel
+@{
+    ViewData["Title"] = "Usuarios";
+}
+<partial name="_AvisosModuloPost" />
+<section class="seguridad-panel" data-mid="/Cuenta/Mid/MidUsuarios.cs">
+    <header class="seguridad-panel__cabecera">
+        <h1>Administración de usuarios</h1>
+        <button type="button" class="boton boton-primario" id="btn-usuario-nuevo">Nuevo usuario</button>
+    </header>
+    <form class="seguridad-filtros" id="filtros-usuarios">
+        <label>
+            Texto
+            <input type="search" name="texto" autocomplete="off" />
+        </label>
+        <label>
+            RUT
+            <input type="search" name="rut" autocomplete="off" />
+        </label>
+        <label class="seguridad-check">
+            <input type="checkbox" name="incluirInactivos" />
+            Incluir inactivos
+        </label>
+        <button type="submit" class="boton">Buscar</button>
+    </form>
+    <p class="seguridad-paginacion-info" id="usuarios-paginacion-info" aria-live="polite"></p>
+    <div class="tabla-contenedor">
+        <table class="tabla-escritorio" id="tabla-usuarios">
+            <thead>
+                <tr>
+                    <th>RUT</th>
+                    <th>Nombre</th>
+                    <th>Apellidos</th>
+                    <th>Perfil</th>
+                    <th>Activo</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+    <nav class="seguridad-paginacion" id="usuarios-paginacion" aria-label="Paginación"></nav>
+</section>
+
+<dialog id="modal-usuario" class="modal-seguridad">
+    <form id="form-usuario" method="dialog">
+        <h2 id="modal-usuario-titulo">Usuario</h2>
+        <input type="hidden" name="id" id="usuario-id" />
+        <input type="hidden" name="hdnOpcion" id="usuario-opcion" value="crear" />
+        <label>
+            RUT
+            <input name="rut" id="usuario-rut" required maxlength="25" />
+        </label>
+        <label>
+            Nombre
+            <input name="nombre" id="usuario-nombre" required maxlength="100" />
+        </label>
+        <label>
+            Apellidos
+            <input name="apellidos" id="usuario-apellidos" required maxlength="100" />
+        </label>
+        <label>
+            Perfil (Id)
+            <input name="perfilId" id="usuario-perfil-id" type="number" min="1" required />
+        </label>
+        <label id="usuario-clave-wrap">
+            Contraseña
+            <input name="contrasena" id="usuario-contrasena" type="password" autocomplete="new-password" />
+        </label>
+        <label class="seguridad-check">
+            <input type="checkbox" name="inactivo" id="usuario-inactivo" />
+            Inactivo
+        </label>
+        <menu class="modal-seguridad__acciones">
+            <button type="button" class="boton" value="cancel">Cancelar</button>
+            <button type="submit" class="boton boton-primario" value="default">Guardar</button>
+        </menu>
+    </form>
+</dialog>
+
+@section Scripts {
+    <script type="module" src="~/Cuenta/Js/usuarios.js" asp-append-version="true"></script>
+}

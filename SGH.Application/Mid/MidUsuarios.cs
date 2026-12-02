@@ -1,0 +1,130 @@
+using SGH.Application.Sesion;
+using SGH.Domain.Cuenta;
+using SGH.Domain.Cuenta.Interfaces;
+using SGH.Domain.Seguridad;
+using SGH.Domain.Seguridad.Interfaces;
+
+namespace SGH.Application.Mid;
+
+public sealed class MidUsuarios(
+    IConsultaUsuariosAdmin consulta,
+    IComandoUsuariosAdmin comando,
+    IVerificadorContrasena verificador)
+{
+    public const string Ruta = "Mid/MidUsuarios.cs";
+
+    public static readonly IReadOnlyList<AccionApi> Opciones =
+    [
+        Accion("listar", "Listar", "dbo.he_sp_usuario_admin_listar", "Listado paginado de usuarios."),
+        Accion("obtener", "Obtener", "dbo.he_sp_usuario_admin_obtener", "Detalle de usuario."),
+        Accion("crear", "Crear", "dbo.he_sp_usuario_admin_guardar", "Alta de usuario."),
+        Accion("editar", "Editar", "dbo.he_sp_usuario_admin_guardar", "Actualización de usuario.")
+    ];
+
+    public async Task<EjecucionMid> EjecutarAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
+    {
+        var bloqueo = AlcanceSeguridadAdmin.BloquearSiSinMandante(sesion);
+        if (bloqueo is not null)
+            return bloqueo;
+
+        return filtro.Opcion switch
+        {
+            "listar" => await ListarAsync(filtro, sesion, cancellationToken),
+            "obtener" => await ObtenerAsync(filtro, sesion, cancellationToken),
+            "crear" => await GuardarAsync(filtro, sesion, esAlta: true, cancellationToken),
+            "editar" => await GuardarAsync(filtro, sesion, esAlta: false, cancellationToken),
+            _ => EjecucionMid.Fallo(400, $"La opción '{filtro.Opcion}' no está implementada en el Mid.")
+        };
+    }
+
+    private async Task<EjecucionMid> ListarAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
+    {
+        var pagina = LecturaPeticion.Entero(filtro, "pagina");
+        if (pagina <= 0)
+            pagina = 1;
+        var tamano = LecturaPeticion.Entero(filtro, "tamanoPagina");
+        if (tamano <= 0)
+            tamano = ReglasUsuarioAdmin.TamanoPaginaPorDefecto;
+
+        var validacion = ReglasUsuarioAdmin.ValidarListado(pagina, tamano);
+        if (validacion is not null)
+            return EjecucionMid.Fallo(400, validacion);
+
+        var listado = await consulta.ListarAsync(new FiltroListadoUsuariosAdmin(
+            sesion.EmpresaMandanteId,
+            LecturaPeticion.Texto(filtro, "texto"),
+            LecturaPeticion.Texto(filtro, "rut"),
+            !LecturaPeticion.Bandera(filtro, "incluirInactivos"),
+            pagina,
+            tamano), cancellationToken);
+
+        return EjecucionMid.Ok(listado);
+    }
+
+    private async Task<EjecucionMid> ObtenerAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
+    {
+        var id = LecturaPeticion.Entero(filtro, "id");
+        if (id <= 0)
+            return EjecucionMid.Fallo(400, "Seleccione un usuario.");
+
+        var detalle = await consulta.ObtenerAsync(id, sesion.EmpresaMandanteId, cancellationToken);
+        if (detalle is null)
+            return EjecucionMid.Fallo(404, "El usuario no existe.");
+
+        return EjecucionMid.Ok(detalle);
+    }
+
+    private async Task<EjecucionMid> GuardarAsync(
+        FiltroPeticion filtro,
+        DatosSesion sesion,
+        bool esAlta,
+        CancellationToken cancellationToken)
+    {
+        var id = esAlta ? 0 : LecturaPeticion.Entero(filtro, "id");
+        if (!esAlta && id <= 0)
+            return EjecucionMid.Fallo(400, "Seleccione un usuario.");
+
+        var rut = LecturaPeticion.Texto(filtro, "rut");
+        var nombre = LecturaPeticion.Texto(filtro, "nombre");
+        var apellidos = LecturaPeticion.Texto(filtro, "apellidos");
+        var perfilId = LecturaPeticion.Entero(filtro, "perfilId");
+        var contrasena = LecturaPeticion.Texto(filtro, "contrasena");
+
+        var regla = ReglasUsuarioAdmin.ValidarAltaEdicion(rut, nombre, apellidos, perfilId, contrasena, esAlta);
+        if (regla is not null)
+            return EjecucionMid.Fallo(400, regla);
+
+        var activo = !LecturaPeticion.Bandera(filtro, "inactivo");
+        string? hash = null;
+        if (esAlta || !string.IsNullOrWhiteSpace(contrasena))
+            hash = verificador.CrearHashBcrypt(contrasena!.Trim());
+
+        var mandante = LecturaPeticion.Entero(filtro, "empresaMandanteId");
+        if (mandante <= 0)
+            mandante = sesion.EmpresaMandanteId;
+
+        var rutNormalizado = NormalizadorRut.Normalizar(rut)!;
+        var nuevoId = await comando.GuardarAsync(new UsuarioAdminGuardar(
+            esAlta ? null : id,
+            rutNormalizado,
+            nombre!.Trim(),
+            apellidos!.Trim(),
+            perfilId,
+            mandante,
+            activo,
+            hash,
+            sesion.UsuarioId), cancellationToken);
+
+        return EjecucionMid.Ok(new { resultado = true, mensaje = esAlta ? "Usuario creado." : "Usuario actualizado.", id = nuevoId });
+    }
+
+    private static AccionApi Accion(string opcion, string etiqueta, string procedimiento, string descripcion) => new()
+    {
+        Id = opcion,
+        Opcion = opcion,
+        Etiqueta = etiqueta,
+        Mid = Ruta,
+        Procedimiento = procedimiento,
+        Descripcion = descripcion
+    };
+}

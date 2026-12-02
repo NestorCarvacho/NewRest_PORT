@@ -53,6 +53,11 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<MidHabitaciones>();
         services.AddScoped<IServicioMenuPerfil, ServicioMenuPerfil>();
         services.AddScoped<IFinalizarMasivoReserva, FinalizarMasivoReserva>();
+        services.AddScoped<MidUsuarios>();
+        services.AddScoped<MidPerfilesAdmin>();
+        services.AddScoped<MidPerfilesUsuario>();
+        services.AddScoped<MidMenusAdmin>();
+        services.AddScoped<MidPoliticasAdmin>();
         return services;
     }
 }

@@ -10,4 +10,8 @@ public static class MenuClaves
     public const string Habitaciones = "habitaciones";
     public const string Banos = "banos";
     public const string TiposCama = "tiposcama";
+    public const string PerfilesAdmin = "perfilesadmin";
+    public const string PerfilesUsuario = "perfilesusuario";
+    public const string MenusAdmin = "menusadmin";
+    public const string PoliticasAdmin = "politicasadmin";
 }

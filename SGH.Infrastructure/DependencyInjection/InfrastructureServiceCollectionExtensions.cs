@@ -30,6 +30,9 @@ using SGH.Infrastructure.Navegacion.Queries;
 using SGH.Domain.Habitacion.Interfaces;
 using SGH.Infrastructure.Habitacion.Commands;
 using SGH.Infrastructure.Habitacion.Queries;
+using SGH.Domain.Seguridad.Interfaces;
+using SGH.Infrastructure.Seguridad.Queries;
+using SGH.Infrastructure.Seguridad.Commands;
 
 namespace SGH.Infrastructure.DependencyInjection;
 
@@ -80,6 +83,16 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IComandoCama, ComandoCama>();
         services.AddScoped<IConsultaTipoCama, ConsultaTipoCama>();
         services.AddScoped<IComandoTipoCama, ComandoTipoCama>();
+        services.AddScoped<IConsultaUsuariosAdmin, ConsultaUsuariosAdmin>();
+        services.AddScoped<IComandoUsuariosAdmin, ComandoUsuariosAdmin>();
+        services.AddScoped<IConsultaPerfilesAdmin, ConsultaPerfilesAdmin>();
+        services.AddScoped<IComandoPerfilesAdmin, ComandoPerfilesAdmin>();
+        services.AddScoped<IConsultaPerfilesUsuarioAdmin, ConsultaPerfilesUsuarioAdmin>();
+        services.AddScoped<IComandoPerfilesUsuarioAdmin, ComandoPerfilesUsuarioAdmin>();
+        services.AddScoped<IConsultaMenusAdmin, ConsultaMenusAdmin>();
+        services.AddScoped<IComandoMenusAdmin, ComandoMenusAdmin>();
+        services.AddScoped<IConsultaPoliticasAdmin, ConsultaPoliticasAdmin>();
+        services.AddScoped<IComandoPoliticasAdmin, ComandoPoliticasAdmin>();
         return services;
     }
 }

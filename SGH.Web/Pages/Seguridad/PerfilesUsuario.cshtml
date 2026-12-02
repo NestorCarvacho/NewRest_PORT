@@ -1,0 +1,35 @@
+@page
+@model SGH.Web.Pages.Seguridad.PerfilesUsuarioModel
+@{
+    ViewData["Title"] = "Perfiles por usuario";
+}
+<partial name="_AvisosModuloPost" />
+<section class="seguridad-panel" data-mid="/Seguridad/Mid/MidPerfilesUsuario.cs">
+    <header class="seguridad-panel__cabecera">
+        <h1>Asignaciones Perfil–Usuario</h1>
+        <button type="button" class="boton boton-primario" data-accion="nuevo">Nueva asignación</button>
+    </header>
+    <div class="tabla-contenedor">
+        <table class="tabla-escritorio" data-tabla-lista>
+            <thead><tr><th>Id</th><th>Usuario</th><th>Perfil</th><th>Campamento</th><th>Activo</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</section>
+<dialog class="modal-seguridad" data-modal-form>
+    <form method="dialog">
+        <h2 data-modal-titulo>Asignación</h2>
+        <input type="hidden" name="id" />
+        <label>Usuario Id <input name="usuarioId" type="number" min="1" required /></label>
+        <label>Perfil Id <input name="perfilId" type="number" min="1" required /></label>
+        <label>Campamento Id <input name="campamentoId" type="number" min="1" required /></label>
+        <label class="seguridad-check"><input type="checkbox" name="inactivo" /> Inactivo</label>
+        <menu class="modal-seguridad__acciones">
+            <button type="button" class="boton" value="cancel">Cancelar</button>
+            <button type="submit" class="boton boton-primario">Guardar</button>
+        </menu>
+    </form>
+</dialog>
+@section Scripts {
+    <script type="module" src="~/Seguridad/Js/crud-simple.js" asp-append-version="true"></script>
+}
