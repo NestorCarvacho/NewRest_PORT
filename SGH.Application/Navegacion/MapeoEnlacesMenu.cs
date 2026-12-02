@@ -31,6 +31,7 @@ public static class MapeoEnlacesMenu
         ("/app/config/perfilesusuario", new(MenuClaves.PerfilesUsuario, "/Seguridad/PerfilesUsuario", "AdministrarUsuarios", false)),
         ("/app/config/menus", new(MenuClaves.MenusAdmin, "/Seguridad/Menus", "AdministrarUsuarios", false)),
         ("/app/config/politicas", new(MenuClaves.PoliticasAdmin, "/Seguridad/Politicas", "AdministrarUsuarios", false)),
+        ("/app/config/lista", new(MenuClaves.ListasMaestras, "/Configuracion/Listas", "AdministrarUsuarios", false)),
     ];
 
     /// <summary>Rutas API u otros orígenes sin prefijo <c>/app</c>.</summary>
