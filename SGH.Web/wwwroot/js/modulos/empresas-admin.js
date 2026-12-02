@@ -26,14 +26,38 @@ export function crearEmpresasAdmin(dependencias) {
         });
     }
 
-    function opcionesTipo(catalogo) {
-        return dependencias.aOpcion((catalogo.tipos || []).map(function (t) {
+    function opcionesTipo(catalogo, detalle) {
+        var filas = (catalogo.tipos || []).slice();
+        if (detalle && detalle.tipoEmpresa) {
+            var codigo = String(detalle.tipoEmpresa).trim();
+            var yaExiste = filas.some(function (t) {
+                return String(t.valor1 || "").toUpperCase() === codigo.toUpperCase();
+            });
+            if (codigo && !yaExiste) {
+                filas.push({
+                    valor1: codigo,
+                    descripcion: detalle.tipoNombre || codigo
+                });
+            }
+        }
+        return dependencias.aOpcion(filas.map(function (t) {
             return { id: t.valor1, etiqueta: t.descripcion || t.valor1 };
         }));
     }
 
-    function opcionesUnidad(catalogo) {
-        return dependencias.aOpcion((catalogo.unidades || []).map(function (u) {
+    function opcionesUnidad(catalogo, detalle) {
+        var filas = (catalogo.unidades || []).slice();
+        if (detalle && detalle.unidadNegocioId > 0) {
+            var idUnidad = detalle.unidadNegocioId;
+            var yaExiste = filas.some(function (u) { return Number(u.id) === Number(idUnidad); });
+            if (!yaExiste) {
+                filas.push({
+                    id: idUnidad,
+                    nombre: detalle.unidadNegocioNombre || ("Unidad " + idUnidad)
+                });
+            }
+        }
+        return dependencias.aOpcion(filas.map(function (u) {
             return { id: u.id, etiqueta: u.nombre };
         }));
     }
@@ -103,8 +127,12 @@ export function crearEmpresasAdmin(dependencias) {
     function abrirFormulario(detalle) {
         var esEdicion = !!detalle;
         cargarCatalogoFormulario().then(function (catalogo) {
-            var tipos = opcionesTipo(catalogo);
-            var unidades = opcionesUnidad(catalogo);
+            var tipos = opcionesTipo(catalogo, esEdicion ? detalle : null);
+            var unidades = opcionesUnidad(catalogo, esEdicion ? detalle : null);
+            var unidadId = "";
+            if (esEdicion && detalle.unidadNegocioId > 0) {
+                unidadId = String(detalle.unidadNegocioId);
+            }
             var secciones = [
                 dependencias.seccion("Datos", [
                     dependencias.campo("id", "", "hidden", [], {
@@ -126,7 +154,7 @@ export function crearEmpresasAdmin(dependencias) {
                     }),
                     dependencias.campo("unidadNegocioId", "Unidad de negocio", "select", unidades, {
                         busqueda: true,
-                        valor: esEdicion && detalle.unidadNegocioId != null ? String(detalle.unidadNegocioId) : ""
+                        valor: unidadId
                     }),
                     dependencias.campo("email", "Correo", "email", [], {
                         valor: esEdicion ? detalle.email || "" : ""

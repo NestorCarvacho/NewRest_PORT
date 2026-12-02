@@ -78,10 +78,13 @@ public sealed class MidEmpresas(
     private async Task<EjecucionMid> CatalogoAsync(int mineraId, CancellationToken cancellationToken)
     {
         var tipos = await listas.ListarItemsAsync(mineraId, ReglasEmpresa.TipoEmpresaTabla, cancellationToken);
+        var tiposDetalle = tipos
+            .Where(t => !string.Equals(t.Tipo, "Cabecera", StringComparison.OrdinalIgnoreCase))
+            .Where(t => !string.IsNullOrWhiteSpace(t.Valor1));
         var unidades = await consultaUnidades.ListarAsync(mineraId, true, null, cancellationToken);
         return EjecucionMid.Ok(new
         {
-            tipos = tipos.Select(t => new { valor1 = t.Valor1, descripcion = t.Descripcion }),
+            tipos = tiposDetalle.Select(t => new { valor1 = t.Valor1, descripcion = t.Descripcion }),
             unidades
         });
     }
