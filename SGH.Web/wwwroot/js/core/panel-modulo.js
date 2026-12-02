@@ -133,8 +133,8 @@ export function crearPanelModulo(dependencias) {
             dependencias.listas.alMontarPanel(nodo);
         }
         if (id === "listasmaestras" && nodo._filtro && nodo._filtro.idTabla == null) {
-            var idInicial = parseInt(nodo.dataset.idTablaInicial || "5", 10);
-            nodo._filtro.idTabla = idInicial > 0 ? idInicial : 5;
+            var idInicial = parseInt(nodo.dataset.idTablaInicial || "2", 10);
+            nodo._filtro.idTabla = idInicial > 0 ? idInicial : 2;
         }
         if (id === "misCensos" && typeof dependencias.enlazarVistaMisCensosQr === "function") {
             dependencias.enlazarVistaMisCensosQr(nodo, {

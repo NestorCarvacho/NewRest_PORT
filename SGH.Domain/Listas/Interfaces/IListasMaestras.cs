@@ -30,7 +30,10 @@ public interface IConsultaListasMaestras
 {
     Task<int> ResolverMineraIdAsync(int empresaMandanteId, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<ListaCatalogoCabecera>> ListarCatalogosAsync(int mineraId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ListaCatalogoCabecera>> ListarCatalogosAsync(
+        int mineraId,
+        bool soloConDetalleEditable,
+        CancellationToken cancellationToken);
 
     Task<IReadOnlyList<ListaItemFila>> ListarItemsAsync(int mineraId, int idTabla, CancellationToken cancellationToken);
 

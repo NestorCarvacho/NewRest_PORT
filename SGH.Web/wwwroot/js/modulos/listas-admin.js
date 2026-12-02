@@ -2,18 +2,6 @@ import { renderizadorCeldaTruncada } from "../core/celda-truncada.js";
 
 var RUTA_MID = "/Configuracion/Mid/MidListas.cs";
 
-// Misma prioridad que CatalogosListasLotes.Lote2_1_1a (dominio).
-var LOTE_2_1_1A = [1, 5, 6, 7, 8, 17];
-
-var NOMBRES_CORTOS = {
-    1: "Estados solicitud alojamiento",
-    5: "Origen reserva",
-    6: "Estados reserva",
-    7: "Estados cama",
-    8: "Estados habitación",
-    17: "Estados solicitud empresa"
-};
-
 export function crearListasAdmin(dependencias) {
     var catalogosLista = null;
     var catalogoEditable = false;
@@ -26,8 +14,8 @@ export function crearListasAdmin(dependencias) {
     function idTablaInicialDesdeDom() {
         var ancla = document.querySelector('.modulo-anclado[data-id="listasmaestras"]');
         if (!ancla) return 5;
-        var valor = parseInt(ancla.dataset.idTablaInicial || "5", 10);
-        return valor > 0 ? valor : 5;
+        var valor = parseInt(ancla.dataset.idTablaInicial || "2", 10);
+        return valor > 0 ? valor : 2;
     }
 
     function filtroInicial() {
@@ -48,28 +36,13 @@ export function crearListasAdmin(dependencias) {
 
     function etiquetaCatalogo(c) {
         var id = c.idTabla != null ? c.idTabla : c.id;
-        if (NOMBRES_CORTOS[id]) return NOMBRES_CORTOS[id];
         return (c.descripcion || c.valor1 || "Catálogo " + id).trim();
     }
 
     function ordenarCatalogos(filas) {
-        var porId = {};
-        (filas || []).forEach(function (c) {
-            var id = parseInt(c.idTabla, 10);
-            if (id > 0) porId[id] = c;
+        return (filas || []).slice().sort(function (a, b) {
+            return parseInt(a.idTabla, 10) - parseInt(b.idTabla, 10);
         });
-        var ordenados = [];
-        LOTE_2_1_1A.forEach(function (id) {
-            if (porId[id]) {
-                ordenados.push(porId[id]);
-                delete porId[id];
-            }
-        });
-        Object.keys(porId)
-            .map(function (k) { return parseInt(k, 10); })
-            .sort(function (a, b) { return a - b; })
-            .forEach(function (id) { ordenados.push(porId[id]); });
-        return ordenados;
     }
 
     function marcarCatalogoActivo(nodo, idTabla) {
@@ -122,35 +95,27 @@ export function crearListasAdmin(dependencias) {
         if (!nav) return;
         nav.replaceChildren();
 
-        var destacados = [];
-        var resto = [];
-        ordenarCatalogos(filas).forEach(function (c) {
-            var id = parseInt(c.idTabla, 10);
-            if (LOTE_2_1_1A.indexOf(id) >= 0) destacados.push(c);
-            else resto.push(c);
-        });
-
-        if (destacados.length) {
-            var grupoAloj = document.createElement("div");
-            grupoAloj.className = "listas-catalogo-grupo";
-            var tituloAloj = document.createElement("p");
-            tituloAloj.className = "listas-catalogo-grupo-titulo";
-            tituloAloj.textContent = "Alojamiento y reservas";
-            grupoAloj.append(tituloAloj);
-            destacados.forEach(function (c) { grupoAloj.append(crearBotonCatalogo(nodo, c)); });
-            nav.append(grupoAloj);
+        if (!filas || !filas.length) {
+            var vacio = document.createElement("p");
+            vacio.className = "listas-catalogo-grupo-titulo";
+            vacio.textContent = "No hay catálogos editables para esta minera.";
+            nav.append(vacio);
+            return;
         }
 
-        if (resto.length) {
-            var grupoOtros = document.createElement("div");
-            grupoOtros.className = "listas-catalogo-grupo";
-            var tituloOtros = document.createElement("p");
-            tituloOtros.className = "listas-catalogo-grupo-titulo";
-            tituloOtros.textContent = "Otros catálogos";
-            grupoOtros.append(tituloOtros);
-            resto.forEach(function (c) { grupoOtros.append(crearBotonCatalogo(nodo, c)); });
-            nav.append(grupoOtros);
-        }
+        var grupo = document.createElement("div");
+        grupo.className = "listas-catalogo-grupo";
+        var titulo = document.createElement("p");
+        titulo.className = "listas-catalogo-grupo-titulo";
+        titulo.textContent = "Catálogos editables";
+        grupo.append(titulo);
+        ordenarCatalogos(filas).forEach(function (c) { grupo.append(crearBotonCatalogo(nodo, c)); });
+        nav.append(grupo);
+    }
+
+    function primerIdTablaEditable(nodo) {
+        var btn = nodo && nodo.querySelector("[data-id-tabla-catalogo]");
+        return btn ? parseInt(btn.dataset.idTablaCatalogo, 10) : idTablaInicialDesdeDom();
     }
 
     function enlazarCatalogoNav(nodo) {
@@ -158,7 +123,13 @@ export function crearListasAdmin(dependencias) {
         nodo.dataset.catalogoNavEnlazado = "1";
         return cargarCatalogosLista().then(function (filas) {
             pintarCatalogoNav(nodo, filas);
-            var idActivo = (nodo._filtro && nodo._filtro.idTabla) || idTablaInicialDesdeDom();
+            var idSolicitado = (nodo._filtro && nodo._filtro.idTabla) || idTablaInicialDesdeDom();
+            var ids = (filas || []).map(function (c) { return parseInt(c.idTabla, 10); });
+            var idActivo = ids.indexOf(idSolicitado) >= 0 ? idSolicitado : primerIdTablaEditable(nodo);
+            if (idActivo && idActivo !== idSolicitado) {
+                nodo._filtro = Object.assign({}, nodo._filtro || filtroInicial(), { idTabla: idActivo });
+                return seleccionarCatalogo(nodo, idActivo);
+            }
             marcarCatalogoActivo(nodo, idActivo);
             actualizarTituloCatalogo(nodo, idActivo);
         }).catch(function (err) {
@@ -189,7 +160,6 @@ export function crearListasAdmin(dependencias) {
             valor1: origen.valor1 || "",
             descripcion: origen.descripcion || "",
             orden: origen.orden != null ? origen.orden : "",
-            editable: origen.isEditable ? "Sí" : "No",
             _fila: origen
         };
     }
@@ -199,7 +169,7 @@ export function crearListasAdmin(dependencias) {
     }
 
     function columnas() {
-        return ["acciones", "valor1", "descripcion", "orden", "editable"].map(function (clave) {
+        return ["acciones", "valor1", "descripcion", "orden"].map(function (clave) {
             if (clave !== "acciones") return columnaDatos(clave);
             return {
                 data: "acciones",

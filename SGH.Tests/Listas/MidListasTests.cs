@@ -43,7 +43,10 @@ public sealed class MidListasTests
         public Task<int> ResolverMineraIdAsync(int empresaMandanteId, CancellationToken cancellationToken) =>
             Task.FromResult(1);
 
-        public Task<IReadOnlyList<ListaCatalogoCabecera>> ListarCatalogosAsync(int mineraId, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<ListaCatalogoCabecera>> ListarCatalogosAsync(
+            int mineraId,
+            bool soloConDetalleEditable,
+            CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ListaCatalogoCabecera>>([]);
 
         public Task<IReadOnlyList<ListaItemFila>> ListarItemsAsync(int mineraId, int idTabla, CancellationToken cancellationToken) =>
