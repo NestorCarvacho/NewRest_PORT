@@ -48,9 +48,15 @@ export function crearFiltrosModulo(dependencias) {
         form.querySelectorAll("[data-catalogo]").forEach(function (select) {
             var clave = select.getAttribute("data-catalogo");
             var lista = catalogo[clave];
+            if (modo === "usuarios" && clave === "catalogousuarios" && select.dataset.select2Ajax === "1") {
+                llenarSelect(select, [], "Seleccione");
+                return;
+            }
             if (!lista) return;
             var opciones = dependencias.aOpcion(lista);
-            llenarSelect(select, opciones, true);
+            var vacio = (modo === "usuarios" && (clave === "catalogoperfiles" || clave === "catalogousuarios"))
+                ? "Seleccione" : true;
+            llenarSelect(select, opciones, vacio);
         });
     }
 

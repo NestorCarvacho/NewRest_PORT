@@ -267,6 +267,7 @@ export function crearFormularios(dependencias) {
         if (!form) return;
         destruirSelectores(form);
         form.querySelectorAll("select.selector-buscable").forEach(function (select) {
+            if (select.dataset.select2Ajax === "1") return;
             if (selectUsaSelect2(select)) iniciarSelect2En(select);
         });
     }

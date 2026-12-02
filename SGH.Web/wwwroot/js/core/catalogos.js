@@ -54,15 +54,9 @@ export function crearCatalogos(enviar) {
         });
     }
 
-    function cargarCatalogosUsuarios(texto) {
-        return Promise.all([
-            enviar("/Cuenta/Mid/MidUsuarios.cs", { opcion: "catalogoperfiles" }),
-            enviar("/Cuenta/Mid/MidUsuarios.cs", { opcion: "catalogousuarios", texto: texto || "" })
-        ]).then(function (resultados) {
-            usuariosFiltro = {
-                catalogoperfiles: resultados[0],
-                catalogousuarios: resultados[1]
-            };
+    function cargarCatalogosUsuarios() {
+        return enviar("/Cuenta/Mid/MidUsuarios.cs", { opcion: "catalogoperfiles" }).then(function (perfiles) {
+            usuariosFiltro = { catalogoperfiles: perfiles, catalogousuarios: [] };
             usuariosFiltroEn = Date.now();
             return usuariosFiltro;
         });
