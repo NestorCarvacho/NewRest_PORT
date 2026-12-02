@@ -80,7 +80,8 @@ public sealed class MidEmpresas(
         var tipos = await listas.ListarItemsAsync(mineraId, ReglasEmpresa.TipoEmpresaTabla, cancellationToken);
         var tiposDetalle = tipos
             .Where(t => !string.Equals(t.Tipo, "Cabecera", StringComparison.OrdinalIgnoreCase))
-            .Where(t => !string.IsNullOrWhiteSpace(t.Valor1));
+            .Where(t => !string.IsNullOrWhiteSpace(t.Valor1))
+            .Where(t => !string.Equals(t.Valor1, "0", StringComparison.Ordinal));
         var unidades = await consultaUnidades.ListarAsync(mineraId, true, null, cancellationToken);
         return EjecucionMid.Ok(new
         {

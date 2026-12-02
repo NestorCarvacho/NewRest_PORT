@@ -55,7 +55,10 @@ public sealed class MidListas(IConsultaListasMaestras consulta, IComandoListasMa
             return EjecucionMid.Fallo(400, regla);
 
         var filas = await consulta.ListarItemsAsync(mineraId, idTabla, cancellationToken);
-        return EjecucionMid.Ok(filas);
+        var detalle = filas
+            .Where(f => !string.Equals(f.Tipo, "Cabecera", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        return EjecucionMid.Ok(detalle);
     }
 
     private async Task<EjecucionMid> ObtenerAsync(FiltroPeticion filtro, int mineraId, CancellationToken cancellationToken)

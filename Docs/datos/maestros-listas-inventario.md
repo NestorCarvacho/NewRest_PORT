@@ -23,6 +23,8 @@ Columnas relevantes para migración MVC+Mid:
 
 `IdTabla`, `Tipo`, `Descripcion`, `Valor1`, `Orden`, `IsEditable`, auditoría, `MineraId`, `Observacion`.
 
+- **Cabecera vs Detalle:** por cada `IdTabla`, una fila `Tipo = Cabecera` con `Valor1 = 0` guarda el **nombre del catálogo** (p. ej. «Origen Reserva»); los valores de negocio son filas `Tipo = Detalle` (`S`, `R`, `P`, …). Los combos y `MidListas` listar exponen solo detalle.
+
 - **Lectura/escritura legado:** `LIS_ObtieneListas`, `LIS_ObtenerListasPorMinera`, `LIS_GuardaItemLista`, `LIS_EliminaItemLista`.
 - **Consumo NewRest (sin pantalla):** p. ej. `IdTabla = 34` / `Valor1 = 'usrpasshist'` en login; `IdTabla = 1` y `5` en Solicitud/Reserva (ver SP en `SGH.Infrastructure/**/Persistence/*.sql`).
 
