@@ -4,13 +4,16 @@ var RUTA_MID = "/Cuenta/Mid/MidUsuarios.cs";
 
 export function crearUsuariosAdmin(dependencias) {
     var mapaPerfiles = {};
+    var catalogoPerfiles = Promise.resolve();
 
     function traducir(texto) {
         return window.SGHI18n ? window.SGHI18n.traducir(texto) : texto;
     }
 
-    function nombrePerfil(id) {
-        return mapaPerfiles[id] || String(id);
+    function nombrePerfil(id, nombreServidor) {
+        if (nombreServidor) return nombreServidor;
+        if (id != null && mapaPerfiles[id]) return mapaPerfiles[id];
+        return id != null ? String(id) : "";
     }
 
     function filtros() {
@@ -39,6 +42,14 @@ export function crearUsuariosAdmin(dependencias) {
             return { id: f.id, etiqueta: f.etiqueta };
         }));
     }
+
+    function etiquetaPerfil(fila) {
+        return nombrePerfil(fila.perfilId, fila.perfilNombre);
+    }
+
+    catalogoPerfiles = cargarCatalogo(RUTA_MID, "catalogoperfiles")
+        .then(opcionesPerfil)
+        .catch(function () { });
 
     function abrirFormulario(detalle) {
         var esEdicion = !!detalle;
@@ -155,23 +166,23 @@ export function crearUsuariosAdmin(dependencias) {
                 pagina: pagina,
                 tamanoPagina: _data.length
             }).then(function (resp) {
-                var filas = (resp.filas || []).map(function (u) {
-                    return {
-                        id: u.id,
-                        acciones: u,
-                        rut: u.rut,
-                        nombre: u.nombre,
-                        apellidos: u.apellidos,
-                        perfil: nombrePerfil(u.perfilId),
-                        activo: u.isActive ? "Sí" : "No",
-                        _fila: u
-                    };
-                });
-                callback({
-                    draw: _data.draw,
-                    recordsTotal: resp.totalRegistros || 0,
-                    recordsFiltered: resp.totalRegistros || 0,
-                    data: filas
+                return catalogoPerfiles.then(function () {
+                    var filas = (resp.filas || []).map(function (u) {
+                        return {
+                            id: u.id,
+                            rut: u.rut,
+                            nombre: u.nombre,
+                            apellidos: u.apellidos,
+                            perfil: etiquetaPerfil(u),
+                            activo: u.isActive ? "Sí" : "No"
+                        };
+                    });
+                    callback({
+                        draw: _data.draw,
+                        recordsTotal: resp.totalRegistros || 0,
+                        recordsFiltered: resp.totalRegistros || 0,
+                        data: filas
+                    });
                 });
             }).catch(function (err) {
                 dependencias.mostrarAviso(err.message, "error");

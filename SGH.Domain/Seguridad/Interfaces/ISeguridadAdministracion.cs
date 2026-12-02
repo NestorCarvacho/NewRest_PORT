@@ -6,6 +6,7 @@ public sealed record UsuarioAdminListado(
     string Nombre,
     string Apellidos,
     int PerfilId,
+    string? PerfilNombre,
     int EmpresaMandanteId,
     bool IsActive);
 

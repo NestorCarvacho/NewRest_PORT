@@ -46,9 +46,11 @@ BEGIN
             u.Nombre,
             u.Apellidos,
             u.PerfilId,
+            p.Nombre AS PerfilNombre,
             u.EmpresaMandanteId,
             u.IsActive
         FROM dbo.Usuarios AS u WITH (NOLOCK)
+        LEFT JOIN dbo.Perfiles AS p WITH (NOLOCK) ON p.Id = u.PerfilId
         WHERE (@EmpresaMandanteId <= 0 OR u.EmpresaMandanteId = @EmpresaMandanteId)
           AND (@SoloActivos = 0 OR u.IsActive = 1)
           AND (@Rut IS NULL OR LTRIM(RTRIM(@Rut)) = '' OR u.Rut LIKE '%' + LTRIM(RTRIM(@Rut)) + '%')
@@ -68,9 +70,11 @@ BEGIN
             u.Nombre,
             u.Apellidos,
             u.PerfilId,
+            p.Nombre AS PerfilNombre,
             u.EmpresaMandanteId,
             u.IsActive
         FROM dbo.Usuarios AS u WITH (NOLOCK)
+        LEFT JOIN dbo.Perfiles AS p WITH (NOLOCK) ON p.Id = u.PerfilId
         WHERE (@EmpresaMandanteId <= 0 OR u.EmpresaMandanteId = @EmpresaMandanteId)
           AND (@SoloActivos = 0 OR u.IsActive = 1)
           AND (@Rut IS NULL OR LTRIM(RTRIM(@Rut)) = '' OR u.Rut LIKE '%' + LTRIM(RTRIM(@Rut)) + '%')
@@ -86,6 +90,7 @@ BEGIN
         Nombre,
         Apellidos,
         PerfilId,
+        PerfilNombre,
         EmpresaMandanteId,
         IsActive
     FROM Filtrado
