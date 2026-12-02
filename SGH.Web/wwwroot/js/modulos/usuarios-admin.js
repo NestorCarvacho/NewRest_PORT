@@ -1,4 +1,4 @@
-import { cargarCatalogo, inicializarSelect2, poblarSelect } from "/Seguridad/Js/catalogos-seguridad.js";
+import { cargarCatalogo } from "/Seguridad/Js/catalogos-seguridad.js";
 
 var RUTA_MID = "/Cuenta/Mid/MidUsuarios.cs";
 
@@ -32,94 +32,81 @@ export function crearUsuariosAdmin(dependencias) {
         return Promise.resolve({ filas: [], serverSide: true });
     }
 
-    function cargarPerfilesModal() {
-        return cargarCatalogo(RUTA_MID, "catalogoperfiles").then(function (filas) {
-            mapaPerfiles = {};
-            (filas || []).forEach(function (f) { mapaPerfiles[f.id] = f.etiqueta; });
-            var select = document.getElementById("usuario-perfil-id");
-            if (select) {
-                poblarSelect(select, filas);
-                inicializarSelect2(select, { placeholder: "Elegir perfil…" });
-            }
-            return filas;
-        });
+    function opcionesPerfil(filas) {
+        mapaPerfiles = {};
+        (filas || []).forEach(function (f) { mapaPerfiles[f.id] = f.etiqueta; });
+        return dependencias.aOpcion((filas || []).map(function (f) {
+            return { id: f.id, etiqueta: f.etiqueta };
+        }));
     }
 
-    function abrirEdicion(id) {
-        var modal = document.getElementById("modal-usuario");
-        var form = document.getElementById("form-usuario");
-        var selectPerfil = document.getElementById("usuario-perfil-id");
-        if (!modal || !form || !selectPerfil) return;
-
-        Promise.all([
-            cargarPerfilesModal(),
-            dependencias.enviar(RUTA_MID, { opcion: "obtener", id: id })
-        ]).then(function (res) {
-            var u = res[1];
-            document.getElementById("modal-usuario-titulo").textContent = "Editar usuario";
-            document.getElementById("usuario-opcion").value = "editar";
-            document.getElementById("usuario-id").value = u.id;
-            document.getElementById("usuario-rut").value = u.rut;
-            document.getElementById("usuario-nombre").value = u.nombre;
-            document.getElementById("usuario-apellidos").value = u.apellidos;
-            selectPerfil.value = String(u.perfilId);
-            if (window.jQuery) window.jQuery(selectPerfil).trigger("change");
-            document.getElementById("usuario-inactivo").checked = !u.isActive;
-            document.getElementById("usuario-contrasena").required = false;
-            document.getElementById("usuario-contrasena").value = "";
-            document.getElementById("usuario-clave-wrap").hidden = false;
-            modal.showModal();
+    function abrirFormulario(detalle) {
+        var esEdicion = !!detalle;
+        cargarCatalogo(RUTA_MID, "catalogoperfiles").then(function (filas) {
+            var opciones = opcionesPerfil(filas);
+            var secciones = [
+                dependencias.seccion("Datos", [
+                    dependencias.campo("id", "", "hidden", [], {
+                        valor: esEdicion && detalle.id != null ? String(detalle.id) : ""
+                    }),
+                    dependencias.campo("rut", "RUT", "text", [], {
+                        requerido: true,
+                        valor: esEdicion ? detalle.rut || "" : ""
+                    }),
+                    dependencias.campo("nombre", "Nombre", "text", [], {
+                        requerido: true,
+                        valor: esEdicion ? detalle.nombre || "" : ""
+                    }),
+                    dependencias.campo("apellidos", "Apellidos", "text", [], {
+                        requerido: true,
+                        valor: esEdicion ? detalle.apellidos || "" : ""
+                    }),
+                    dependencias.campo("perfilId", "Perfil", "select", opciones, {
+                        requerido: true,
+                        sinVacio: true,
+                        busqueda: true,
+                        valor: esEdicion && detalle.perfilId != null ? String(detalle.perfilId) : ""
+                    }),
+                    dependencias.campo("contrasena", esEdicion ? "Contraseña (opcional)" : "Contraseña", "password", [], {
+                        requerido: !esEdicion
+                    }),
+                    dependencias.campo("inactivo", "Inactivo", "checkbox", [], {
+                        interruptor: true,
+                        valor: esEdicion ? !detalle.isActive : false
+                    })
+                ])
+            ];
+            var form = dependencias.formulario(secciones, "Guardar", !esEdicion, function (datos) {
+                var id = datos.id ? parseInt(datos.id, 10) : 0;
+                return dependencias.enviar(RUTA_MID, {
+                    opcion: esEdicion ? "editar" : "crear",
+                    id: esEdicion ? id : undefined,
+                    rut: datos.rut,
+                    nombre: datos.nombre,
+                    apellidos: datos.apellidos,
+                    perfilId: parseInt(datos.perfilId, 10),
+                    inactivo: datos.inactivo === true,
+                    contrasena: datos.contrasena || ""
+                }).then(function (res) {
+                    dependencias.mostrarAviso(res.mensaje || "Guardado.", "success");
+                    return dependencias.cargar("usuarios", { bloquearPantalla: false, avisarConteoFilas: false });
+                });
+            });
+            dependencias.inicializarSelectores(form);
+            dependencias.abrirPanel(esEdicion ? "Editar usuario" : "Nuevo usuario", form);
         }).catch(function (err) {
             dependencias.mostrarAviso(err.message, "error");
         });
     }
 
-    function abrirNuevo() {
-        var modal = document.getElementById("modal-usuario");
-        var form = document.getElementById("form-usuario");
-        if (!modal || !form) {
-            dependencias.mostrarAviso("No se encontró el formulario de usuario en la página.", "error");
-            return;
-        }
-        document.getElementById("modal-usuario-titulo").textContent = "Nuevo usuario";
-        document.getElementById("usuario-opcion").value = "crear";
-        document.getElementById("usuario-id").value = "";
-        form.reset();
-        document.getElementById("usuario-clave-wrap").hidden = false;
-        document.getElementById("usuario-contrasena").required = true;
-        cargarPerfilesModal().then(function () { modal.showModal(); });
+    function abrirEdicion(id) {
+        dependencias.enviar(RUTA_MID, { opcion: "obtener", id: id })
+            .then(function (u) { abrirFormulario(u); })
+            .catch(function (err) { dependencias.mostrarAviso(err.message, "error"); });
     }
 
-    function enlazarModal() {
-        var modal = document.getElementById("modal-usuario");
-        var form = document.getElementById("form-usuario");
-        var selectPerfil = document.getElementById("usuario-perfil-id");
-        if (!modal || !form || form.dataset.enlazadoUsuarios) return;
-        form.dataset.enlazadoUsuarios = "1";
-
-        form.addEventListener("submit", function (evento) {
-            evento.preventDefault();
-            var opcion = document.getElementById("usuario-opcion").value;
-            dependencias.enviar(RUTA_MID, {
-                opcion: opcion,
-                id: parseInt(document.getElementById("usuario-id").value, 10) || undefined,
-                rut: document.getElementById("usuario-rut").value,
-                nombre: document.getElementById("usuario-nombre").value,
-                apellidos: document.getElementById("usuario-apellidos").value,
-                perfilId: parseInt(selectPerfil.value, 10),
-                inactivo: document.getElementById("usuario-inactivo").checked,
-                contrasena: document.getElementById("usuario-contrasena").value
-            }).then(function (res) {
-                modal.close();
-                dependencias.mostrarAviso(res.mensaje || "Guardado.", "exito");
-                var nodo = document.querySelector('.modulo[data-id="usuarios"]');
-                if (nodo && nodo._tabla && nodo._tabla.ajax) nodo._tabla.ajax.reload();
-            }).catch(function (err) {
-                dependencias.mostrarAviso(err.message, "error");
-            });
-        });
-
-        form.querySelector('[value="cancel"]')?.addEventListener("click", function () { modal.close(); });
+    function abrirNuevo() {
+        abrirFormulario(null);
     }
 
     function columnas() {
@@ -198,9 +185,6 @@ export function crearUsuariosAdmin(dependencias) {
         };
         if (opciones.responsive) opciones.responsive.details = false;
     }
-
-    enlazarModal();
-    cargarPerfilesModal().catch(function () { });
 
     return {
         filtros: filtros,
