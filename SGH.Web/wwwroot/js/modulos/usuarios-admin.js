@@ -171,6 +171,7 @@ export function crearUsuariosAdmin(dependencias) {
                 var filas = (resp.filas || []).map(function (u) {
                     return {
                         id: u.id,
+                        acciones: u,
                         rut: u.rut,
                         nombre: u.nombre,
                         apellidos: u.apellidos,
