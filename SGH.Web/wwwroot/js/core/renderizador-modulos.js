@@ -8,6 +8,10 @@ export function crearRenderizadorModulos(dependencias) {
         }
         if (modo === "empresas" && dependencias.empresas) return dependencias.empresas.fila(filaOrigen);
         if (modo === "listasmaestras" && dependencias.listas) return dependencias.listas.fila(filaOrigen);
+        if (modo === "unidadesnegocio" && dependencias.unidadesNegocio) return dependencias.unidadesNegocio.fila(filaOrigen);
+        if (modo === "divisiones" && dependencias.divisiones) return dependencias.divisiones.fila(filaOrigen);
+        if (modo === "departamentos" && dependencias.departamentos) return dependencias.departamentos.fila(filaOrigen);
+        if (modo === "areasempresa" && dependencias.areasEmpresa) return dependencias.areasEmpresa.fila(filaOrigen);
         return dependencias.reserva.fila(filaOrigen);
     }
 
@@ -20,6 +24,10 @@ export function crearRenderizadorModulos(dependencias) {
         if (modo === "usuarios" && dependencias.usuarios) return dependencias.usuarios.columnas();
         if (modo === "empresas" && dependencias.empresas) return dependencias.empresas.columnas();
         if (modo === "listasmaestras" && dependencias.listas) return dependencias.listas.columnas();
+        if (modo === "unidadesnegocio" && dependencias.unidadesNegocio) return dependencias.unidadesNegocio.columnas();
+        if (modo === "divisiones" && dependencias.divisiones) return dependencias.divisiones.columnas();
+        if (modo === "departamentos" && dependencias.departamentos) return dependencias.departamentos.columnas();
+        if (modo === "areasempresa" && dependencias.areasEmpresa) return dependencias.areasEmpresa.columnas();
         return dependencias.reserva.columnas(modo, dependencias.movimientosReserva.crearAcciones);
     }
 

@@ -31,7 +31,11 @@ export function ensamblarEntorno(idsPantalla) {
         movimientosHabitacion: null,
         usuarios: null,
         empresas: null,
-        listas: null
+        listas: null,
+        unidadesNegocio: null,
+        divisiones: null,
+        departamentos: null,
+        areasEmpresa: null
     };
     var modulos = {};
 
@@ -53,7 +57,11 @@ export function ensamblarEntorno(idsPantalla) {
         movimientosHabitacion: instancia.movimientosHabitacion,
         usuarios: instancia.usuarios,
         empresas: instancia.empresas,
-        listas: instancia.listas
+        listas: instancia.listas,
+        unidadesNegocio: instancia.unidadesNegocio,
+        divisiones: instancia.divisiones,
+        departamentos: instancia.departamentos,
+        areasEmpresa: instancia.areasEmpresa
     });
     var abrirFiltrosModulo = crearFiltrosModulo({
         prepararCatalogo: base.prepararCatalogo,
@@ -77,6 +85,12 @@ export function ensamblarEntorno(idsPantalla) {
             ? instancia.usuarios.enlazarFiltrosModulo.bind(instancia.usuarios) : null,
         enlazarFiltrosListas: instancia.listas && instancia.listas.enlazarFiltrosModulo
             ? instancia.listas.enlazarFiltrosModulo.bind(instancia.listas) : null,
+        enlazarFiltrosDivisiones: instancia.divisiones && instancia.divisiones.enlazarFiltrosModulo
+            ? instancia.divisiones.enlazarFiltrosModulo.bind(instancia.divisiones) : null,
+        enlazarFiltrosDepartamentos: instancia.departamentos && instancia.departamentos.enlazarFiltrosModulo
+            ? instancia.departamentos.enlazarFiltrosModulo.bind(instancia.departamentos) : null,
+        enlazarFiltrosAreasEmpresa: instancia.areasEmpresa && instancia.areasEmpresa.enlazarFiltrosModulo
+            ? instancia.areasEmpresa.enlazarFiltrosModulo.bind(instancia.areasEmpresa) : null,
         enlazarFiltrosCenso: instancia.censo ? instancia.censo.enlazar.bind(instancia.censo) : null,
         sincronizarFiltrosCenso: instancia.censo ? instancia.censo.sincronizarFiltros.bind(instancia.censo) : null,
         enlazarPeriodoCenso: instancia.censo ? instancia.censo.enlazarPeriodoCenso.bind(instancia.censo) : null,
@@ -104,6 +118,10 @@ export function ensamblarEntorno(idsPantalla) {
         usuarios: instancia.usuarios,
         empresas: instancia.empresas,
         listas: instancia.listas,
+        unidadesNegocio: instancia.unidadesNegocio,
+        divisiones: instancia.divisiones,
+        departamentos: instancia.departamentos,
+        areasEmpresa: instancia.areasEmpresa,
         abrirFiltrosModulo: abrirFiltrosModulo
     });
 
@@ -120,6 +138,10 @@ export function ensamblarEntorno(idsPantalla) {
         usuarios: instancia.usuarios,
         empresas: instancia.empresas,
         listas: instancia.listas,
+        unidadesNegocio: instancia.unidadesNegocio,
+        divisiones: instancia.divisiones,
+        departamentos: instancia.departamentos,
+        areasEmpresa: instancia.areasEmpresa,
         mostrarEstado: base.mostrarEstado,
             mostrarAviso: base.mostrarAviso,
             bloquearPantalla: base.bloquearPantalla,

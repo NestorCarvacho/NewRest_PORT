@@ -2,73 +2,13 @@
 @model SGH.Web.Pages.Configuracion.DepartamentosModel
 @{
     ViewData["Title"] = "Departamentos";
+    ViewData["ModuloId"] = "departamentos";
 }
-<partial name="_AvisosModuloPost" />
-<section class="seguridad-panel listas-maestras" data-mid="/Configuracion/Mid/MidDepartamentos.cs">
-    <header class="seguridad-panel__cabecera">
-        <h1>Departamentos</h1>
-        <button type="button" class="boton boton-primario" data-accion="nuevo">Nuevo</button>
-    </header>
-    <div class="listas-maestras__filtros">
-        <label>
-            Unidad de negocio
-            <select data-filtro-unidad>
-                <option value="">Todas</option>
-            </select>
-        </label>
-        <label>
-            División
-            <select data-filtro-division>
-                <option value="">Todas</option>
-            </select>
-        </label>
-        <button type="button" class="boton" data-accion="buscar">Buscar</button>
-    </div>
-    <div class="tabla-contenedor">
-        <table class="tabla-escritorio" data-tabla-lista>
-            <thead>
-                <tr>
-                    <th>Id</th>
-                    <th>Nombre</th>
-                    <th>División</th>
-                    <th>Unidad</th>
-                    <th>Activo</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody></tbody>
-        </table>
-    </div>
-</section>
-<dialog class="modal-seguridad" data-modal-form>
-    <form method="dialog">
-        <h2 data-modal-titulo>Departamento</h2>
-        <input type="hidden" name="id" value="0" />
-        <label>
-            Unidad de negocio
-            <select name="unidadNegocioId" data-select-unidad required>
-                <option value="">Seleccione…</option>
-            </select>
-        </label>
-        <label>
-            División
-            <select name="divisionId" data-select-division required>
-                <option value="">Seleccione…</option>
-            </select>
-        </label>
-        <label>
-            Nombre
-            <input name="nombre" required maxlength="50" />
-        </label>
-        <label class="seguridad-check">
-            <input type="checkbox" name="inactivo" /> Inactivo
-        </label>
-        <menu class="modal-seguridad__acciones">
-            <button type="button" class="boton" value="cancel">Cancelar</button>
-            <button type="submit" class="boton boton-primario">Guardar</button>
-        </menu>
-    </form>
-</dialog>
+@section Styles {
+    <link rel="stylesheet" href="~/css/maestros-config.css" asp-append-version="true" />
+}
+<partial name="_ModuloPagina" />
+<partial name="_ListadoDepartamentos" />
 @section Scripts {
-    <script type="module" src="~/Configuracion/Js/departamentos.js" asp-append-version="true"></script>
+    <script type="module" src="~/js/escritorio.js" asp-append-version="true"></script>
 }

@@ -55,4 +55,28 @@
         }
         <partial name="~/Pages/Configuracion/_ListadoListasMaestras.cshtml" />
     </template>
+    <template id="plantilla-modulo-unidadesnegocio">
+        @{
+            ViewData["ModuloId"] = "unidadesnegocio";
+        }
+        <partial name="~/Pages/Configuracion/_ListadoUnidadesNegocio.cshtml" />
+    </template>
+    <template id="plantilla-modulo-divisiones">
+        @{
+            ViewData["ModuloId"] = "divisiones";
+        }
+        <partial name="~/Pages/Configuracion/_ListadoDivisiones.cshtml" />
+    </template>
+    <template id="plantilla-modulo-departamentos">
+        @{
+            ViewData["ModuloId"] = "departamentos";
+        }
+        <partial name="~/Pages/Configuracion/_ListadoDepartamentos.cshtml" />
+    </template>
+    <template id="plantilla-modulo-areasempresa">
+        @{
+            ViewData["ModuloId"] = "areasempresa";
+        }
+        <partial name="~/Pages/Configuracion/_ListadoAreasEmpresa.cshtml" />
+    </template>
 </div>

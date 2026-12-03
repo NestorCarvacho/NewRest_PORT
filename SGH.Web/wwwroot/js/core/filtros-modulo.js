@@ -119,6 +119,15 @@ export function crearFiltrosModulo(dependencias) {
             if (modulo.modo === "listasmaestras" && dependencias.enlazarFiltrosListas) {
                 dependencias.enlazarFiltrosListas(form);
             }
+            if (modulo.modo === "divisiones" && dependencias.enlazarFiltrosDivisiones) {
+                dependencias.enlazarFiltrosDivisiones(form);
+            }
+            if (modulo.modo === "departamentos" && dependencias.enlazarFiltrosDepartamentos) {
+                dependencias.enlazarFiltrosDepartamentos(form);
+            }
+            if (modulo.modo === "areasempresa" && dependencias.enlazarFiltrosAreasEmpresa) {
+                dependencias.enlazarFiltrosAreasEmpresa(form);
+            }
             enlazarSubmit(form, nodo, id, modulo.modo);
             form._contenedorPadre = nodo;
             dependencias.abrirPanel("Filtros de " + modulo.titulo, form);

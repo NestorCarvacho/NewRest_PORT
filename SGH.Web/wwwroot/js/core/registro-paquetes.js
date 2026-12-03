@@ -9,7 +9,10 @@ import { instalarMaestros } from "../modulos/paquetes/maestros-paquete.js";
  * Pantallas del escritorio (solapas en Index).
  * Al agregar módulo: registrar en PANTALLA_A_PAQUETE e INSTALADORES.
  */
-export var PANTALLAS_ESCRITORIO = ["reserva", "censo", "misCensos", "solicitud", "habitaciones", "banos", "tiposcama", "usuarios", "empresas", "listasmaestras"];
+export var PANTALLAS_ESCRITORIO = [
+    "reserva", "censo", "misCensos", "solicitud", "habitaciones", "banos", "tiposcama", "usuarios",
+    "empresas", "listasmaestras", "unidadesnegocio", "divisiones", "departamentos", "areasempresa"
+];
 
 export var PANTALLA_A_PAQUETE = {
     reserva: "reserva",
@@ -21,7 +24,11 @@ export var PANTALLA_A_PAQUETE = {
     tiposcama: "habitacion",
     usuarios: "usuarios",
     empresas: "maestros",
-    listasmaestras: "maestros"
+    listasmaestras: "maestros",
+    unidadesnegocio: "maestros",
+    divisiones: "maestros",
+    departamentos: "maestros",
+    areasempresa: "maestros"
 };
 
 /** Nombre de paquete → función instalar(base) que devuelve APIs y definiciones. */
@@ -34,7 +41,11 @@ export var INSTALADORES = {
     maestros: instalarMaestros
 };
 
-export var PROPIEDADES_PAQUETE = ["reserva", "movimientosReserva", "censo", "censoQrFlujo", "abrirFlujoCensoQr", "abrirFlujoCensoQrDesdeNodo", "enlazarVistaMisCensosQr", "solicitud", "habitacion", "movimientosHabitacion", "usuarios", "empresas", "listas"];
+export var PROPIEDADES_PAQUETE = [
+    "reserva", "movimientosReserva", "censo", "censoQrFlujo", "abrirFlujoCensoQr", "abrirFlujoCensoQrDesdeNodo",
+    "enlazarVistaMisCensosQr", "solicitud", "habitacion", "movimientosHabitacion", "usuarios", "empresas", "listas",
+    "unidadesNegocio", "divisiones", "departamentos", "areasEmpresa"
+];
 
 export function paquetesParaPantallas(idsPantalla) {
     var paquetes = new Set();
