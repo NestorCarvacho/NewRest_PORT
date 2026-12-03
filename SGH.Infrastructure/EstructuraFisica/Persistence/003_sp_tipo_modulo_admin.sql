@@ -1,8 +1,3 @@
-/*
-  SGH 2.2.3 — Mantenimiento dbo.TiposModulo (CRUD Mid). Script 003 (002 = pabellones).
-  Ejecutar en HOTELDB.
-*/
-
 CREATE OR ALTER PROCEDURE dbo.he_sp_tipo_modulo_admin_listar
     @EmpresaMandanteId int = 0,
     @MineraId int = 0,
@@ -10,6 +5,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_tipo_modulo_admin_listar
     @SoloActivos bit = 1
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Listado de tipos de módulo por minera y mandante.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT
@@ -35,6 +35,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_tipo_modulo_admin_obtener
     @MineraId int
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Detalle de tipo de módulo por id y minera.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT
@@ -55,6 +60,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_tipo_modulo_admin_catalogo_mandantes
     @MineraId int
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Catálogo de empresas mandantes activas por minera.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT e.Id, e.Nombre
@@ -76,6 +86,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_tipo_modulo_admin_guardar
     @Ret int = NULL OUTPUT
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Alta o actualización de tipo de módulo (CRUD Mid 2.2.3).
+    --======================================================
     SET NOCOUNT ON;
     SET @Ret = 0;
 
@@ -141,6 +156,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_tipo_modulo_admin_eliminar
     @Ret int = NULL OUTPUT
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Baja lógica de tipo de módulo validando minera.
+    --======================================================
     SET NOCOUNT ON;
     SET @Ret = 0;
 

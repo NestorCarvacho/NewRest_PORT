@@ -1,8 +1,3 @@
-/*
-  SGH 2.2.6 — Mantenimiento dbo.StandardsHabitacion (CRUD Mid). Script 004.
-  Ejecutar en HOTELDB. Solo configuración del estándar (sin VST_*/INF_*).
-*/
-
 CREATE OR ALTER PROCEDURE dbo.he_sp_standard_habitacion_admin_listar
     @EmpresaMandanteId int = 0,
     @MineraId int = 0,
@@ -11,6 +6,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_standard_habitacion_admin_listar
     @SoloActivos bit = 1
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Listado de estándares de habitación; filtro opcional por campamento.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT
@@ -52,6 +52,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_standard_habitacion_admin_obtener
     @MineraId int
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Detalle de estándar de habitación por id y minera.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT
@@ -72,6 +77,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_standard_habitacion_admin_catalogo_mandantes
     @MineraId int
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Catálogo de empresas mandantes activas por minera.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT e.Id, e.Nombre
@@ -87,6 +97,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_standard_habitacion_admin_catalogo_campament
     @EmpresaMandanteId int = 0
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Campamentos activos para filtro de estándares.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT c.Id, c.Nombre
@@ -110,6 +125,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_standard_habitacion_admin_guardar
     @Ret int = NULL OUTPUT
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Alta o actualización de estándar de habitación (CRUD Mid 2.2.6).
+    --======================================================
     SET NOCOUNT ON;
     SET @Ret = 0;
 
@@ -175,6 +195,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_standard_habitacion_admin_eliminar
     @Ret int = NULL OUTPUT
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Baja lógica de estándar; retorno por referencias en habitación o inventario.
+    --======================================================
     SET NOCOUNT ON;
     SET @Ret = 0;
 

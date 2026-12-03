@@ -80,6 +80,8 @@ NewRest ya usa `he_sp_habitacion_*` en `MidHabitaciones`. **2.2.5** alineará ma
 
 Pendientes (2.2.4–2.2.5): `he_sp_modulo_admin_*`, extensión config habitación.
 
+**Deploy consolidado (2.2.1–2.2.3–2.2.6):** `SGH.Infrastructure/Persistence/011_deploy_sgh_2_2_estructura_fisica.sql` (sqlcmd/SSMS; incluye menús y MenusPerfil ejemplo).
+
 ## Alcance sesión (mensajes)
 
 | Regla | Mensaje (`ReglasAlcance` / dominio) |

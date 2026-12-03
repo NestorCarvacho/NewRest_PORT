@@ -22,7 +22,7 @@ CRUD **Campamentos**, **Pabellones**, **Módulos**, **Habitaciones** (configurac
 | ID | Acción |
 |----|--------|
 | **2.2.4–2.2.5** | Módulos, Habitaciones config |
-| **2.2.7** | Deploy SQL consolidado HOTELDB, QA escritorio completo |
+| **2.2.7** | Deploy `SGH.Infrastructure/Persistence/011_deploy_sgh_2_2_estructura_fisica.sql` en HOTELDB, QA escritorio completo |
 
 ## QA 2.2.1 (agente)
 
