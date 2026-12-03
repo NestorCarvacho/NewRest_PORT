@@ -1,0 +1,14 @@
+@page
+@model SGH.Web.Pages.Configuracion.StandardsHabitacionModel
+@{
+    ViewData["Title"] = "Estándares de habitación";
+    ViewData["ModuloId"] = "standardshabitacion";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/maestros-config.css" asp-append-version="true" />
+}
+<partial name="_ModuloPagina" />
+<partial name="_ListadoStandardsHabitacion" />
+@section Scripts {
+    <script type="module" src="~/js/escritorio.js" asp-append-version="true"></script>
+}

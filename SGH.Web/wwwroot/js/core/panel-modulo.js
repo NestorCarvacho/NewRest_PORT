@@ -112,6 +112,14 @@ export function crearPanelModulo(dependencias) {
             },
             "nuevo-pabellon": function () {
                 if (dependencias.pabellones && dependencias.pabellones.abrirNuevo) dependencias.pabellones.abrirNuevo();
+            },
+            "nuevo-tipo-modulo": function () {
+                if (dependencias.tiposModulo && dependencias.tiposModulo.abrirNuevo) dependencias.tiposModulo.abrirNuevo();
+            },
+            "nuevo-standard-habitacion": function () {
+                if (dependencias.standardsHabitacion && dependencias.standardsHabitacion.abrirNuevo) {
+                    dependencias.standardsHabitacion.abrirNuevo();
+                }
             }
         };
         Object.keys(acciones).forEach(function (clave) {

@@ -1,6 +1,8 @@
 import { encabezadosModulo } from "../../core/encabezados-tabla.js";
 import { crearCampamentosAdmin } from "../campamentos-admin.js";
 import { crearPabellonesAdmin } from "../pabellones-admin.js";
+import { crearTiposModuloAdmin } from "../tipos-modulo-admin.js";
+import { crearStandardsHabitacionAdmin } from "../standards-habitacion-admin.js";
 
 function pantalla(titulo, columnas, admin, modo, accionNuevo) {
     return {
@@ -29,6 +31,8 @@ export function instalarEstructuraFisica(base) {
     };
     var campamentos = crearCampamentosAdmin(deps);
     var pabellones = crearPabellonesAdmin(deps);
+    var tiposModulo = crearTiposModuloAdmin(deps);
+    var standardsHabitacion = crearStandardsHabitacionAdmin(deps);
 
     var definiciones = {
         campamentos: pantalla(
@@ -44,12 +48,28 @@ export function instalarEstructuraFisica(base) {
             pabellones,
             "pabellones",
             { boton: "Nuevo pabellón" }
+        ),
+        tiposmodulo: pantalla(
+            "Tipos de módulo",
+            encabezadosModulo("tiposmodulo"),
+            tiposModulo,
+            "tiposmodulo",
+            { boton: "Nuevo tipo de módulo" }
+        ),
+        standardshabitacion: pantalla(
+            "Estándares de habitación",
+            encabezadosModulo("standardshabitacion"),
+            standardsHabitacion,
+            "standardshabitacion",
+            { boton: "Nuevo estándar" }
         )
     };
 
     return {
         definiciones: definiciones,
         campamentos: campamentos,
-        pabellones: pabellones
+        pabellones: pabellones,
+        tiposModulo: tiposModulo,
+        standardsHabitacion: standardsHabitacion
     };
 }

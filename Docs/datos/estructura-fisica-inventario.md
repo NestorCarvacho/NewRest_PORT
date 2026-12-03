@@ -11,8 +11,8 @@
 | Pabellón | `dbo.Pabellones` | `CampamentoId`, `TipoModuloId` | **2.2.2** `MidPabellones` |
 | Módulo físico | `dbo.Modulos` | `PabellonId` | 2.2.4 pendiente |
 | Habitación (config) | `dbo.Habitaciones` | `ModuloId`, `StandardHabitacionId` | 2.2.5 (no reemplaza `MidHabitaciones` operación) |
-| Tipo módulo | `dbo.TiposModulo` | `EmpresaMandanteId` | 2.2.3 pendiente |
-| Standard habitación | `dbo.StandardHabitacion` | mandante + campamento | 2.2.6 pendiente |
+| Tipo módulo | `dbo.TiposModulo` | `EmpresaMandanteId` | **2.2.3** `MidTiposModulo` |
+| Standard habitación | `dbo.StandardsHabitacion` | mandante; filtro listado por campamento | **2.2.6** `MidStandardsHabitacion` |
 
 > **`dbo.Modulos`** es módulo físico del campamento, no menú de aplicación (`Docs/datos/diccionario-hoteldb-perfiles-menus.md`).
 
@@ -75,7 +75,10 @@ NewRest ya usa `he_sp_habitacion_*` en `MidHabitaciones`. **2.2.5** alineará ma
 | `he_sp_pabellon_admin_catalogo_campamentos` | 2.2.2 | combos |
 | `he_sp_pabellon_admin_catalogo_tipos_modulo` | 2.2.2 | combos mandante |
 
-Pendientes (2.2.3–2.2.6): `he_sp_tipos_modulo_admin_*`, `he_sp_modulo_admin_*`, extensión config habitación, `he_sp_standard_habitacion_admin_*`.
+| `he_sp_tipo_modulo_admin_*` | 2.2.3 | `SGH.Infrastructure/EstructuraFisica/Persistence/003_sp_tipo_modulo_admin.sql` |
+| `he_sp_standard_habitacion_admin_*` | 2.2.6 | `SGH.Infrastructure/EstructuraFisica/Persistence/004_sp_standard_habitacion_admin.sql` |
+
+Pendientes (2.2.4–2.2.5): `he_sp_modulo_admin_*`, extensión config habitación.
 
 ## Alcance sesión (mensajes)
 

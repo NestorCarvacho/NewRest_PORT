@@ -105,6 +105,10 @@ export function crearCargador(dependencias) {
         if (modo === "departamentos" && dependencias.departamentos) return dependencias.departamentos.buscar(filtro, enviarMid);
         if (modo === "campamentos" && dependencias.campamentos) return dependencias.campamentos.buscar(filtro, enviarMid);
         if (modo === "pabellones" && dependencias.pabellones) return dependencias.pabellones.buscar(filtro, enviarMid);
+        if (modo === "tiposmodulo" && dependencias.tiposModulo) return dependencias.tiposModulo.buscar(filtro, enviarMid);
+        if (modo === "standardshabitacion" && dependencias.standardsHabitacion) {
+            return dependencias.standardsHabitacion.buscar(filtro, enviarMid);
+        }
         if (modo === "areasempresa" && dependencias.areasEmpresa) return dependencias.areasEmpresa.buscar(filtro, enviarMid);
         return dependencias.reserva.buscar(filtro, enviarMid);
     }
