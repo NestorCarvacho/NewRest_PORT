@@ -110,6 +110,9 @@ export function crearPanelModulo(dependencias) {
             "nuevo-campamento": function () {
                 if (dependencias.campamentos && dependencias.campamentos.abrirNuevo) dependencias.campamentos.abrirNuevo();
             },
+            "nuevo-pabellon": function () {
+                if (dependencias.pabellones && dependencias.pabellones.abrirNuevo) dependencias.pabellones.abrirNuevo();
+            },
             "nuevo-tipo-modulo": function () {
                 if (dependencias.tiposModulo && dependencias.tiposModulo.abrirNuevo) dependencias.tiposModulo.abrirNuevo();
             },

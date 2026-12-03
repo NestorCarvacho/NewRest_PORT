@@ -37,6 +37,7 @@ export function ensamblarEntorno(idsPantalla) {
         departamentos: null,
         areasEmpresa: null,
         campamentos: null,
+        pabellones: null,
         tiposModulo: null,
         standardsHabitacion: null
     };
@@ -66,6 +67,7 @@ export function ensamblarEntorno(idsPantalla) {
         departamentos: instancia.departamentos,
         areasEmpresa: instancia.areasEmpresa,
         campamentos: instancia.campamentos,
+        pabellones: instancia.pabellones,
         tiposModulo: instancia.tiposModulo,
         standardsHabitacion: instancia.standardsHabitacion
     });
@@ -99,6 +101,8 @@ export function ensamblarEntorno(idsPantalla) {
             ? instancia.areasEmpresa.enlazarFiltrosModulo.bind(instancia.areasEmpresa) : null,
         enlazarFiltrosCampamentos: instancia.campamentos && instancia.campamentos.enlazarFiltrosModulo
             ? instancia.campamentos.enlazarFiltrosModulo.bind(instancia.campamentos) : null,
+        enlazarFiltrosPabellones: instancia.pabellones && instancia.pabellones.enlazarFiltrosModulo
+            ? instancia.pabellones.enlazarFiltrosModulo.bind(instancia.pabellones) : null,
         enlazarFiltrosTiposModulo: instancia.tiposModulo && instancia.tiposModulo.enlazarFiltrosModulo
             ? instancia.tiposModulo.enlazarFiltrosModulo.bind(instancia.tiposModulo) : null,
         enlazarFiltrosStandardsHabitacion: instancia.standardsHabitacion && instancia.standardsHabitacion.enlazarFiltrosModulo
@@ -136,6 +140,7 @@ export function ensamblarEntorno(idsPantalla) {
         departamentos: instancia.departamentos,
         areasEmpresa: instancia.areasEmpresa,
         campamentos: instancia.campamentos,
+        pabellones: instancia.pabellones,
         tiposModulo: instancia.tiposModulo,
         standardsHabitacion: instancia.standardsHabitacion,
         abrirFiltrosModulo: abrirFiltrosModulo
@@ -159,6 +164,7 @@ export function ensamblarEntorno(idsPantalla) {
         departamentos: instancia.departamentos,
         areasEmpresa: instancia.areasEmpresa,
         campamentos: instancia.campamentos,
+        pabellones: instancia.pabellones,
         tiposModulo: instancia.tiposModulo,
         standardsHabitacion: instancia.standardsHabitacion,
         mostrarEstado: base.mostrarEstado,

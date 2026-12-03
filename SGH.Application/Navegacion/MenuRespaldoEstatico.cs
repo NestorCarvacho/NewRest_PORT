@@ -44,6 +44,8 @@ internal static class MenuRespaldoEstatico
                 Item("Divisiones", MenuClaves.Divisiones, "/Configuracion/Divisiones"),
                 Item("Departamentos", MenuClaves.Departamentos, "/Configuracion/Departamentos"),
                 Item("Áreas de empresa", MenuClaves.AreasEmpresa, "/Configuracion/AreasEmpresa"),
+                Item("Campamentos", MenuClaves.Campamentos, "/Configuracion/Campamentos"),
+                Item("Pabellones", MenuClaves.Pabellones, "/Configuracion/Pabellones"),
             };
             grupos.Add(new MenuGrupoVm(
                 "Configuración",

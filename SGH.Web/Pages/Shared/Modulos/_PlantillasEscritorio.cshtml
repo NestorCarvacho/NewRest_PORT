@@ -85,6 +85,12 @@
         }
         <partial name="~/Pages/Configuracion/_ListadoCampamentos.cshtml" />
     </template>
+    <template id="plantilla-modulo-pabellones">
+        @{
+            ViewData["ModuloId"] = "pabellones";
+        }
+        <partial name="~/Pages/Configuracion/_ListadoPabellones.cshtml" />
+    </template>
     <template id="plantilla-modulo-tiposmodulo">
         @{
             ViewData["ModuloId"] = "tiposmodulo";

@@ -1,5 +1,5 @@
 /*
-  SGH 2.2.6 — Mantenimiento dbo.StandardsHabitacion (CRUD Mid).
+  SGH 2.2.6 — Mantenimiento dbo.StandardsHabitacion (CRUD Mid). Script 004.
   Ejecutar en HOTELDB. Solo configuración del estándar (sin VST_*/INF_*).
 */
 

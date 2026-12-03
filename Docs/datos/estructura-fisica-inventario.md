@@ -8,7 +8,7 @@
 | Entidad | Tabla | FK principal | NewRest Mid mantenimiento |
 |---------|-------|--------------|---------------------------|
 | Campamento | `dbo.Campamentos` | `EmpresaMandanteId` → `Empresas` | **2.2.1** `MidCampamentos` |
-| Pabellón | `dbo.Pabellones` | `CampamentoId`, `TipoModuloId` | 2.2.2 pendiente |
+| Pabellón | `dbo.Pabellones` | `CampamentoId`, `TipoModuloId` | **2.2.2** `MidPabellones` |
 | Módulo físico | `dbo.Modulos` | `PabellonId` | 2.2.4 pendiente |
 | Habitación (config) | `dbo.Habitaciones` | `ModuloId`, `StandardHabitacionId` | 2.2.5 (no reemplaza `MidHabitaciones` operación) |
 | Tipo módulo | `dbo.TiposModulo` | `EmpresaMandanteId` | **2.2.3** `MidTiposModulo` |
@@ -37,7 +37,7 @@ Legado **API campamentos** usaba EF sin prefijo CRUD dedicado en el extracto §2
 | `PAB_ObtienePabellonesEmpresa` | En `hoteldb-maestros-sp-filtrados.tsv` |
 | `PAB_ObtienePabellonesReservables` | Reservables |
 
-Sin `PAB_Guarda*` en diccionario exportado → **2.2.2** documentará `he_sp_pabellon_admin_*` nuevos.
+Sin `PAB_Guarda*` en diccionario exportado → CRUD en `he_sp_pabellon_admin_*` (`002_sp_pabellon_admin.sql`).
 
 ### `MOD_` — módulos físicos
 
@@ -69,11 +69,16 @@ NewRest ya usa `he_sp_habitacion_*` en `MidHabitaciones`. **2.2.5** alineará ma
 | `he_sp_campamento_admin_guardar` | 2.2.1 | idem |
 | `he_sp_campamento_admin_eliminar` | 2.2.1 | baja lógica `IsActive = 0` |
 | `he_sp_campamento_admin_catalogo_mandantes` | 2.2.1 | empresas mandantes activas en minera |
+| `he_sp_pabellon_admin_listar` | 2.2.2 | `SGH.Infrastructure/EstructuraFisica/Persistence/002_sp_pabellon_admin.sql` |
+| `he_sp_pabellon_admin_obtener` | 2.2.2 | idem |
+| `he_sp_pabellon_admin_guardar` / `he_sp_pabellon_admin_eliminar` | 2.2.2 | idem |
+| `he_sp_pabellon_admin_catalogo_campamentos` | 2.2.2 | combos |
+| `he_sp_pabellon_admin_catalogo_tipos_modulo` | 2.2.2 | combos mandante |
 
-| `he_sp_tipo_modulo_admin_*` | 2.2.3 | `SGH.Infrastructure/EstructuraFisica/Persistence/002_sp_tipo_modulo_admin.sql` |
-| `he_sp_standard_habitacion_admin_*` | 2.2.6 | `SGH.Infrastructure/EstructuraFisica/Persistence/003_sp_standard_habitacion_admin.sql` |
+| `he_sp_tipo_modulo_admin_*` | 2.2.3 | `SGH.Infrastructure/EstructuraFisica/Persistence/003_sp_tipo_modulo_admin.sql` |
+| `he_sp_standard_habitacion_admin_*` | 2.2.6 | `SGH.Infrastructure/EstructuraFisica/Persistence/004_sp_standard_habitacion_admin.sql` |
 
-Pendientes (2.2.2, 2.2.4–2.2.5): `he_sp_pabellon_admin_*`, `he_sp_modulo_admin_*`, extensión config habitación.
+Pendientes (2.2.4–2.2.5): `he_sp_modulo_admin_*`, extensión config habitación.
 
 ## Alcance sesión (mensajes)
 
@@ -89,6 +94,7 @@ Pendientes (2.2.2, 2.2.4–2.2.5): `he_sp_pabellon_admin_*`, `he_sp_modulo_admin
 | Link legado | Página NewRest | Clave |
 |-------------|----------------|-------|
 | `/app/config/campamento` | `/Configuracion/Campamentos` | `campamentos` |
+| `/app/config/pabellones` | `/Configuracion/Pabellones` | `pabellones` |
 
 ## Referencias as-is
 

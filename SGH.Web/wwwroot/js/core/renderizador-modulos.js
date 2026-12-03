@@ -12,6 +12,7 @@ export function crearRenderizadorModulos(dependencias) {
         if (modo === "divisiones" && dependencias.divisiones) return dependencias.divisiones.fila(filaOrigen);
         if (modo === "departamentos" && dependencias.departamentos) return dependencias.departamentos.fila(filaOrigen);
         if (modo === "campamentos" && dependencias.campamentos) return dependencias.campamentos.fila(filaOrigen);
+        if (modo === "pabellones" && dependencias.pabellones) return dependencias.pabellones.fila(filaOrigen);
         if (modo === "tiposmodulo" && dependencias.tiposModulo) return dependencias.tiposModulo.fila(filaOrigen);
         if (modo === "standardshabitacion" && dependencias.standardsHabitacion) {
             return dependencias.standardsHabitacion.fila(filaOrigen);
@@ -33,6 +34,7 @@ export function crearRenderizadorModulos(dependencias) {
         if (modo === "divisiones" && dependencias.divisiones) return dependencias.divisiones.columnas();
         if (modo === "departamentos" && dependencias.departamentos) return dependencias.departamentos.columnas();
         if (modo === "campamentos" && dependencias.campamentos) return dependencias.campamentos.columnas();
+        if (modo === "pabellones" && dependencias.pabellones) return dependencias.pabellones.columnas();
         if (modo === "tiposmodulo" && dependencias.tiposModulo) return dependencias.tiposModulo.columnas();
         if (modo === "standardshabitacion" && dependencias.standardsHabitacion) {
             return dependencias.standardsHabitacion.columnas();
