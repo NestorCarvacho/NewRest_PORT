@@ -51,7 +51,7 @@ export function crearUnidadesNegocioAdmin(dependencias) {
                     editar.className = "boton-secundario";
                     editar.textContent = "Editar";
                     editar.addEventListener("click", function () {
-                        if (registro && registro.id != null) abrirEdicion(registro.id);
+                        if (registro && registro.id != null) abrirEdicion(registro.id, registro);
                     });
                     var eliminar = document.createElement("button");
                     eliminar.type = "button";
@@ -98,8 +98,10 @@ export function crearUnidadesNegocioAdmin(dependencias) {
         dependencias.abrirPanel(esEdicion ? "Editar unidad de negocio" : "Nueva unidad de negocio", form);
     }
 
-    function abrirEdicion(id) {
-        mid("obtener", { id: id }).then(abrirFormulario).catch(function (err) {
+    function abrirEdicion(id, filaLista) {
+        mid("obtener", { id: id }).then(function (obtener) {
+            abrirFormulario(Object.assign({}, filaLista || {}, obtener || {}));
+        }).catch(function (err) {
             dependencias.mostrarAviso(err.message, "error");
         });
     }

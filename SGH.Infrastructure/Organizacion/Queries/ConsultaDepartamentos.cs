@@ -50,7 +50,15 @@ public sealed class ConsultaDepartamentos(IFabricaConexionSql fabrica) : IConsul
             new { id },
             commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));
-        return fila is null ? null : LeerDetalle(fila);
+        if (fila is null)
+            return null;
+
+        var detalle = LeerDetalle(fila);
+        var unidadNegocioId = await conexion.ExecuteScalarAsync<int?>(new CommandDefinition(
+            "SELECT UnidadNegocioId FROM dbo.Divisiones WITH (NOLOCK) WHERE Id = @Id",
+            new { Id = detalle.DivisionId },
+            cancellationToken: cancellationToken));
+        return detalle with { UnidadNegocioId = unidadNegocioId ?? 0 };
     }
 
     private static DepartamentoFila LeerFila(DepartamentoFilaDb fila) =>
@@ -64,7 +72,7 @@ public sealed class ConsultaDepartamentos(IFabricaConexionSql fabrica) : IConsul
             fila.UnidadNegocioNombre);
 
     private static DepartamentoDetalle LeerDetalle(DepartamentoDetalleDb fila) =>
-        new(fila.Id, fila.Nombre, fila.IsActive, fila.Division);
+        new(fila.Id, fila.Nombre, fila.IsActive, fila.Division, 0);
 
     /// <summary>Columnas tal como las devuelve el SP legado (Division / UnidadNegocio, sin sufijo Id).</summary>
     private sealed class DepartamentoFilaDb

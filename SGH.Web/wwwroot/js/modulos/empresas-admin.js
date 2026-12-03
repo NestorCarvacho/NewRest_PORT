@@ -109,7 +109,7 @@ export function crearEmpresasAdmin(dependencias) {
                     editar.className = "boton-secundario";
                     editar.textContent = "Editar";
                     editar.addEventListener("click", function () {
-                        if (registro && registro.id != null) abrirEdicion(registro.id);
+                        if (registro && registro.id != null) abrirEdicion(registro.id, registro);
                     });
                     var desactivar = document.createElement("button");
                     desactivar.type = "button";
@@ -200,9 +200,9 @@ export function crearEmpresasAdmin(dependencias) {
         });
     }
 
-    function abrirEdicion(id) {
+    function abrirEdicion(id, filaLista) {
         mid("obtener", { id: id }).then(function (item) {
-            abrirFormulario(item);
+            abrirFormulario(Object.assign({}, filaLista || {}, item || {}));
         }).catch(function (err) {
             dependencias.mostrarAviso(err.message, "error");
         });

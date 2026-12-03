@@ -36,15 +36,52 @@ export function crearDepartamentosAdmin(dependencias) {
         });
     }
 
-    function cargarDivisiones(unidadId) {
+    function cargarDivisiones(unidadId, incluirInactivas) {
         var id = unidadId ? parseInt(unidadId, 10) : null;
         if (id != null && (isNaN(id) || id <= 0)) id = null;
-        return mid("divisiones", { unidadNegocioId: id }).then(comoLista);
+        var payload = { unidadNegocioId: id };
+        if (incluirInactivas) payload.incluirInactivas = true;
+        return mid("divisiones", payload).then(comoLista);
     }
 
-    function opcionesUnidad() {
-        return dependencias.aOpcion((catalogoUnidades || []).map(function (u) {
+    function fusionarDetalle(obtener, filaLista) {
+        var base = Object.assign({}, filaLista || {}, obtener || {});
+        if (obtener && obtener.divisionId != null) base.divisionId = obtener.divisionId;
+        if (obtener && obtener.unidadNegocioId != null) base.unidadNegocioId = obtener.unidadNegocioId;
+        if (obtener && obtener.nombre != null) base.nombre = obtener.nombre;
+        if (obtener && Object.prototype.hasOwnProperty.call(obtener, "isActive")) base.isActive = obtener.isActive;
+        return base;
+    }
+
+    function opcionesUnidad(detalle) {
+        var filas = (catalogoUnidades || []).slice();
+        if (detalle && detalle.unidadNegocioId > 0) {
+            var idUnidad = detalle.unidadNegocioId;
+            if (!filas.some(function (u) { return Number(u.id) === Number(idUnidad); })) {
+                filas.push({
+                    id: idUnidad,
+                    nombre: detalle.unidadNegocioNombre || ("Unidad " + idUnidad)
+                });
+            }
+        }
+        return dependencias.aOpcion(filas.map(function (u) {
             return { id: u.id, etiqueta: u.nombre };
+        }));
+    }
+
+    function opcionesDivision(divisiones, detalle) {
+        var filas = (divisiones || []).slice();
+        if (detalle && detalle.divisionId > 0) {
+            var idDiv = detalle.divisionId;
+            if (!filas.some(function (d) { return Number(d.id) === Number(idDiv); })) {
+                filas.push({
+                    id: idDiv,
+                    nombre: detalle.divisionNombre || ("División " + idDiv)
+                });
+            }
+        }
+        return dependencias.aOpcion(filas.map(function (d) {
+            return { id: d.id, etiqueta: d.nombre };
         }));
     }
 
@@ -89,7 +126,7 @@ export function crearDepartamentosAdmin(dependencias) {
                     editar.className = "boton-secundario";
                     editar.textContent = "Editar";
                     editar.addEventListener("click", function () {
-                        if (registro && registro.id != null) abrirEdicion(registro.id);
+                        if (registro && registro.id != null) abrirEdicion(registro.id, registro);
                     });
                     var eliminar = document.createElement("button");
                     eliminar.type = "button";
@@ -146,7 +183,7 @@ export function crearDepartamentosAdmin(dependencias) {
     function abrirFormulario(detalle) {
         var esEdicion = !!detalle;
         cargarUnidades().then(function () {
-            var unidades = opcionesUnidad();
+            var unidades = opcionesUnidad(esEdicion ? detalle : null);
             var secciones = [
                 dependencias.seccion("Datos", [
                     dependencias.campo("id", "", "hidden", [], {
@@ -156,13 +193,13 @@ export function crearDepartamentosAdmin(dependencias) {
                         requerido: true,
                         sinVacio: true,
                         busqueda: true,
-                        valor: ""
+                        valor: esEdicion && detalle.unidadNegocioId > 0 ? String(detalle.unidadNegocioId) : ""
                     }),
                     dependencias.campo("divisionId", "División", "select", [], {
                         requerido: true,
                         sinVacio: true,
                         busqueda: true,
-                        valor: esEdicion ? String(detalle.divisionId || "") : ""
+                        valor: ""
                     }),
                     dependencias.campo("nombre", "Nombre", "text", [], {
                         requerido: true,
@@ -186,35 +223,46 @@ export function crearDepartamentosAdmin(dependencias) {
                     return dependencias.cargar("departamentos", { bloquearPantalla: false, avisarConteoFilas: false });
                 });
             });
-            dependencias.inicializarSelectores(form);
             enlazarCascadaUnidadDivision(form);
-            if (esEdicion) {
-                return cargarDivisiones(null).then(function (divisiones) {
-                    var filaDiv = (divisiones || []).find(function (d) { return d.id === detalle.divisionId; });
-                    var selUnidad = form.querySelector("[name='unidadNegocioId']");
-                    var selDivision = form.querySelector("[name='divisionId']");
-                    if (filaDiv && selUnidad) {
-                        selUnidad.value = String(filaDiv.unidadNegocioId);
-                        return cargarDivisiones(filaDiv.unidadNegocioId).then(function (porUnidad) {
-                            poblarSelect(selDivision, dependencias.aOpcion((porUnidad || []).map(function (d) {
-                                return { id: d.id, etiqueta: d.nombre };
-                            })), false);
-                            selDivision.value = String(detalle.divisionId);
-                            dependencias.inicializarSelectores(form);
-                            dependencias.abrirPanel("Editar departamento", form);
-                        });
-                    }
-                    dependencias.abrirPanel("Editar departamento", form);
-                });
+            if (!esEdicion) {
+                dependencias.inicializarSelectores(form);
+                dependencias.abrirPanel("Nuevo departamento", form);
+                return;
             }
-            dependencias.abrirPanel("Nuevo departamento", form);
+            var selUnidad = form.querySelector("[name='unidadNegocioId']");
+            var selDivision = form.querySelector("[name='divisionId']");
+            var unidadId = detalle.unidadNegocioId > 0 ? detalle.unidadNegocioId : null;
+            var divisionesPromise = unidadId
+                ? cargarDivisiones(unidadId, true)
+                : cargarDivisiones(null, true).then(function (todas) {
+                    var filaDiv = (todas || []).find(function (d) {
+                        return Number(d.id) === Number(detalle.divisionId);
+                    });
+                    if (filaDiv && filaDiv.unidadNegocioId > 0 && selUnidad) {
+                        unidadId = filaDiv.unidadNegocioId;
+                        selUnidad.value = String(unidadId);
+                        return cargarDivisiones(unidadId, true);
+                    }
+                    return todas;
+                });
+            return divisionesPromise.then(function (divisiones) {
+                if (unidadId && selUnidad) selUnidad.value = String(unidadId);
+                if (selDivision) {
+                    poblarSelect(selDivision, opcionesDivision(divisiones, detalle), false);
+                    if (detalle.divisionId > 0) selDivision.value = String(detalle.divisionId);
+                }
+                dependencias.inicializarSelectores(form);
+                dependencias.abrirPanel("Editar departamento", form);
+            });
         }).catch(function (err) {
             dependencias.mostrarAviso(err.message, "error");
         });
     }
 
-    function abrirEdicion(id) {
-        mid("obtener", { id: id }).then(abrirFormulario).catch(function (err) {
+    function abrirEdicion(id, filaLista) {
+        mid("obtener", { id: id }).then(function (obtener) {
+            abrirFormulario(fusionarDetalle(obtener, filaLista));
+        }).catch(function (err) {
             dependencias.mostrarAviso(err.message, "error");
         });
     }
