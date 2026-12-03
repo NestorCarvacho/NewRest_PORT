@@ -10,10 +10,6 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
-/*
-  SGH 2.2.1 — Mantenimiento dbo.Campamentos (CRUD Mid).
-  Ejecutar en HOTELDB. CREATE OR ALTER conserva uso combo en he_sp_campamento_admin_listar (@MineraId = 0).
-*/
 
 CREATE OR ALTER PROCEDURE dbo.he_sp_campamento_admin_listar
     @EmpresaMandanteId int = 0,
@@ -22,6 +18,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_campamento_admin_listar
     @SoloActivos bit = 1
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Listado de campamentos por minera, mandante y nombre (combo @MineraId = 0).
+    --======================================================
     SET NOCOUNT ON;
 
     IF @MineraId > 0
@@ -60,6 +61,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_campamento_admin_obtener
     @MineraId int
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Detalle de campamento por id acotado a la minera de sesión.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT
@@ -81,6 +87,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_campamento_admin_catalogo_mandantes
     @MineraId int
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Catálogo de empresas mandantes activas por minera.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT e.Id, e.Nombre
@@ -103,6 +114,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_campamento_admin_guardar
     @Ret int = NULL OUTPUT
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Alta o actualización de campamento (CRUD Mid 2.2.1).
+    --======================================================
     SET NOCOUNT ON;
     SET @Ret = 0;
 
@@ -171,6 +187,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_campamento_admin_eliminar
     @Ret int = NULL OUTPUT
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Baja lógica de campamento validando minera.
+    --======================================================
     SET NOCOUNT ON;
     SET @Ret = 0;
 
@@ -194,10 +215,8 @@ BEGIN
       AND e.MineraId = @MineraId;
 END
 GO
-/*
-  SGH 2.2.2 — Mantenimiento dbo.Pabellones (CRUD Mid).
-  Ejecutar en HOTELDB.
-*/
+
+
 
 CREATE OR ALTER PROCEDURE dbo.he_sp_pabellon_admin_listar
     @MineraId int,
@@ -207,6 +226,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_pabellon_admin_listar
     @SoloActivos bit = 1
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Listado de pabellones por minera, campamento y tipo módulo.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT
@@ -236,6 +260,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_pabellon_admin_obtener
     @MineraId int
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Detalle de pabellón por id y minera.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT
@@ -260,6 +289,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_pabellon_admin_catalogo_campamentos
     @MineraId int
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Campamentos activos de la minera para combos.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT c.Id, c.Nombre
@@ -276,6 +310,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_pabellon_admin_catalogo_tipos_modulo
     @SoloActivos bit = 1
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Tipos de módulo del mandante para formulario de pabellón.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT tm.Id, tm.Nombre
@@ -298,6 +337,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_pabellon_admin_guardar
     @Ret int = NULL OUTPUT
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Alta o actualización de pabellón (CRUD Mid 2.2.2).
+    --======================================================
     SET NOCOUNT ON;
     SET @Ret = 0;
 
@@ -376,6 +420,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_pabellon_admin_eliminar
     @Ret int = NULL OUTPUT
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Baja lógica de pabellón validando minera.
+    --======================================================
     SET NOCOUNT ON;
     SET @Ret = 0;
 
@@ -397,10 +446,8 @@ BEGIN
     WHERE Id = @Id;
 END
 GO
-/*
-  SGH 2.2.3 — Mantenimiento dbo.TiposModulo (CRUD Mid).
-  Ejecutar en HOTELDB.
-*/
+
+
 
 CREATE OR ALTER PROCEDURE dbo.he_sp_tipo_modulo_admin_listar
     @EmpresaMandanteId int = 0,
@@ -409,6 +456,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_tipo_modulo_admin_listar
     @SoloActivos bit = 1
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Listado de tipos de módulo por minera y mandante.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT
@@ -434,6 +486,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_tipo_modulo_admin_obtener
     @MineraId int
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Detalle de tipo de módulo por id y minera.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT
@@ -454,6 +511,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_tipo_modulo_admin_catalogo_mandantes
     @MineraId int
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Catálogo de empresas mandantes activas por minera.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT e.Id, e.Nombre
@@ -475,6 +537,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_tipo_modulo_admin_guardar
     @Ret int = NULL OUTPUT
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Alta o actualización de tipo de módulo (CRUD Mid 2.2.3).
+    --======================================================
     SET NOCOUNT ON;
     SET @Ret = 0;
 
@@ -540,6 +607,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_tipo_modulo_admin_eliminar
     @Ret int = NULL OUTPUT
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Baja lógica de tipo de módulo validando minera.
+    --======================================================
     SET NOCOUNT ON;
     SET @Ret = 0;
 
@@ -571,10 +643,8 @@ BEGIN
     END CATCH
 END
 GO
-/*
-  SGH 2.2.6 — Mantenimiento dbo.StandardsHabitacion (CRUD Mid).
-  Ejecutar en HOTELDB. Solo configuración del estándar (sin VST_*/INF_*).
-*/
+
+
 
 CREATE OR ALTER PROCEDURE dbo.he_sp_standard_habitacion_admin_listar
     @EmpresaMandanteId int = 0,
@@ -584,6 +654,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_standard_habitacion_admin_listar
     @SoloActivos bit = 1
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Listado de estándares de habitación; filtro opcional por campamento.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT
@@ -625,6 +700,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_standard_habitacion_admin_obtener
     @MineraId int
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Detalle de estándar de habitación por id y minera.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT
@@ -645,6 +725,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_standard_habitacion_admin_catalogo_mandantes
     @MineraId int
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Catálogo de empresas mandantes activas por minera.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT e.Id, e.Nombre
@@ -660,6 +745,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_standard_habitacion_admin_catalogo_campament
     @EmpresaMandanteId int = 0
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Campamentos activos para filtro de estándares.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT c.Id, c.Nombre
@@ -683,6 +773,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_standard_habitacion_admin_guardar
     @Ret int = NULL OUTPUT
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Alta o actualización de estándar de habitación (CRUD Mid 2.2.6).
+    --======================================================
     SET NOCOUNT ON;
     SET @Ret = 0;
 
@@ -748,6 +843,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_standard_habitacion_admin_eliminar
     @Ret int = NULL OUTPUT
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Baja lógica de estándar; retorno por referencias en habitación o inventario.
+    --======================================================
     SET NOCOUNT ON;
     SET @Ret = 0;
 
@@ -786,6 +886,9 @@ BEGIN
     END CATCH
 END
 GO
+
+
+
 /*
   Menú Configuración → Campamentos (SGH 2.2.1).
   Ejecutar en HOTELDB. Asignar MenusPerfil según política del mandante.
@@ -825,6 +928,9 @@ IF @MenuCamp IS NOT NULL
     INSERT INTO dbo.MenusPerfil (PerfilId, MenuId, FechaCreacion, UsuarioCreacionId)
     VALUES (1, @MenuCamp, @Ahora, @Usuario);
 GO
+
+
+
 /*
   Menú Configuración → Pabellones (SGH 2.2.2).
   Ejecutar en HOTELDB. Asignar MenusPerfil según política del mandante.
@@ -864,58 +970,9 @@ IF @MenuPab IS NOT NULL
     INSERT INTO dbo.MenusPerfil (PerfilId, MenuId, FechaCreacion, UsuarioCreacionId)
     VALUES (1, @MenuPab, @Ahora, @Usuario);
 GO
-/*
-  Menú Configuración → Tipos de módulo (SGH 2.2.3).
-  Ejecutar en HOTELDB. Asignar MenusPerfil según política del mandante.
-*/
 
-DECLARE @PadreConfig int;
-SELECT TOP (1) @PadreConfig = m.Id
-FROM dbo.Menus AS m WITH (NOLOCK)
-WHERE m.IsActive = 1
-  AND m.Ubicacion = N'nav'
-  AND (m.Link LIKE N'%/config%' OR m.Nombre LIKE N'%Configur%')
-ORDER BY m.Id;
 
-IF @PadreConfig IS NULL
-    SET @PadreConfig = 4;
 
-DECLARE @Ahora datetime2 = SYSUTCDATETIME();
-DECLARE @Usuario int = 1;
-
-IF NOT EXISTS (SELECT 1 FROM dbo.Menus WHERE Link = N'/app/config/tipomodulo' AND IsActive = 1)
-BEGIN
-    DECLARE @IdTipo int = (SELECT ISNULL(MAX(Id), 0) + 1 FROM dbo.Menus);
-    INSERT INTO dbo.Menus (Id, Nombre, Link, PadreId, Ubicacion, Orden, Icono, IsActive, FechaCreacion, UsuarioCreacionId)
-    VALUES (@IdTipo, N'Tipos de módulo', N'/app/config/tipomodulo', @PadreConfig, N'side', 26, NULL, 1, @Ahora, @Usuario);
-END
-GO
-/*
-  Menú Configuración → Estándares de habitación (SGH 2.2.6).
-  Ejecutar en HOTELDB. Asignar MenusPerfil según política del mandante.
-*/
-
-DECLARE @PadreConfig int;
-SELECT TOP (1) @PadreConfig = m.Id
-FROM dbo.Menus AS m WITH (NOLOCK)
-WHERE m.IsActive = 1
-  AND m.Ubicacion = N'nav'
-  AND (m.Link LIKE N'%/config%' OR m.Nombre LIKE N'%Configur%')
-ORDER BY m.Id;
-
-IF @PadreConfig IS NULL
-    SET @PadreConfig = 4;
-
-DECLARE @Ahora datetime2 = SYSUTCDATETIME();
-DECLARE @Usuario int = 1;
-
-IF NOT EXISTS (SELECT 1 FROM dbo.Menus WHERE Link = N'/app/config/standardhabitacion' AND IsActive = 1)
-BEGIN
-    DECLARE @IdStd int = (SELECT ISNULL(MAX(Id), 0) + 1 FROM dbo.Menus);
-    INSERT INTO dbo.Menus (Id, Nombre, Link, PadreId, Ubicacion, Orden, Icono, IsActive, FechaCreacion, UsuarioCreacionId)
-    VALUES (@IdStd, N'Estándares de habitación', N'/app/config/standardhabitacion', @PadreConfig, N'side', 27, NULL, 1, @Ahora, @Usuario);
-END
-GO
 /*
   Asigna Configuración → Campamentos y Pabellones a un perfil (MenusPerfil).
   Requiere 011_menu_config_campamentos.sql y 012_menu_config_pabellones.sql.
@@ -973,6 +1030,67 @@ IF @MenuPab IS NOT NULL
 
 SELECT @PerfilId AS PerfilId, @PadreConfig AS PadreConfigId, @MenuCamp AS MenuCampamentosId, @MenuPab AS MenuPabellonesId;
 GO
+
+
+
+/*
+  Menú Configuración → Tipos de módulo (SGH 2.2.3).
+  Ejecutar en HOTELDB. Asignar MenusPerfil según política del mandante.
+*/
+
+DECLARE @PadreConfig int;
+SELECT TOP (1) @PadreConfig = m.Id
+FROM dbo.Menus AS m WITH (NOLOCK)
+WHERE m.IsActive = 1
+  AND m.Ubicacion = N'nav'
+  AND (m.Link LIKE N'%/config%' OR m.Nombre LIKE N'%Configur%')
+ORDER BY m.Id;
+
+IF @PadreConfig IS NULL
+    SET @PadreConfig = 4;
+
+DECLARE @Ahora datetime2 = SYSUTCDATETIME();
+DECLARE @Usuario int = 1;
+
+IF NOT EXISTS (SELECT 1 FROM dbo.Menus WHERE Link = N'/app/config/tipomodulo' AND IsActive = 1)
+BEGIN
+    DECLARE @IdTipo int = (SELECT ISNULL(MAX(Id), 0) + 1 FROM dbo.Menus);
+    INSERT INTO dbo.Menus (Id, Nombre, Link, PadreId, Ubicacion, Orden, Icono, IsActive, FechaCreacion, UsuarioCreacionId)
+    VALUES (@IdTipo, N'Tipos de módulo', N'/app/config/tipomodulo', @PadreConfig, N'side', 26, NULL, 1, @Ahora, @Usuario);
+END
+GO
+
+
+
+/*
+  Menú Configuración → Estándares de habitación (SGH 2.2.6).
+  Ejecutar en HOTELDB. Asignar MenusPerfil según política del mandante.
+*/
+
+DECLARE @PadreConfig int;
+SELECT TOP (1) @PadreConfig = m.Id
+FROM dbo.Menus AS m WITH (NOLOCK)
+WHERE m.IsActive = 1
+  AND m.Ubicacion = N'nav'
+  AND (m.Link LIKE N'%/config%' OR m.Nombre LIKE N'%Configur%')
+ORDER BY m.Id;
+
+IF @PadreConfig IS NULL
+    SET @PadreConfig = 4;
+
+DECLARE @Ahora datetime2 = SYSUTCDATETIME();
+DECLARE @Usuario int = 1;
+
+IF NOT EXISTS (SELECT 1 FROM dbo.Menus WHERE Link = N'/app/config/standardhabitacion' AND IsActive = 1)
+BEGIN
+    DECLARE @IdStd int = (SELECT ISNULL(MAX(Id), 0) + 1 FROM dbo.Menus);
+    INSERT INTO dbo.Menus (Id, Nombre, Link, PadreId, Ubicacion, Orden, Icono, IsActive, FechaCreacion, UsuarioCreacionId)
+    VALUES (@IdStd, N'Estándares de habitación', N'/app/config/standardhabitacion', @PadreConfig, N'side', 27, NULL, 1, @Ahora, @Usuario);
+END
+GO
+
+
+
 /*
   SGH 2.2.3 / 2.2.6 — MenusPerfil Tipos de módulo y Estándares habitación.
   Ejecutar en HOTELDB tras los menús 014 y 015. Ajustar @PerfilId.

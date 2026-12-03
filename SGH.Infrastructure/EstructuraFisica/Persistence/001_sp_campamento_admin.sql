@@ -1,8 +1,3 @@
-/*
-  SGH 2.2.1 — Mantenimiento dbo.Campamentos (CRUD Mid).
-  Ejecutar en HOTELDB. CREATE OR ALTER conserva uso combo en he_sp_campamento_admin_listar (@MineraId = 0).
-*/
-
 CREATE OR ALTER PROCEDURE dbo.he_sp_campamento_admin_listar
     @EmpresaMandanteId int = 0,
     @MineraId int = 0,
@@ -10,6 +5,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_campamento_admin_listar
     @SoloActivos bit = 1
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Listado de campamentos por minera, mandante y nombre (combo @MineraId = 0).
+    --======================================================
     SET NOCOUNT ON;
 
     IF @MineraId > 0
@@ -48,6 +48,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_campamento_admin_obtener
     @MineraId int
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Detalle de campamento por id acotado a la minera de sesión.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT
@@ -69,6 +74,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_campamento_admin_catalogo_mandantes
     @MineraId int
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Catálogo de empresas mandantes activas por minera.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT e.Id, e.Nombre
@@ -91,6 +101,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_campamento_admin_guardar
     @Ret int = NULL OUTPUT
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Alta o actualización de campamento (CRUD Mid 2.2.1).
+    --======================================================
     SET NOCOUNT ON;
     SET @Ret = 0;
 
@@ -159,6 +174,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_campamento_admin_eliminar
     @Ret int = NULL OUTPUT
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Baja lógica de campamento validando minera.
+    --======================================================
     SET NOCOUNT ON;
     SET @Ret = 0;
 

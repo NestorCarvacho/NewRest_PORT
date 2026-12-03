@@ -1,8 +1,3 @@
-/*
-  SGH 2.2.2 — Mantenimiento dbo.Pabellones (CRUD Mid).
-  Ejecutar en HOTELDB.
-*/
-
 CREATE OR ALTER PROCEDURE dbo.he_sp_pabellon_admin_listar
     @MineraId int,
     @CampamentoId int = 0,
@@ -11,6 +6,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_pabellon_admin_listar
     @SoloActivos bit = 1
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Listado de pabellones por minera, campamento y tipo módulo.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT
@@ -40,6 +40,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_pabellon_admin_obtener
     @MineraId int
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Detalle de pabellón por id y minera.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT
@@ -64,6 +69,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_pabellon_admin_catalogo_campamentos
     @MineraId int
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Campamentos activos de la minera para combos.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT c.Id, c.Nombre
@@ -80,6 +90,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_pabellon_admin_catalogo_tipos_modulo
     @SoloActivos bit = 1
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Tipos de módulo del mandante para formulario de pabellón.
+    --======================================================
     SET NOCOUNT ON;
 
     SELECT tm.Id, tm.Nombre
@@ -102,6 +117,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_pabellon_admin_guardar
     @Ret int = NULL OUTPUT
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Alta o actualización de pabellón (CRUD Mid 2.2.2).
+    --======================================================
     SET NOCOUNT ON;
     SET @Ret = 0;
 
@@ -180,6 +200,11 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_pabellon_admin_eliminar
     @Ret int = NULL OUTPUT
 AS
 BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-12-03
+    --  description: Baja lógica de pabellón validando minera.
+    --======================================================
     SET NOCOUNT ON;
     SET @Ret = 0;
 
