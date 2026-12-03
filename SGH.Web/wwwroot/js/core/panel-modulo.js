@@ -106,6 +106,9 @@ export function crearPanelModulo(dependencias) {
             },
             "nueva-area-empresa": function () {
                 if (dependencias.areasEmpresa && dependencias.areasEmpresa.abrirNuevo) dependencias.areasEmpresa.abrirNuevo();
+            },
+            "nuevo-campamento": function () {
+                if (dependencias.campamentos && dependencias.campamentos.abrirNuevo) dependencias.campamentos.abrirNuevo();
             }
         };
         Object.keys(acciones).forEach(function (clave) {

@@ -35,7 +35,8 @@ export function ensamblarEntorno(idsPantalla) {
         unidadesNegocio: null,
         divisiones: null,
         departamentos: null,
-        areasEmpresa: null
+        areasEmpresa: null,
+        campamentos: null
     };
     var modulos = {};
 
@@ -61,7 +62,8 @@ export function ensamblarEntorno(idsPantalla) {
         unidadesNegocio: instancia.unidadesNegocio,
         divisiones: instancia.divisiones,
         departamentos: instancia.departamentos,
-        areasEmpresa: instancia.areasEmpresa
+        areasEmpresa: instancia.areasEmpresa,
+        campamentos: instancia.campamentos
     });
     var abrirFiltrosModulo = crearFiltrosModulo({
         prepararCatalogo: base.prepararCatalogo,
@@ -91,6 +93,8 @@ export function ensamblarEntorno(idsPantalla) {
             ? instancia.departamentos.enlazarFiltrosModulo.bind(instancia.departamentos) : null,
         enlazarFiltrosAreasEmpresa: instancia.areasEmpresa && instancia.areasEmpresa.enlazarFiltrosModulo
             ? instancia.areasEmpresa.enlazarFiltrosModulo.bind(instancia.areasEmpresa) : null,
+        enlazarFiltrosCampamentos: instancia.campamentos && instancia.campamentos.enlazarFiltrosModulo
+            ? instancia.campamentos.enlazarFiltrosModulo.bind(instancia.campamentos) : null,
         enlazarFiltrosCenso: instancia.censo ? instancia.censo.enlazar.bind(instancia.censo) : null,
         sincronizarFiltrosCenso: instancia.censo ? instancia.censo.sincronizarFiltros.bind(instancia.censo) : null,
         enlazarPeriodoCenso: instancia.censo ? instancia.censo.enlazarPeriodoCenso.bind(instancia.censo) : null,
@@ -123,6 +127,7 @@ export function ensamblarEntorno(idsPantalla) {
         divisiones: instancia.divisiones,
         departamentos: instancia.departamentos,
         areasEmpresa: instancia.areasEmpresa,
+        campamentos: instancia.campamentos,
         abrirFiltrosModulo: abrirFiltrosModulo
     });
 
@@ -143,6 +148,7 @@ export function ensamblarEntorno(idsPantalla) {
         divisiones: instancia.divisiones,
         departamentos: instancia.departamentos,
         areasEmpresa: instancia.areasEmpresa,
+        campamentos: instancia.campamentos,
         mostrarEstado: base.mostrarEstado,
             mostrarAviso: base.mostrarAviso,
             bloquearPantalla: base.bloquearPantalla,

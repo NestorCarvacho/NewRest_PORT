@@ -40,6 +40,9 @@ using SGH.Domain.Empresa.Interfaces;
 using SGH.Domain.Organizacion.Interfaces;
 using SGH.Infrastructure.Empresa.Commands;
 using SGH.Infrastructure.Empresa.Queries;
+using SGH.Domain.EstructuraFisica.Interfaces;
+using SGH.Infrastructure.EstructuraFisica.Commands;
+using SGH.Infrastructure.EstructuraFisica.Queries;
 using SGH.Infrastructure.Organizacion.Commands;
 using SGH.Infrastructure.Organizacion.Queries;
 
@@ -111,6 +114,8 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IComandoEmpresasAdmin, ComandoEmpresasAdmin>();
         services.AddScoped<IConsultaDivisiones, ConsultaDivisiones>();
         services.AddScoped<IComandoDivisiones, ComandoDivisiones>();
+        services.AddScoped<IConsultaCampamentosMantenimiento, ConsultaCampamentosMantenimiento>();
+        services.AddScoped<IComandoCampamentosMantenimiento, ComandoCampamentosMantenimiento>();
         services.AddScoped<IConsultaDepartamentos, ConsultaDepartamentos>();
         services.AddScoped<IComandoDepartamentos, ComandoDepartamentos>();
         services.AddScoped<IConsultaAreasEmpresaAdmin, ConsultaAreasEmpresaAdmin>();

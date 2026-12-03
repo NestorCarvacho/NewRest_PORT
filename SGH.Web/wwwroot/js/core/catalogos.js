@@ -76,7 +76,7 @@ export function crearCatalogos(enviar) {
         if (modo === "censo") return cargarCenso();
         if (modo === "usuarios") return cargarCatalogosUsuarios();
         if (modo === "empresas") return Promise.resolve(null);
-        if (modo === "unidadesnegocio" || modo === "divisiones" || modo === "departamentos" || modo === "areasempresa") {
+        if (modo === "unidadesnegocio" || modo === "divisiones" || modo === "departamentos" || modo === "areasempresa" || modo === "campamentos") {
             return Promise.resolve(null);
         }
         if (modo === "listasmaestras") {

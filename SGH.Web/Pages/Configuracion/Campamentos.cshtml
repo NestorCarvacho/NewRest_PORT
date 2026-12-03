@@ -1,0 +1,14 @@
+@page
+@model SGH.Web.Pages.Configuracion.CampamentosModel
+@{
+    ViewData["Title"] = "Campamentos";
+    ViewData["ModuloId"] = "campamentos";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/maestros-config.css" asp-append-version="true" />
+}
+<partial name="_ModuloPagina" />
+<partial name="_ListadoCampamentos" />
+@section Scripts {
+    <script type="module" src="~/js/escritorio.js" asp-append-version="true"></script>
+}
