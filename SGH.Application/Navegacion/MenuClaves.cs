@@ -18,4 +18,6 @@ public static class MenuClaves
     public const string UnidadesNegocio = "unidadesnegocio";
     public const string Empresas = "empresas";
     public const string Divisiones = "divisiones";
+    public const string Departamentos = "departamentos";
+    public const string AreasEmpresa = "areasempresa";
 }

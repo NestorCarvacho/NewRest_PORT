@@ -111,6 +111,10 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IComandoEmpresasAdmin, ComandoEmpresasAdmin>();
         services.AddScoped<IConsultaDivisiones, ConsultaDivisiones>();
         services.AddScoped<IComandoDivisiones, ComandoDivisiones>();
+        services.AddScoped<IConsultaDepartamentos, ConsultaDepartamentos>();
+        services.AddScoped<IComandoDepartamentos, ComandoDepartamentos>();
+        services.AddScoped<IConsultaAreasEmpresaAdmin, ConsultaAreasEmpresaAdmin>();
+        services.AddScoped<IComandoAreasEmpresaAdmin, ComandoAreasEmpresaAdmin>();
         return services;
     }
 }

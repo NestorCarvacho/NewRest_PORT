@@ -1,0 +1,76 @@
+@page
+@model SGH.Web.Pages.Configuracion.AreasEmpresaModel
+@{
+    ViewData["Title"] = "Áreas de empresa";
+}
+<partial name="_AvisosModuloPost" />
+<section class="seguridad-panel listas-maestras" data-mid="/Configuracion/Mid/MidAreasEmpresa.cs">
+    <header class="seguridad-panel__cabecera">
+        <h1>Áreas de empresa</h1>
+        <button type="button" class="boton boton-primario" data-accion="nuevo">Nueva</button>
+    </header>
+    <div class="listas-maestras__filtros">
+        <label>
+            Empresa
+            <select data-filtro-empresa>
+                <option value="">Todas</option>
+            </select>
+        </label>
+        <label>
+            Nombre
+            <input type="search" name="nombre" data-filtro-nombre placeholder="Filtrar…" />
+        </label>
+        <button type="button" class="boton" data-accion="buscar">Buscar</button>
+    </div>
+    <div class="tabla-contenedor">
+        <table class="tabla-escritorio" data-tabla-lista>
+            <thead>
+                <tr>
+                    <th>Id</th>
+                    <th>Nombre</th>
+                    <th>Empresa</th>
+                    <th>Turno</th>
+                    <th>Mandante</th>
+                    <th>Activa</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</section>
+<dialog class="modal-seguridad" data-modal-form>
+    <form method="dialog">
+        <h2 data-modal-titulo>Área</h2>
+        <input type="hidden" name="id" value="0" />
+        <label>
+            Empresa contratista
+            <select name="empresaId" data-select-empresa required>
+                <option value="">Seleccione…</option>
+            </select>
+        </label>
+        <label>
+            Turno por defecto
+            <select name="turnoId" data-select-turno>
+                <option value="">Sin turno</option>
+            </select>
+        </label>
+        <label>
+            Nombre
+            <input name="nombre" required maxlength="100" />
+        </label>
+        <label class="seguridad-check">
+            <input type="checkbox" name="asociarMandante" checked /> Disponible para el mandante de sesión
+        </label>
+        <label class="seguridad-check">
+            <input type="checkbox" name="inactivo" /> Inactiva
+        </label>
+        <menu class="modal-seguridad__acciones">
+            <button type="button" class="boton" value="cancel">Cancelar</button>
+            <button type="submit" class="boton boton-primario">Guardar</button>
+        </menu>
+    </form>
+</dialog>
+@section Scripts {
+    <script type="module" src="~/Configuracion/Js/areasEmpresa.js" asp-append-version="true"></script>
+}
