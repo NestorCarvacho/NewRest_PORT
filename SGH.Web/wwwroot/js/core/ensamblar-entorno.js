@@ -97,7 +97,8 @@ export function ensamblarEntorno(idsPantalla) {
         sincronizarPeriodoCenso: instancia.censo ? instancia.censo.sincronizarPeriodoCenso.bind(instancia.censo) : null,
         actualizarBotonGuardarCenso: instancia.censo ? instancia.censo.actualizarBotonGuardar.bind(instancia.censo) : null,
         refrescarPeriodoFiltro: base.refrescarPeriodoFiltro,
-        actualizarSelector: base.actualizarSelector
+        actualizarSelector: base.actualizarSelector,
+        llenarSelect: base.llenarSelect
     }).abrir;
 
     var crearPanel = crearPanelModulo({

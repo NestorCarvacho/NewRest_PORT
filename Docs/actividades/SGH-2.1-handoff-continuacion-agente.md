@@ -46,7 +46,7 @@ Eres un agente en el repositorio **NestorCarvacho/NewRest_PORT**. Tu objetivo es
 - UI: `wwwroot/js/core/rut-chileno.js` — error bajo el input (`.campo-rut-validacion`), sin toast.
 - Empresas: guardar/listar formateado; usuarios: guardar `SinFormato`, mostrar formateado; login `VerificacionClaveUsuario` prueba `RutChileno.SinFormato` antes del `NormalizadorRut` legado.
 - Búsqueda RUT: SP normalizado en `001_sp_empresa_admin.sql` y `001_sp_seguridad_admin.sql` — **hay que ejecutar en HOTELDB** si no está desplegado.
-- **Despliegue SGH 2.1 (un solo archivo):** `SGH.Infrastructure/Persistence/010_deploy_sgh_2_1_maestros_organizacion.sql` (SP `he_sp_empresa_admin_*`, `he_sp_area_empresa_admin_*` y menús 006–009). Los `.sql` modulares se conservan como fuente.
+- **Despliegue SGH 2.1 (un solo archivo):** `SGH.Infrastructure/Persistence/010_deploy_sgh_2_1_maestros_organizacion.sql` (SP `he_sp_empresa_admin_*`, `he_sp_area_empresa_admin_*` y menús 006–009). Los `.sql` modulares se conservan como fuente. Ejecutar con **sqlcmd** o SSMS (reconocen `GO` en línea sola); no pegar el archivo entero en un cliente que no soporte lotes.
 
 **Modelo Listas (importante):**
 

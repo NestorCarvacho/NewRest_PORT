@@ -4,6 +4,12 @@ var RUTA_MID = "/Configuracion/Mid/MidAreasEmpresa.cs";
 var catalogoFormulario = null;
 
 export function crearAreasEmpresaAdmin(dependencias) {
+    function poblarSelect(select, opciones, vacio) {
+        if (!select) return;
+        if (dependencias.llenarSelect) dependencias.llenarSelect(select, opciones, vacio);
+        else dependencias.actualizarSelector(select, opciones, vacio);
+        dependencias.actualizarSelector(select);
+    }
     function mid(opcion, datos, enviarMid) {
         var enviar = enviarMid || dependencias.enviar;
         return enviar(RUTA_MID, Object.assign({ opcion: opcion }, datos || {}));
@@ -116,8 +122,11 @@ export function crearAreasEmpresaAdmin(dependencias) {
         return cargarCatalogoFormulario().then(function (catalogo) {
             var sel = form.querySelector("[name='empresaId']");
             if (!sel) return;
-            dependencias.actualizarSelector(sel, opcionesEmpresa(catalogo, null), "Todas");
+            poblarSelect(sel, opcionesEmpresa(catalogo, null), "Todas");
             dependencias.inicializarSelectores(form);
+        }).catch(function (err) {
+            dependencias.mostrarAviso(err && err.message ? err.message : "No se pudieron cargar los filtros.", "error");
+            throw err;
         });
     }
 

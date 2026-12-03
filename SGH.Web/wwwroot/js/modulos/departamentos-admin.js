@@ -4,6 +4,13 @@ var RUTA_MID = "/Configuracion/Mid/MidDepartamentos.cs";
 var catalogoUnidades = null;
 
 export function crearDepartamentosAdmin(dependencias) {
+    function poblarSelect(select, opciones, vacio) {
+        if (!select) return;
+        if (dependencias.llenarSelect) dependencias.llenarSelect(select, opciones, vacio);
+        else dependencias.actualizarSelector(select, opciones, vacio);
+        dependencias.actualizarSelector(select);
+    }
+
     function mid(opcion, datos, enviarMid) {
         var enviar = enviarMid || dependencias.enviar;
         return enviar(RUTA_MID, Object.assign({ opcion: opcion }, datos || {}));
@@ -17,18 +24,22 @@ export function crearDepartamentosAdmin(dependencias) {
         return [];
     }
 
+    function comoLista(resp) {
+        return Array.isArray(resp) ? resp : [];
+    }
+
     function cargarUnidades() {
         if (catalogoUnidades) return Promise.resolve(catalogoUnidades);
         return mid("catalogo").then(function (unidades) {
-            catalogoUnidades = unidades || [];
+            catalogoUnidades = comoLista(unidades);
             return catalogoUnidades;
         });
     }
 
     function cargarDivisiones(unidadId) {
-        return mid("divisiones", {
-            unidadNegocioId: unidadId ? parseInt(unidadId, 10) : null
-        });
+        var id = unidadId ? parseInt(unidadId, 10) : null;
+        if (id != null && (isNaN(id) || id <= 0)) id = null;
+        return mid("divisiones", { unidadNegocioId: id }).then(comoLista);
     }
 
     function opcionesUnidad() {
@@ -100,7 +111,7 @@ export function crearDepartamentosAdmin(dependencias) {
         if (!selUnidad || !selDivision) return;
         selUnidad.addEventListener("change", function () {
             cargarDivisiones(selUnidad.value).then(function (divisiones) {
-                dependencias.actualizarSelector(selDivision, dependencias.aOpcion((divisiones || []).map(function (d) {
+                poblarSelect(selDivision, dependencias.aOpcion((divisiones || []).map(function (d) {
                     return { id: d.id, etiqueta: d.nombre };
                 })), false);
                 dependencias.inicializarSelectores(form);
@@ -115,17 +126,20 @@ export function crearDepartamentosAdmin(dependencias) {
             var selUnidad = form.querySelector("[name='unidadNegocioId']");
             var selDivision = form.querySelector("[name='divisionId']");
             if (selUnidad) {
-                dependencias.actualizarSelector(selUnidad, opcionesUnidad(), "Todas");
+                poblarSelect(selUnidad, opcionesUnidad(), "Todas");
             }
             return cargarDivisiones(selUnidad && selUnidad.value).then(function (divisiones) {
                 if (selDivision) {
-                    dependencias.actualizarSelector(selDivision, dependencias.aOpcion((divisiones || []).map(function (d) {
+                    poblarSelect(selDivision, dependencias.aOpcion((divisiones || []).map(function (d) {
                         return { id: d.id, etiqueta: d.nombre };
                     })), "Todas");
                 }
                 dependencias.inicializarSelectores(form);
                 enlazarCascadaUnidadDivision(form);
             });
+        }).catch(function (err) {
+            dependencias.mostrarAviso(err && err.message ? err.message : "No se pudieron cargar los filtros.", "error");
+            throw err;
         });
     }
 
@@ -182,7 +196,7 @@ export function crearDepartamentosAdmin(dependencias) {
                     if (filaDiv && selUnidad) {
                         selUnidad.value = String(filaDiv.unidadNegocioId);
                         return cargarDivisiones(filaDiv.unidadNegocioId).then(function (porUnidad) {
-                            dependencias.actualizarSelector(selDivision, dependencias.aOpcion((porUnidad || []).map(function (d) {
+                            poblarSelect(selDivision, dependencias.aOpcion((porUnidad || []).map(function (d) {
                                 return { id: d.id, etiqueta: d.nombre };
                             })), false);
                             selDivision.value = String(detalle.divisionId);
