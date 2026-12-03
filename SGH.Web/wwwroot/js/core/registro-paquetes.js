@@ -4,6 +4,7 @@ import { instalarSolicitud } from "../modulos/paquetes/solicitud-paquete.js";
 import { instalarHabitacion } from "../modulos/paquetes/habitacion-paquete.js";
 import { instalarUsuarios } from "../modulos/paquetes/usuarios-paquete.js";
 import { instalarMaestros } from "../modulos/paquetes/maestros-paquete.js";
+import { instalarEstructuraFisica } from "../modulos/paquetes/estructura-fisica-paquete.js";
 
 /**
  * Pantallas del escritorio (solapas en Index).
@@ -11,7 +12,8 @@ import { instalarMaestros } from "../modulos/paquetes/maestros-paquete.js";
  */
 export var PANTALLAS_ESCRITORIO = [
     "reserva", "censo", "misCensos", "solicitud", "habitaciones", "banos", "tiposcama", "usuarios",
-    "empresas", "listasmaestras", "unidadesnegocio", "divisiones", "departamentos", "areasempresa"
+    "empresas", "listasmaestras", "unidadesnegocio", "divisiones", "departamentos", "areasempresa",
+    "campamentos"
 ];
 
 export var PANTALLA_A_PAQUETE = {
@@ -28,7 +30,8 @@ export var PANTALLA_A_PAQUETE = {
     unidadesnegocio: "maestros",
     divisiones: "maestros",
     departamentos: "maestros",
-    areasempresa: "maestros"
+    areasempresa: "maestros",
+    campamentos: "estructurafisica"
 };
 
 /** Nombre de paquete → función instalar(base) que devuelve APIs y definiciones. */
@@ -38,13 +41,14 @@ export var INSTALADORES = {
     solicitud: instalarSolicitud,
     habitacion: instalarHabitacion,
     usuarios: instalarUsuarios,
-    maestros: instalarMaestros
+    maestros: instalarMaestros,
+    estructurafisica: instalarEstructuraFisica
 };
 
 export var PROPIEDADES_PAQUETE = [
     "reserva", "movimientosReserva", "censo", "censoQrFlujo", "abrirFlujoCensoQr", "abrirFlujoCensoQrDesdeNodo",
     "enlazarVistaMisCensosQr", "solicitud", "habitacion", "movimientosHabitacion", "usuarios", "empresas", "listas",
-    "unidadesNegocio", "divisiones", "departamentos", "areasEmpresa"
+    "unidadesNegocio", "divisiones", "departamentos", "areasEmpresa", "campamentos"
 ];
 
 export function paquetesParaPantallas(idsPantalla) {

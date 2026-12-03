@@ -12,5 +12,6 @@
   "unidadesnegocio": ["Acciones", "Id", "Nombre", "Activa"],
   "divisiones": ["Acciones", "Id", "Nombre", "Unidad", "Activa"],
   "departamentos": ["Acciones", "Id", "Nombre", "División", "Unidad", "Activo"],
-  "areasempresa": ["Acciones", "Id", "Nombre", "Empresa", "Turno", "Mandante", "Activa"]
+  "areasempresa": ["Acciones", "Id", "Nombre", "Empresa", "Turno", "Mandante", "Activa"],
+  "campamentos": ["Acciones", "Id", "Nombre", "Empresa mandante", "Correo", "Activo"]
 }
