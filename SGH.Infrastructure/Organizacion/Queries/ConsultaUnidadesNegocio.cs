@@ -12,8 +12,18 @@ public sealed class ConsultaUnidadesNegocio(IFabricaConexionSql fabrica) : ICons
         public int Id { get; init; }
         public string Nombre { get; init; } = "";
         public int Minera { get; init; }
+        public int MineraId { get; init; }
         public string? MineraNombre { get; init; }
         public bool IsActive { get; init; }
+    }
+
+    private sealed class UnidadNegocioDetalleDb
+    {
+        public int Id { get; set; }
+        public string Nombre { get; set; } = "";
+        public bool IsActive { get; set; }
+        public int Minera { get; set; }
+        public int MineraId { get; set; }
     }
     public async Task<int> ResolverMineraIdAsync(int empresaMandanteId, CancellationToken cancellationToken)
     {
@@ -39,24 +49,37 @@ public sealed class ConsultaUnidadesNegocio(IFabricaConexionSql fabrica) : ICons
             "dbo.UNG_ObtieneUnidadesNegocio",
             new
             {
-                Minera = mineraId,
-                IsActive = soloActivos,
-                Nombre = string.IsNullOrWhiteSpace(nombre) ? null : nombre.Trim()
+                minera = mineraId,
+                isActive = soloActivos,
+                nombre = string.IsNullOrWhiteSpace(nombre) ? null : nombre.Trim()
             },
             commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));
         return filas
-            .Select(f => new UnidadNegocioFila(f.Id, f.Nombre, f.IsActive, f.Minera))
+            .Select(f => new UnidadNegocioFila(f.Id, f.Nombre, f.IsActive, ResolverMineraColumna(f)))
             .ToList();
     }
 
     public async Task<UnidadNegocioDetalle?> ObtenerAsync(int id, CancellationToken cancellationToken)
     {
         using var conexion = fabrica.Crear();
-        return await conexion.QuerySingleOrDefaultAsync<UnidadNegocioDetalle>(new CommandDefinition(
+        var fila = await conexion.QuerySingleOrDefaultAsync<UnidadNegocioDetalleDb>(new CommandDefinition(
             "dbo.UNG_ObtieneUnidadNegocio",
             new { id },
             commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));
+        if (fila is null)
+            return null;
+        return new UnidadNegocioDetalle(
+            fila.Id,
+            fila.Nombre,
+            fila.IsActive,
+            fila.MineraId > 0 ? fila.MineraId : fila.Minera);
+    }
+
+    private static int? ResolverMineraColumna(UnidadNegocioSpFila fila)
+    {
+        var valor = fila.MineraId > 0 ? fila.MineraId : fila.Minera;
+        return valor > 0 ? valor : null;
     }
 }
