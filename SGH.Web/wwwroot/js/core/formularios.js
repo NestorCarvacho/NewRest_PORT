@@ -275,6 +275,31 @@ export function crearFormularios(dependencias) {
         elemento.trigger("change.select2");
     }
 
+    function llenarSelect(select, opciones, vacio) {
+        if (!select) return;
+        var valorPrevio = select.value;
+        select.replaceChildren();
+        if (vacio !== false) {
+            var todos = document.createElement("option");
+            todos.value = "";
+            if (vacio === true) todos.textContent = "Todos";
+            else if (typeof vacio === "string") todos.textContent = vacio;
+            else todos.textContent = "Seleccione";
+            select.append(todos);
+        }
+        (opciones || []).forEach(function (op) {
+            var item = document.createElement("option");
+            item.value = String(op.value);
+            item.textContent = op.text;
+            if (op.padre != null && op.padre !== "") item.dataset.padre = String(op.padre);
+            select.append(item);
+        });
+        select._opciones = opciones || [];
+        if (valorPrevio && Array.from(select.options).some(function (o) { return o.value === valorPrevio; })) {
+            select.value = valorPrevio;
+        }
+    }
+
     function inicializarSelectores(form) {
         if (!form) return;
         destruirSelectores(form);
@@ -284,8 +309,11 @@ export function crearFormularios(dependencias) {
         });
     }
 
-    function actualizarSelector(select) {
+    function actualizarSelector(select, opciones, vacio) {
         if (!select) return;
+        if (opciones !== undefined) {
+            llenarSelect(select, opciones, vacio === undefined ? false : vacio);
+        }
         if (selectUsaSelect2(select)) iniciarSelect2En(select);
     }
 

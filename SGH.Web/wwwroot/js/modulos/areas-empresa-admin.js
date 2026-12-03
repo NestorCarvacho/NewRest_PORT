@@ -116,7 +116,7 @@ export function crearAreasEmpresaAdmin(dependencias) {
         return cargarCatalogoFormulario().then(function (catalogo) {
             var sel = form.querySelector("[name='empresaId']");
             if (!sel) return;
-            dependencias.actualizarSelector(sel, opcionesEmpresa(catalogo, null), true);
+            dependencias.actualizarSelector(sel, opcionesEmpresa(catalogo, null), "Todas");
             dependencias.inicializarSelectores(form);
         });
     }
