@@ -70,9 +70,8 @@ export function crearCampamentosAdmin(dependencias) {
     function fila(origen) {
         return {
             acciones: origen,
-            id: origen.id,
             nombre: origen.nombre || "",
-            mandante: origen.empresaMandanteNombre || origen.empresaMandanteId || "",
+            mandante: origen.empresaMandanteNombre || "",
             email: origen.email || "",
             activo: origen.isActive === false ? "No" : "Sí",
             _fila: origen
@@ -103,7 +102,7 @@ export function crearCampamentosAdmin(dependencias) {
                     eliminar.className = "boton-secundario";
                     eliminar.textContent = "Desactivar";
                     eliminar.addEventListener("click", function () {
-                        if (registro && registro.id != null) desactivarCampamento(registro.id);
+                        if (registro && registro.id != null) desactivarCampamento(registro.id, registro.nombre);
                     });
                     contenedor.append(editar, eliminar);
                     td.replaceChildren(contenedor);
@@ -184,8 +183,9 @@ export function crearCampamentosAdmin(dependencias) {
         });
     }
 
-    function desactivarCampamento(id) {
-        if (!window.confirm("¿Desactivar campamento " + id + "?")) return;
+    function desactivarCampamento(id, nombre) {
+        var etiqueta = nombre ? String(nombre).trim() : "este campamento";
+        if (!window.confirm("¿Desactivar " + etiqueta + "?")) return;
         mid("eliminar", { id: id }).then(function () {
             dependencias.mostrarAviso("Campamento desactivado.", "success");
             return dependencias.cargar("campamentos", { bloquearPantalla: false, avisarConteoFilas: false });

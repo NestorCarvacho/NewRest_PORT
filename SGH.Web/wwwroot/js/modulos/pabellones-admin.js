@@ -91,8 +91,8 @@ export function crearPabellonesAdmin(dependencias) {
         return {
             acciones: origen,
             nombre: origen.nombre || "",
-            campamento: origen.campamentoNombre || origen.campamentoId || "",
-            tipo: origen.tipoModuloNombre || origen.tipoModuloId || "",
+            campamento: origen.campamentoNombre || "",
+            tipo: origen.tipoModuloNombre || "",
             activo: origen.isActive === false ? "No" : "Sí",
             _fila: origen
         };
@@ -122,7 +122,7 @@ export function crearPabellonesAdmin(dependencias) {
                     eliminar.className = "boton-secundario";
                     eliminar.textContent = "Desactivar";
                     eliminar.addEventListener("click", function () {
-                        if (registro && registro.id != null) desactivarPabellon(registro.id);
+                        if (registro && registro.id != null) desactivarPabellon(registro.id, registro.nombre);
                     });
                     contenedor.append(editar, eliminar);
                     td.replaceChildren(contenedor);
@@ -214,8 +214,9 @@ export function crearPabellonesAdmin(dependencias) {
         });
     }
 
-    function desactivarPabellon(id) {
-        if (!window.confirm("¿Desactivar pabellón " + id + "?")) return;
+    function desactivarPabellon(id, nombre) {
+        var etiqueta = nombre ? String(nombre).trim() : "este pabellón";
+        if (!window.confirm("¿Desactivar " + etiqueta + "?")) return;
         mid("eliminar", { id: id }).then(function () {
             dependencias.mostrarAviso("Pabellón desactivado.", "success");
             return dependencias.cargar("pabellones", { bloquearPantalla: false, avisarConteoFilas: false });
