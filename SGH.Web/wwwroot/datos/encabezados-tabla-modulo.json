@@ -7,11 +7,11 @@
   "censo": ["Nº", "Fecha", "Módulo", "Piso", "Habitación", "Est. censo", "Est. hab.", "Camas", "Ocupadas", "Ocup. check-in"],
   "misCensos": ["N°", "Fecha", "Campamento", "Módulo", "Piso", "Habitación", "N° Camas", "Camas ocupadas", "Turno"],
   "usuarios": ["Acciones", "RUT", "Nombre", "Apellidos", "Perfil", "Activo"],
-  "empresas": ["Acciones", "Id", "RUT", "Nombre", "Tipo", "Unidad", "Activa"],
+  "empresas": ["Acciones", "RUT", "Nombre", "Tipo", "Unidad", "Activa"],
   "listasmaestras": ["Acciones", "Código", "Descripción", "Orden"],
   "unidadesnegocio": ["Acciones", "Id", "Nombre", "Activa"],
   "divisiones": ["Acciones", "Id", "Nombre", "Unidad", "Activa"],
-  "departamentos": ["Acciones", "Id", "Nombre", "División", "Unidad", "Activo"],
+  "departamentos": ["Acciones", "Nombre", "División", "Unidad", "Activo"],
   "areasempresa": ["Acciones", "Id", "Nombre", "Empresa", "Turno", "Mandante", "Activa"],
-  "campamentos": ["Acciones", "Id", "Nombre", "Empresa mandante", "Correo", "Activo"]
+  "campamentos": ["Acciones", "Nombre", "Empresa mandante", "Correo", "Activo"]
 }
