@@ -11,14 +11,20 @@ CRUD **Campamentos**, **Pabellones**, **Módulos**, **Habitaciones** (configurac
 | ID | Entregable |
 |----|------------|
 | — | Parcial habitación operación (`MidHabitaciones`, solapas habitaciones/baños/tipos cama) — **no** cubre 2.2 completo |
+| **2.2.0** | `Docs/datos/estructura-fisica-inventario.md` |
+| **2.2.1** | `MidCampamentos`, SQL `001_sp_campamento_admin.sql`, `/Configuracion/Campamentos`, `estructura-fisica-paquete.js`, menú `011_menu_config_campamentos.sql` |
 
 ## Pendiente
 
 | ID | Acción |
 |----|--------|
-| **2.2.0** | Inventario SP + `estructura-fisica-inventario.md` |
-| **2.2.1–2.2.6** | Un Mid + pantalla escritorio por entidad (patrón 2.1) |
-| **2.2.7** | Menú, deploy SQL, QA |
+| **2.2.2–2.2.6** | Pabellones, TiposModulo, Módulos, Habitaciones config, StandardHabitacion |
+| **2.2.7** | Deploy SQL consolidado HOTELDB, QA escritorio completo |
+
+## QA 2.2.1 (agente)
+
+- `dotnet test` verde (incluye `MidCampamentosTests`, `ReglasCampamentoTests`).
+- Tras ejecutar SP en HOTELDB: CRUD campamentos desde `/Configuracion/Campamentos` (listar, filtros mandante/nombre, alta/edición panel lateral, desactivar).
 
 ## Patrón UI (heredado SGH 2.1)
 
