@@ -1,6 +1,7 @@
 # Plan de ejecución — SGH 2.2 (vivo)
 
-Ver handoff: [`Docs/actividades/SGH-2.2-handoff-prompt-agente.md`](actividades/SGH-2.2-handoff-prompt-agente.md).
+Ver handoff: [`Docs/actividades/SGH-2.2-handoff-prompt-agente.md`](actividades/SGH-2.2-handoff-prompt-agente.md).  
+Continuación TiposModulo + Standard: [`Docs/actividades/SGH-2.2-handoff-tipos-modulo-standard-prompt-agente.md`](actividades/SGH-2.2-handoff-tipos-modulo-standard-prompt-agente.md).
 
 ## Objetivo
 
