@@ -414,7 +414,9 @@ BEGIN
     INSERT INTO dbo.Menus (Id, Nombre, Link, PadreId, Ubicacion, Orden, Icono, IsActive, FechaCreacion, UsuarioCreacionId)
     VALUES (@IdUn, N'Unidades de negocio', N'/app/config/unidadesNegocio', @PadreConfig, N'side', 21, NULL, 1, @Ahora, @Usuario);
 END
-GO/*
+GO
+
+/*
   Menú Configuración → Empresas y Divisiones (SGH 2.1.2 / 2.1.4b).
   Ejecutar en HOTELDB. Asignar MenusPerfil según política del mandante.
 */
@@ -446,7 +448,9 @@ BEGIN
     INSERT INTO dbo.Menus (Id, Nombre, Link, PadreId, Ubicacion, Orden, Icono, IsActive, FechaCreacion, UsuarioCreacionId)
     VALUES (@IdDiv, N'Divisiones', N'/app/config/divisiones', @PadreConfig, N'side', 23, NULL, 1, @Ahora, @Usuario);
 END
-GO/*
+GO
+
+/*
   Menú Configuración → Departamentos (SGH 2.1.4c).
   Ejecutar en HOTELDB. Asignar MenusPerfil según política del mandante.
 */
@@ -471,7 +475,9 @@ BEGIN
     INSERT INTO dbo.Menus (Id, Nombre, Link, PadreId, Ubicacion, Orden, Icono, IsActive, FechaCreacion, UsuarioCreacionId)
     VALUES (@IdDep, N'Departamentos', N'/app/config/departamentos', @PadreConfig, N'side', 24, NULL, 1, @Ahora, @Usuario);
 END
-GO/*
+GO
+
+/*
   Menú Configuración → Áreas de empresa (SGH 2.1.3).
   Ejecutar en HOTELDB. Asignar MenusPerfil según política del mandante.
 */
