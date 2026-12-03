@@ -23,4 +23,17 @@ BEGIN
     INSERT INTO dbo.Menus (Id, Nombre, Link, PadreId, Ubicacion, Orden, Icono, IsActive, FechaCreacion, UsuarioCreacionId)
     VALUES (@IdPab, N'Pabellones', N'/app/config/pabellones', @PadreConfig, N'side', 26, NULL, 1, @Ahora, @Usuario);
 END
+
+/* Ejemplo: perfil administración (Id = 1). Repetir para otros PerfilId según política. */
+DECLARE @MenuPab int = (SELECT TOP 1 Id FROM dbo.Menus WHERE Link = N'/app/config/pabellones' AND IsActive = 1);
+
+IF @PadreConfig IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM dbo.MenusPerfil WHERE PerfilId = 1 AND MenuId = @PadreConfig)
+    INSERT INTO dbo.MenusPerfil (PerfilId, MenuId, FechaCreacion, UsuarioCreacionId)
+    VALUES (1, @PadreConfig, @Ahora, @Usuario);
+
+IF @MenuPab IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM dbo.MenusPerfil WHERE PerfilId = 1 AND MenuId = @MenuPab)
+    INSERT INTO dbo.MenusPerfil (PerfilId, MenuId, FechaCreacion, UsuarioCreacionId)
+    VALUES (1, @MenuPab, @Ahora, @Usuario);
 GO
