@@ -1,6 +1,10 @@
 import { encabezadosModulo } from "../../core/encabezados-tabla.js";
 import { crearEmpresasAdmin } from "../empresas-admin.js";
 import { crearListasAdmin } from "../listas-admin.js";
+import { crearUnidadesNegocioAdmin } from "../unidades-negocio-admin.js";
+import { crearDivisionesAdmin } from "../divisiones-admin.js";
+import { crearDepartamentosAdmin } from "../departamentos-admin.js";
+import { crearAreasEmpresaAdmin } from "../areas-empresa-admin.js";
 
 function pantalla(titulo, columnas, admin, modo, accionNuevo) {
     return {
@@ -28,6 +32,10 @@ export function instalarMaestros(base) {
     };
     var empresas = crearEmpresasAdmin(deps);
     var listas = crearListasAdmin(deps);
+    var unidadesNegocio = crearUnidadesNegocioAdmin(deps);
+    var divisiones = crearDivisionesAdmin(deps);
+    var departamentos = crearDepartamentosAdmin(deps);
+    var areasEmpresa = crearAreasEmpresaAdmin(deps);
 
     var definiciones = {
         empresas: pantalla(
@@ -43,14 +51,50 @@ export function instalarMaestros(base) {
             listas,
             "listasmaestras",
             { boton: "Nuevo ítem" }
+        ),
+        unidadesnegocio: pantalla(
+            "Unidades de negocio",
+            encabezadosModulo("unidadesnegocio"),
+            unidadesNegocio,
+            "unidadesnegocio",
+            { boton: "Nueva unidad" }
+        ),
+        divisiones: pantalla(
+            "Divisiones",
+            encabezadosModulo("divisiones"),
+            divisiones,
+            "divisiones",
+            { boton: "Nueva división" }
+        ),
+        departamentos: pantalla(
+            "Departamentos",
+            encabezadosModulo("departamentos"),
+            departamentos,
+            "departamentos",
+            { boton: "Nuevo departamento" }
+        ),
+        areasempresa: pantalla(
+            "Áreas de empresa",
+            encabezadosModulo("areasempresa"),
+            areasEmpresa,
+            "areasempresa",
+            { boton: "Nueva área" }
         )
     };
     definiciones.empresas.ordenInicial = [[1, "asc"]];
     definiciones.listasmaestras.ordenInicial = [[1, "asc"]];
+    definiciones.unidadesnegocio.ordenInicial = [[1, "asc"]];
+    definiciones.divisiones.ordenInicial = [[1, "asc"]];
+    definiciones.departamentos.ordenInicial = [[1, "asc"]];
+    definiciones.areasempresa.ordenInicial = [[1, "asc"]];
 
     return {
         empresas: empresas,
         listas: listas,
+        unidadesNegocio: unidadesNegocio,
+        divisiones: divisiones,
+        departamentos: departamentos,
+        areasEmpresa: areasEmpresa,
         definiciones: definiciones
     };
 }

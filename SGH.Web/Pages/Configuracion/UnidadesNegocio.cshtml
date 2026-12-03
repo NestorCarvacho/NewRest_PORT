@@ -2,51 +2,13 @@
 @model SGH.Web.Pages.Configuracion.UnidadesNegocioModel
 @{
     ViewData["Title"] = "Unidades de negocio";
+    ViewData["ModuloId"] = "unidadesnegocio";
 }
-<partial name="_AvisosModuloPost" />
-<section class="seguridad-panel listas-maestras" data-mid="/Configuracion/Mid/MidUnidadesNegocio.cs">
-    <header class="seguridad-panel__cabecera">
-        <h1>Unidades de negocio</h1>
-        <button type="button" class="boton boton-primario" data-accion="nuevo">Nueva</button>
-    </header>
-    <div class="listas-maestras__filtros">
-        <label>
-            Nombre
-            <input type="search" name="nombre" data-filtro-nombre placeholder="Filtrar…" />
-        </label>
-        <button type="button" class="boton" data-accion="buscar">Buscar</button>
-    </div>
-    <div class="tabla-contenedor">
-        <table class="tabla-escritorio" data-tabla-lista>
-            <thead>
-                <tr>
-                    <th>Id</th>
-                    <th>Nombre</th>
-                    <th>Activa</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody></tbody>
-        </table>
-    </div>
-</section>
-<dialog class="modal-seguridad" data-modal-form>
-    <form method="dialog">
-        <h2 data-modal-titulo>Unidad de negocio</h2>
-        <input type="hidden" name="id" value="0" />
-        <label>
-            Nombre (máx. 9)
-            <input name="nombre" required maxlength="9" />
-        </label>
-        <label class="seguridad-check">
-            <input type="checkbox" name="inactivo" /> Inactiva
-        </label>
-        <menu class="modal-seguridad__acciones">
-            <button type="button" class="boton" value="cancel">Cancelar</button>
-            <button type="submit" class="boton boton-primario">Guardar</button>
-        </menu>
-    </form>
-</dialog>
+@section Styles {
+    <link rel="stylesheet" href="~/css/maestros-config.css" asp-append-version="true" />
+}
+<partial name="_ModuloPagina" />
+<partial name="_ListadoUnidadesNegocio" />
 @section Scripts {
-    <script type="module" src="~/Configuracion/Js/unidades-negocio.js" asp-append-version="true"></script>
+    <script type="module" src="~/js/escritorio.js" asp-append-version="true"></script>
 }

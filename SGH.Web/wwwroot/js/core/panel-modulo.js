@@ -94,6 +94,18 @@ export function crearPanelModulo(dependencias) {
             },
             "nuevo-item-lista": function () {
                 if (dependencias.listas && dependencias.listas.abrirNuevo) dependencias.listas.abrirNuevo();
+            },
+            "nueva-unidad-negocio": function () {
+                if (dependencias.unidadesNegocio && dependencias.unidadesNegocio.abrirNuevo) dependencias.unidadesNegocio.abrirNuevo();
+            },
+            "nueva-division": function () {
+                if (dependencias.divisiones && dependencias.divisiones.abrirNuevo) dependencias.divisiones.abrirNuevo();
+            },
+            "nuevo-departamento": function () {
+                if (dependencias.departamentos && dependencias.departamentos.abrirNuevo) dependencias.departamentos.abrirNuevo();
+            },
+            "nueva-area-empresa": function () {
+                if (dependencias.areasEmpresa && dependencias.areasEmpresa.abrirNuevo) dependencias.areasEmpresa.abrirNuevo();
             }
         };
         Object.keys(acciones).forEach(function (clave) {
