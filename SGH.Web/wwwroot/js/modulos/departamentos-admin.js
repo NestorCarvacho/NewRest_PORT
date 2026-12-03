@@ -110,7 +110,7 @@ export function crearDepartamentosAdmin(dependencias) {
     }
 
     function columnas() {
-        return ["acciones", "id", "nombre", "division", "unidad", "activo"].map(function (clave) {
+        return ["acciones", "nombre", "division", "unidad", "activo"].map(function (clave) {
             if (clave !== "acciones") return { data: clave, render: renderizadorCeldaTruncada() };
             return {
                 data: "acciones",

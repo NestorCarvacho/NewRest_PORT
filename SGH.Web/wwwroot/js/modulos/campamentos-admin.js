@@ -80,7 +80,7 @@ export function crearCampamentosAdmin(dependencias) {
     }
 
     function columnas() {
-        return ["acciones", "id", "nombre", "mandante", "email", "activo"].map(function (clave) {
+        return ["acciones", "nombre", "mandante", "email", "activo"].map(function (clave) {
             if (clave !== "acciones") return { data: clave, render: renderizadorCeldaTruncada() };
             return {
                 data: "acciones",

@@ -93,7 +93,7 @@ export function crearEmpresasAdmin(dependencias) {
     }
 
     function columnas() {
-        return ["acciones", "id", "rut", "nombre", "tipo", "unidad", "activa"].map(function (clave) {
+        return ["acciones", "rut", "nombre", "tipo", "unidad", "activa"].map(function (clave) {
             if (clave !== "acciones") return columnaDatos(clave);
             return {
                 data: "acciones",
