@@ -109,6 +109,14 @@ export function crearPanelModulo(dependencias) {
             },
             "nuevo-campamento": function () {
                 if (dependencias.campamentos && dependencias.campamentos.abrirNuevo) dependencias.campamentos.abrirNuevo();
+            },
+            "nuevo-tipo-modulo": function () {
+                if (dependencias.tiposModulo && dependencias.tiposModulo.abrirNuevo) dependencias.tiposModulo.abrirNuevo();
+            },
+            "nuevo-standard-habitacion": function () {
+                if (dependencias.standardsHabitacion && dependencias.standardsHabitacion.abrirNuevo) {
+                    dependencias.standardsHabitacion.abrirNuevo();
+                }
             }
         };
         Object.keys(acciones).forEach(function (clave) {

@@ -38,6 +38,8 @@ public static class MapeoEnlacesMenu
         ("/app/config/departamentos", new(MenuClaves.Departamentos, "/Configuracion/Departamentos", "AdministrarUsuarios", false)),
         ("/app/config/areasempresa", new(MenuClaves.AreasEmpresa, "/Configuracion/AreasEmpresa", "AdministrarUsuarios", false)),
         ("/app/config/campamento", new(MenuClaves.Campamentos, "/Configuracion/Campamentos", "AdministrarUsuarios", false)),
+        ("/app/config/tipomodulo", new(MenuClaves.TiposModulo, "/Configuracion/TiposModulo", "AdministrarUsuarios", false)),
+        ("/app/config/standardhabitacion", new(MenuClaves.StandardsHabitacion, "/Configuracion/StandardsHabitacion", "AdministrarUsuarios", false)),
     ];
 
     /// <summary>Rutas API u otros orígenes sin prefijo <c>/app</c>.</summary>

@@ -13,18 +13,25 @@ CRUD **Campamentos**, **Pabellones**, **Módulos**, **Habitaciones** (configurac
 | — | Parcial habitación operación (`MidHabitaciones`, solapas habitaciones/baños/tipos cama) — **no** cubre 2.2 completo |
 | **2.2.0** | `Docs/datos/estructura-fisica-inventario.md` |
 | **2.2.1** | `MidCampamentos`, SQL `001_sp_campamento_admin.sql`, `/Configuracion/Campamentos`, `estructura-fisica-paquete.js`, menú `011_menu_config_campamentos.sql` |
+| **2.2.3** | `MidTiposModulo`, SQL `002_sp_tipo_modulo_admin.sql`, `/Configuracion/TiposModulo`, menú `012_menu_config_tipos_modulo.sql` |
+| **2.2.6** | `MidStandardsHabitacion`, SQL `003_sp_standard_habitacion_admin.sql`, `/Configuracion/StandardsHabitacion`, menú `013_menu_config_standards_habitacion.sql` |
 
 ## Pendiente
 
 | ID | Acción |
 |----|--------|
-| **2.2.2–2.2.6** | Pabellones, TiposModulo, Módulos, Habitaciones config, StandardHabitacion |
+| **2.2.2, 2.2.4–2.2.5** | Pabellones, Módulos, Habitaciones config |
 | **2.2.7** | Deploy SQL consolidado HOTELDB, QA escritorio completo |
 
 ## QA 2.2.1 (agente)
 
 - `dotnet test` verde (incluye `MidCampamentosTests`, `ReglasCampamentoTests`).
 - Tras ejecutar SP en HOTELDB: CRUD campamentos desde `/Configuracion/Campamentos` (listar, filtros mandante/nombre, alta/edición panel lateral, desactivar).
+
+## QA 2.2.3 y 2.2.6 (agente)
+
+- `dotnet test` verde (`MidTiposModuloTests`, `MidStandardsHabitacionTests`, reglas, `MapeoEnlacesMenuTests`).
+- Tras ejecutar SP `002` y `003` en HOTELDB: CRUD desde escritorio en solapas Tipos de módulo y Estándares de habitación (filtros mandante/campamento, `IsEditable`, desactivar).
 
 ## Patrón UI (heredado SGH 2.1)
 
