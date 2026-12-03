@@ -23,6 +23,8 @@ Eres un agente en el repositorio **NestorCarvacho/NewRest_PORT**. Tu objetivo es
 | **2.1.2** | `MidEmpresas`, `/Empresas/Datos`, `he_sp_empresa_admin_*`, `ReglasEmpresa`, `ConsultaEmpresasAdmin` |
 | **2.1.4a** | `MidUnidadesNegocio`, `/Configuracion/UnidadesNegocio` |
 | **2.1.4b** | `MidDivisiones`, `/Configuracion/Divisiones` |
+| **2.1.4c** | `MidDepartamentos`, `/Configuracion/Departamentos` |
+| **2.1.3** | `MidAreasEmpresa`, `/Configuracion/AreasEmpresa` |
 
 **UI escritorio (solapas)** en rama actual:
 
