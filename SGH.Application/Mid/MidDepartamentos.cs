@@ -78,10 +78,11 @@ public sealed class MidDepartamentos(
     private async Task<EjecucionMid> DivisionesAsync(FiltroPeticion filtro, int mineraId, CancellationToken cancellationToken)
     {
         var unidadNegocioId = LecturaPeticion.EnteroOpcional(filtro, "unidadNegocioId");
+        var soloActivos = LecturaPeticion.Bandera(filtro, "incluirInactivas") ? (bool?)null : true;
         var divisiones = await consultaDivisiones.ListarAsync(
             mineraId,
             unidadNegocioId,
-            true,
+            soloActivos,
             null,
             cancellationToken);
         return EjecucionMid.Ok(divisiones);

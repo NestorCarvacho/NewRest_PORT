@@ -13,7 +13,8 @@ public sealed record DepartamentoDetalle(
     int Id,
     string Nombre,
     bool IsActive,
-    int DivisionId);
+    int DivisionId,
+    int UnidadNegocioId);
 
 public sealed record DepartamentoGuardar(
     int Id,

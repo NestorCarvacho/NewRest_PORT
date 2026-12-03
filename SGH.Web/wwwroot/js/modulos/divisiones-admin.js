@@ -27,7 +27,7 @@ export function crearDivisionesAdmin(dependencias) {
     function cargarUnidades() {
         if (catalogoUnidades) return Promise.resolve(catalogoUnidades);
         return mid("catalogo").then(function (unidades) {
-            catalogoUnidades = unidades || [];
+            catalogoUnidades = Array.isArray(unidades) ? unidades : [];
             return catalogoUnidades;
         });
     }
@@ -84,7 +84,7 @@ export function crearDivisionesAdmin(dependencias) {
                     editar.className = "boton-secundario";
                     editar.textContent = "Editar";
                     editar.addEventListener("click", function () {
-                        if (registro && registro.id != null) abrirEdicion(registro.id);
+                        if (registro && registro.id != null) abrirEdicion(registro.id, registro);
                     });
                     var eliminar = document.createElement("button");
                     eliminar.type = "button";
@@ -158,8 +158,14 @@ export function crearDivisionesAdmin(dependencias) {
         });
     }
 
-    function abrirEdicion(id) {
-        mid("obtener", { id: id }).then(abrirFormulario).catch(function (err) {
+    function fusionarDetalle(obtener, filaLista) {
+        return Object.assign({}, filaLista || {}, obtener || {});
+    }
+
+    function abrirEdicion(id, filaLista) {
+        mid("obtener", { id: id }).then(function (obtener) {
+            abrirFormulario(fusionarDetalle(obtener, filaLista));
+        }).catch(function (err) {
             dependencias.mostrarAviso(err.message, "error");
         });
     }
