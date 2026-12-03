@@ -13,5 +13,6 @@
   "divisiones": ["Acciones", "Id", "Nombre", "Unidad", "Activa"],
   "departamentos": ["Acciones", "Nombre", "División", "Unidad", "Activo"],
   "areasempresa": ["Acciones", "Id", "Nombre", "Empresa", "Turno", "Mandante", "Activa"],
-  "campamentos": ["Acciones", "Nombre", "Empresa mandante", "Correo", "Activo"]
+  "campamentos": ["Acciones", "Nombre", "Empresa mandante", "Correo", "Activo"],
+  "pabellones": ["Acciones", "Nombre", "Campamento", "Tipo módulo", "Activo"]
 }

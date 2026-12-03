@@ -13,12 +13,13 @@ CRUD **Campamentos**, **Pabellones**, **Módulos**, **Habitaciones** (configurac
 | — | Parcial habitación operación (`MidHabitaciones`, solapas habitaciones/baños/tipos cama) — **no** cubre 2.2 completo |
 | **2.2.0** | `Docs/datos/estructura-fisica-inventario.md` |
 | **2.2.1** | `MidCampamentos`, SQL `001_sp_campamento_admin.sql`, `/Configuracion/Campamentos`, `estructura-fisica-paquete.js`, menú `011_menu_config_campamentos.sql` |
+| **2.2.2** | `MidPabellones`, SQL `002_sp_pabellon_admin.sql`, `/Configuracion/Pabellones`, `pabellones-admin.js`, menú `012_menu_config_pabellones.sql` |
 
 ## Pendiente
 
 | ID | Acción |
 |----|--------|
-| **2.2.2–2.2.6** | Pabellones, TiposModulo, Módulos, Habitaciones config, StandardHabitacion |
+| **2.2.3–2.2.6** | TiposModulo, Módulos, Habitaciones config, StandardHabitacion |
 | **2.2.7** | Deploy SQL consolidado HOTELDB, QA escritorio completo |
 
 ## QA 2.2.1 (agente)
