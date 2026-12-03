@@ -1,6 +1,6 @@
 /*
-  Asigna Configuración → Tipos de módulo y Estándares de habitación a un perfil (MenusPerfil).
-  Requiere 014_menu_config_tipos_modulo.sql y 015_menu_config_standards_habitacion.sql.
+  SGH 2.2.3 / 2.2.6 — MenusPerfil Tipos de módulo y Estándares habitación.
+  Ejecutar en HOTELDB tras los menús 014 y 015. Ajustar @PerfilId.
 */
 SET NOCOUNT ON;
 

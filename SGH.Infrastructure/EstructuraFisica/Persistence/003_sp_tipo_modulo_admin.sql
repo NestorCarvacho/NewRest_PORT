@@ -1,5 +1,5 @@
 /*
-  SGH 2.2.3 — Mantenimiento dbo.TiposModulo (CRUD Mid). Script 003 (002 = pabellones).
+  SGH 2.2.3 — Mantenimiento dbo.TiposModulo (CRUD Mid).
   Ejecutar en HOTELDB.
 */
 

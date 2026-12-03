@@ -1,12 +1,6 @@
 /*
-  SGH 2.2 — Despliegue único en HOTELDB (estructura física: Campamentos, Pabellones, TiposModulo, StandardsHabitacion).
-  Ejecutar con sqlcmd o SSMS (GO en línea sola). No usar clientes que no reconozcan lotes.
-
-  Pantallas: /Configuracion/Campamentos, Pabellones, TiposModulo, StandardsHabitacion.
-  Origen: scripts modulares en EstructuraFisica/Persistence y Navegacion/Persistence (se conservan para diff).
-
-  Orden: 001–004 SP admin → menús 011, 012, 014, 015 → MenusPerfil 013 + extensión tipos/standards.
-  Ajustar @PerfilId en los bloques MenusPerfil según el mandante.
+  SGH 2.2 — Despliegue consolidado estructura física en HOTELDB.
+  Ejecutar en HOTELDB (sqlcmd/SSMS; GO en línea sola).
 */
 
 USE [HOTELDB];
@@ -16,8 +10,6 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
-
--- ========== 001_sp_campamento_admin.sql ==========
 /*
   SGH 2.2.1 — Mantenimiento dbo.Campamentos (CRUD Mid).
   Ejecutar en HOTELDB. CREATE OR ALTER conserva uso combo en he_sp_campamento_admin_listar (@MineraId = 0).
@@ -202,8 +194,6 @@ BEGIN
       AND e.MineraId = @MineraId;
 END
 GO
-
--- ========== 002_sp_pabellon_admin.sql ==========
 /*
   SGH 2.2.2 — Mantenimiento dbo.Pabellones (CRUD Mid).
   Ejecutar en HOTELDB.
@@ -407,10 +397,8 @@ BEGIN
     WHERE Id = @Id;
 END
 GO
-
--- ========== 003_sp_tipo_modulo_admin.sql ==========
 /*
-  SGH 2.2.3 — Mantenimiento dbo.TiposModulo (CRUD Mid). Script 003 (002 = pabellones).
+  SGH 2.2.3 — Mantenimiento dbo.TiposModulo (CRUD Mid).
   Ejecutar en HOTELDB.
 */
 
@@ -583,10 +571,8 @@ BEGIN
     END CATCH
 END
 GO
-
--- ========== 004_sp_standard_habitacion_admin.sql ==========
 /*
-  SGH 2.2.6 — Mantenimiento dbo.StandardsHabitacion (CRUD Mid). Script 004.
+  SGH 2.2.6 — Mantenimiento dbo.StandardsHabitacion (CRUD Mid).
   Ejecutar en HOTELDB. Solo configuración del estándar (sin VST_*/INF_*).
 */
 
@@ -800,8 +786,6 @@ BEGIN
     END CATCH
 END
 GO
-
--- ========== 011_menu_config_campamentos.sql ==========
 /*
   Menú Configuración → Campamentos (SGH 2.2.1).
   Ejecutar en HOTELDB. Asignar MenusPerfil según política del mandante.
@@ -841,8 +825,6 @@ IF @MenuCamp IS NOT NULL
     INSERT INTO dbo.MenusPerfil (PerfilId, MenuId, FechaCreacion, UsuarioCreacionId)
     VALUES (1, @MenuCamp, @Ahora, @Usuario);
 GO
-
--- ========== 012_menu_config_pabellones.sql ==========
 /*
   Menú Configuración → Pabellones (SGH 2.2.2).
   Ejecutar en HOTELDB. Asignar MenusPerfil según política del mandante.
@@ -882,8 +864,6 @@ IF @MenuPab IS NOT NULL
     INSERT INTO dbo.MenusPerfil (PerfilId, MenuId, FechaCreacion, UsuarioCreacionId)
     VALUES (1, @MenuPab, @Ahora, @Usuario);
 GO
-
--- ========== 014_menu_config_tipos_modulo.sql ==========
 /*
   Menú Configuración → Tipos de módulo (SGH 2.2.3).
   Ejecutar en HOTELDB. Asignar MenusPerfil según política del mandante.
@@ -910,8 +890,6 @@ BEGIN
     VALUES (@IdTipo, N'Tipos de módulo', N'/app/config/tipomodulo', @PadreConfig, N'side', 26, NULL, 1, @Ahora, @Usuario);
 END
 GO
-
--- ========== 015_menu_config_standards_habitacion.sql ==========
 /*
   Menú Configuración → Estándares de habitación (SGH 2.2.6).
   Ejecutar en HOTELDB. Asignar MenusPerfil según política del mandante.
@@ -938,8 +916,6 @@ BEGIN
     VALUES (@IdStd, N'Estándares de habitación', N'/app/config/standardhabitacion', @PadreConfig, N'side', 27, NULL, 1, @Ahora, @Usuario);
 END
 GO
-
--- ========== 013_menusperfil_campamentos_pabellones_por_perfil.sql ==========
 /*
   Asigna Configuración → Campamentos y Pabellones a un perfil (MenusPerfil).
   Requiere 011_menu_config_campamentos.sql y 012_menu_config_pabellones.sql.
@@ -997,11 +973,9 @@ IF @MenuPab IS NOT NULL
 
 SELECT @PerfilId AS PerfilId, @PadreConfig AS PadreConfigId, @MenuCamp AS MenuCampamentosId, @MenuPab AS MenuPabellonesId;
 GO
-
--- ========== 016_menusperfil_tipos_standards (extensión 013) ==========
 /*
-  Asigna Tipos de módulo y Estándares de habitación al perfil indicado.
-  Requiere 014 y 015 ejecutados antes.
+  SGH 2.2.3 / 2.2.6 — MenusPerfil Tipos de módulo y Estándares habitación.
+  Ejecutar en HOTELDB tras los menús 014 y 015. Ajustar @PerfilId.
 */
 SET NOCOUNT ON;
 
@@ -1011,6 +985,12 @@ DECLARE @Usuario int = 1;
 
 DECLARE @MenuTipo int = (SELECT TOP 1 Id FROM dbo.Menus WITH (NOLOCK) WHERE Link = N'/app/config/tipomodulo' AND IsActive = 1);
 DECLARE @MenuStd int = (SELECT TOP 1 Id FROM dbo.Menus WITH (NOLOCK) WHERE Link = N'/app/config/standardhabitacion' AND IsActive = 1);
+
+IF @MenuTipo IS NULL AND @MenuStd IS NULL
+BEGIN
+    RAISERROR(N'Faltan menús TiposModulo/Standards. Ejecute 014 y 015.', 16, 1);
+    RETURN;
+END
 
 IF @MenuTipo IS NOT NULL
    AND NOT EXISTS (SELECT 1 FROM dbo.MenusPerfil WHERE PerfilId = @PerfilId AND MenuId = @MenuTipo)
