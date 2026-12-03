@@ -99,7 +99,7 @@ export function crearDivisionesAdmin(dependencias) {
             if (!sel) return;
             dependencias.actualizarSelector(sel, dependencias.aOpcion((unidades || []).map(function (u) {
                 return { id: u.id, etiqueta: u.nombre };
-            })), true);
+            })), "Todas");
             dependencias.inicializarSelectores(form);
         });
     }

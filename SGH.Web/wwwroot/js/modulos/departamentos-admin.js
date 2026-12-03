@@ -115,13 +115,13 @@ export function crearDepartamentosAdmin(dependencias) {
             var selUnidad = form.querySelector("[name='unidadNegocioId']");
             var selDivision = form.querySelector("[name='divisionId']");
             if (selUnidad) {
-                dependencias.actualizarSelector(selUnidad, opcionesUnidad(), true);
+                dependencias.actualizarSelector(selUnidad, opcionesUnidad(), "Todas");
             }
             return cargarDivisiones(selUnidad && selUnidad.value).then(function (divisiones) {
                 if (selDivision) {
                     dependencias.actualizarSelector(selDivision, dependencias.aOpcion((divisiones || []).map(function (d) {
                         return { id: d.id, etiqueta: d.nombre };
-                    })), true);
+                    })), "Todas");
                 }
                 dependencias.inicializarSelectores(form);
                 enlazarCascadaUnidadDivision(form);
