@@ -21,4 +21,5 @@ public static class MenuClaves
     public const string Departamentos = "departamentos";
     public const string AreasEmpresa = "areasempresa";
     public const string Campamentos = "campamentos";
+    public const string Pabellones = "pabellones";
 }

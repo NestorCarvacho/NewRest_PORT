@@ -65,6 +65,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<MidDepartamentos>();
         services.AddScoped<MidAreasEmpresa>();
         services.AddScoped<MidCampamentos>();
+        services.AddScoped<MidPabellones>();
         return services;
     }
 }

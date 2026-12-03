@@ -1,5 +1,6 @@
 import { encabezadosModulo } from "../../core/encabezados-tabla.js";
 import { crearCampamentosAdmin } from "../campamentos-admin.js";
+import { crearPabellonesAdmin } from "../pabellones-admin.js";
 
 function pantalla(titulo, columnas, admin, modo, accionNuevo) {
     return {
@@ -27,6 +28,7 @@ export function instalarEstructuraFisica(base) {
         llenarSelect: base.llenarSelect
     };
     var campamentos = crearCampamentosAdmin(deps);
+    var pabellones = crearPabellonesAdmin(deps);
 
     var definiciones = {
         campamentos: pantalla(
@@ -35,11 +37,19 @@ export function instalarEstructuraFisica(base) {
             campamentos,
             "campamentos",
             { boton: "Nuevo campamento" }
+        ),
+        pabellones: pantalla(
+            "Pabellones",
+            encabezadosModulo("pabellones"),
+            pabellones,
+            "pabellones",
+            { boton: "Nuevo pabellón" }
         )
     };
 
     return {
         definiciones: definiciones,
-        campamentos: campamentos
+        campamentos: campamentos,
+        pabellones: pabellones
     };
 }

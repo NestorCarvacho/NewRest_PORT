@@ -12,6 +12,7 @@ export function crearRenderizadorModulos(dependencias) {
         if (modo === "divisiones" && dependencias.divisiones) return dependencias.divisiones.fila(filaOrigen);
         if (modo === "departamentos" && dependencias.departamentos) return dependencias.departamentos.fila(filaOrigen);
         if (modo === "campamentos" && dependencias.campamentos) return dependencias.campamentos.fila(filaOrigen);
+        if (modo === "pabellones" && dependencias.pabellones) return dependencias.pabellones.fila(filaOrigen);
         if (modo === "areasempresa" && dependencias.areasEmpresa) return dependencias.areasEmpresa.fila(filaOrigen);
         return dependencias.reserva.fila(filaOrigen);
     }
@@ -29,6 +30,7 @@ export function crearRenderizadorModulos(dependencias) {
         if (modo === "divisiones" && dependencias.divisiones) return dependencias.divisiones.columnas();
         if (modo === "departamentos" && dependencias.departamentos) return dependencias.departamentos.columnas();
         if (modo === "campamentos" && dependencias.campamentos) return dependencias.campamentos.columnas();
+        if (modo === "pabellones" && dependencias.pabellones) return dependencias.pabellones.columnas();
         if (modo === "areasempresa" && dependencias.areasEmpresa) return dependencias.areasEmpresa.columnas();
         return dependencias.reserva.columnas(modo, dependencias.movimientosReserva.crearAcciones);
     }
