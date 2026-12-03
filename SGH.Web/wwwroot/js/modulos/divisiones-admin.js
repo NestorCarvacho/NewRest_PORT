@@ -4,6 +4,13 @@ var RUTA_MID = "/Configuracion/Mid/MidDivisiones.cs";
 var catalogoUnidades = null;
 
 export function crearDivisionesAdmin(dependencias) {
+    function poblarSelect(select, opciones, vacio) {
+        if (!select) return;
+        if (dependencias.llenarSelect) dependencias.llenarSelect(select, opciones, vacio);
+        else dependencias.actualizarSelector(select, opciones, vacio);
+        dependencias.actualizarSelector(select);
+    }
+
     function mid(opcion, datos, enviarMid) {
         var enviar = enviarMid || dependencias.enviar;
         return enviar(RUTA_MID, Object.assign({ opcion: opcion }, datos || {}));
@@ -97,10 +104,13 @@ export function crearDivisionesAdmin(dependencias) {
         return cargarUnidades().then(function (unidades) {
             var sel = form.querySelector("[name='unidadNegocioId']");
             if (!sel) return;
-            dependencias.actualizarSelector(sel, dependencias.aOpcion((unidades || []).map(function (u) {
+            poblarSelect(sel, dependencias.aOpcion((unidades || []).map(function (u) {
                 return { id: u.id, etiqueta: u.nombre };
             })), "Todas");
             dependencias.inicializarSelectores(form);
+        }).catch(function (err) {
+            dependencias.mostrarAviso(err && err.message ? err.message : "No se pudieron cargar los filtros.", "error");
+            throw err;
         });
     }
 

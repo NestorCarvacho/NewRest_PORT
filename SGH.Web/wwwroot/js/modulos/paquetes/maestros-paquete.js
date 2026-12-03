@@ -28,7 +28,8 @@ export function instalarMaestros(base) {
         aOpcion: base.aOpcion,
         inicializarSelectores: base.inicializarSelectores,
         cargar: base.cargar,
-        actualizarSelector: base.actualizarSelector
+        actualizarSelector: base.actualizarSelector,
+        llenarSelect: base.llenarSelect
     };
     var empresas = crearEmpresasAdmin(deps);
     var listas = crearListasAdmin(deps);

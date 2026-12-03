@@ -411,6 +411,7 @@ export function crearFormularios(dependencias) {
         inicializarSelectores: inicializarSelectores,
         destruirSelectores: destruirSelectores,
         actualizarSelector: actualizarSelector,
+        llenarSelect: llenarSelect,
         leer: leer
     };
 }
