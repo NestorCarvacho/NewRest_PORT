@@ -39,12 +39,6 @@
                     <select class="js-perfil-menus-id selector-buscable" aria-label="Seleccionar perfil para editar menús"></select>
                 </label>
             </div>
-            <fieldset class="seguridad-menus-seleccion-modo">
-                <legend>Selección</legend>
-                <label><input type="radio" name="seleccionMenusModo" value="individual" checked /> Individual</label>
-                <label><input type="radio" name="seleccionMenusModo" value="multiple" /> Múltiple</label>
-                <label><input type="radio" name="seleccionMenusModo" value="total" /> Total</label>
-            </fieldset>
         </header>
 
         <div class="seguridad-menus-dual seguridad-menus-dual--ancho-tabla">
@@ -52,6 +46,10 @@
                 <div class="seguridad-menus-columna__titulo">
                     <h3>Disponibles</h3>
                     <span class="seguridad-menus-columna__conteo js-conteo-disponibles">0</span>
+                </div>
+                <div class="seguridad-menus-lista-encabezado">
+                    <input type="checkbox" class="js-menus-seleccion-todos" data-lista="disponibles" disabled aria-label="Seleccionar todos los disponibles" />
+                    <span>Menú</span>
                 </div>
                 <ul class="js-lista-menus-disponibles" aria-label="Menús disponibles"></ul>
             </div>
@@ -67,6 +65,10 @@
                 <div class="seguridad-menus-columna__titulo">
                     <h3>Asignados</h3>
                     <span class="seguridad-menus-columna__conteo js-conteo-asignados">0</span>
+                </div>
+                <div class="seguridad-menus-lista-encabezado">
+                    <input type="checkbox" class="js-menus-seleccion-todos" data-lista="asignados" disabled aria-label="Seleccionar todos los asignados" />
+                    <span>Menú</span>
                 </div>
                 <ul class="js-lista-menus-asignados" aria-label="Menús asignados"></ul>
             </div>

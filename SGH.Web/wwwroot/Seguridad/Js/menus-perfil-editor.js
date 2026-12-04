@@ -21,22 +21,18 @@ export function iniciarMenusPerfilEditor(nodoModulo) {
 
     var listaDisponibles = panelMenus.querySelector(".js-lista-menus-disponibles");
     var listaAsignados = panelMenus.querySelector(".js-lista-menus-asignados");
+    var checkTodosDisp = panelMenus.querySelector('.js-menus-seleccion-todos[data-lista="disponibles"]');
+    var checkTodosAsig = panelMenus.querySelector('.js-menus-seleccion-todos[data-lista="asignados"]');
     var btnGuardar = panelMenus.querySelector(".js-guardar-menus-perfil");
     var estadoTexto = panelMenus.querySelector(".js-menus-estado");
     var conteoDisp = panelMenus.querySelector(".js-conteo-disponibles");
     var conteoAsig = panelMenus.querySelector(".js-conteo-asignados");
-    var radiosModo = panelMenus.querySelectorAll('input[name="seleccionMenusModo"]');
 
     var perfilSeleccionado = null;
     var disponibles = [];
     var asignados = [];
     var asignadosInicial = new Set();
     var guardando = false;
-
-    function modoSeleccion() {
-        var marcado = panelMenus.querySelector('input[name="seleccionMenusModo"]:checked');
-        return marcado ? marcado.value : "individual";
-    }
 
     function escapeHtml(t) {
         var d = document.createElement("div");
@@ -46,14 +42,35 @@ export function iniciarMenusPerfilEditor(nodoModulo) {
 
     function idsSeleccionados(ul) {
         if (!ul) return [];
-        if (modoSeleccion() === "total") {
-            return Array.from(ul.querySelectorAll("li[data-menu-id]")).map(function (li) {
-                return parseInt(li.dataset.menuId, 10);
-            });
-        }
-        return Array.from(ul.querySelectorAll('input[type="checkbox"]:checked')).map(function (cb) {
+        return Array.from(ul.querySelectorAll(".seguridad-menus-item__check:checked")).map(function (cb) {
             return parseInt(cb.value, 10);
         }).filter(function (id) { return id > 0; });
+    }
+
+    function actualizarCheckTodos(ul, checkTodos) {
+        if (!checkTodos || !ul) return;
+        var filas = ul.querySelectorAll(".seguridad-menus-item__check");
+        var total = filas.length;
+        checkTodos.disabled = total === 0;
+        if (total === 0) {
+            checkTodos.checked = false;
+            checkTodos.indeterminate = false;
+            return;
+        }
+        var marcados = ul.querySelectorAll(".seguridad-menus-item__check:checked").length;
+        checkTodos.checked = marcados === total;
+        checkTodos.indeterminate = marcados > 0 && marcados < total;
+    }
+
+    function enlazarCheckTodos(checkTodos, ul) {
+        if (!checkTodos || !ul) return;
+        checkTodos.addEventListener("change", function () {
+            var marcar = checkTodos.checked;
+            ul.querySelectorAll(".seguridad-menus-item__check").forEach(function (cb) {
+                cb.checked = marcar;
+            });
+            checkTodos.indeterminate = false;
+        });
     }
 
     function marcarDirty() {
@@ -71,9 +88,8 @@ export function iniciarMenusPerfilEditor(nodoModulo) {
         }
     }
 
-    function pintarLista(ul, items, lado) {
+    function pintarLista(ul, items, checkTodos) {
         if (!ul) return;
-        var esTotal = modoSeleccion() === "total";
         ul.replaceChildren();
         items.forEach(function (m) {
             var li = document.createElement("li");
@@ -82,13 +98,8 @@ export function iniciarMenusPerfilEditor(nodoModulo) {
             check.type = "checkbox";
             check.value = String(m.id);
             check.className = "seguridad-menus-item__check";
-            check.disabled = esTotal;
             check.addEventListener("change", function () {
-                if (modoSeleccion() === "individual" && check.checked) {
-                    ul.querySelectorAll('input[type="checkbox"]').forEach(function (otro) {
-                        if (otro !== check) otro.checked = false;
-                    });
-                }
+                actualizarCheckTodos(ul, checkTodos);
             });
             var texto = document.createElement("div");
             texto.className = "seguridad-menus-item__texto";
@@ -96,11 +107,12 @@ export function iniciarMenusPerfilEditor(nodoModulo) {
             li.append(check, texto);
             ul.appendChild(li);
         });
+        actualizarCheckTodos(ul, checkTodos);
     }
 
     function refrescarListas() {
-        pintarLista(listaDisponibles, disponibles, "disponibles");
-        pintarLista(listaAsignados, asignados, "asignados");
+        pintarLista(listaDisponibles, disponibles, checkTodosDisp);
+        pintarLista(listaAsignados, asignados, checkTodosAsig);
         if (conteoDisp) conteoDisp.textContent = String(disponibles.length);
         if (conteoAsig) conteoAsig.textContent = String(asignados.length);
         marcarDirty();
@@ -227,6 +239,9 @@ export function iniciarMenusPerfilEditor(nodoModulo) {
         }
     }
 
+    enlazarCheckTodos(checkTodosDisp, listaDisponibles);
+    enlazarCheckTodos(checkTodosAsig, listaAsignados);
+
     panelMenus.querySelectorAll("[data-mover]").forEach(function (btn) {
         btn.addEventListener("click", function () {
             var accion = btn.getAttribute("data-mover");
@@ -234,12 +249,6 @@ export function iniciarMenusPerfilEditor(nodoModulo) {
             else if (accion === "asignar-todos") moverIds(disponibles.map(function (m) { return m.id; }), true);
             else if (accion === "quitar-seleccion") moverIds(idsSeleccionados(listaAsignados), false);
             else if (accion === "quitar-todos") moverIds(asignados.map(function (m) { return m.id; }), false);
-        });
-    });
-
-    radiosModo.forEach(function (radio) {
-        radio.addEventListener("change", function () {
-            refrescarListas();
         });
     });
 
