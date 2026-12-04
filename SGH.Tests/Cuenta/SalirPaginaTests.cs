@@ -28,4 +28,17 @@ public class SalirPaginaTests : IClassFixture<WebApplicationFactory<Program>>
         Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
         Assert.Equal("/Cuenta/Login", respuesta.Headers.Location?.OriginalString);
     }
+
+    [Fact]
+    public async Task GetPorInactividadGuardaAvisoEnCookie()
+    {
+        var cliente = _fabrica.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var respuesta = await cliente.GetAsync("/Cuenta/Salir?motivo=inactividad");
+
+        Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+        Assert.Equal("/Cuenta/Login", respuesta.Headers.Location?.OriginalString);
+        var cookies = respuesta.Headers.GetValues("Set-Cookie");
+        Assert.Contains(cookies, cruda => cruda.StartsWith("sgh.avisos=", StringComparison.Ordinal)
+            && cruda.Contains("inactividad", StringComparison.OrdinalIgnoreCase));
+    }
 }

@@ -1,10 +1,18 @@
 ﻿@using System.Security.Claims
 @using SGH.Web.Cuenta
+@inject IConfiguration Config
 @{
     var nombreEmpresa = User.FindFirstValue(ClaimsSesion.EmpresaMandanteNombre);
     nombreEmpresa = string.IsNullOrWhiteSpace(nombreEmpresa)
         ? "Gestión Hotelera"
         : nombreEmpresa.Length > 30 ? nombreEmpresa[..30] : nombreEmpresa;
+    int? minutosInactividad = null;
+    if (User.Identity?.IsAuthenticated == true)
+    {
+        var configurado = Config.GetValue("Sesion:MinutosInactividad", 30);
+        if (configurado > 0)
+            minutosInactividad = configurado;
+    }
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -27,7 +35,7 @@
     <link rel="stylesheet" href="~/css/tema.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body class="app-body">
+<body class="app-body" data-sgh-inactividad-minutos="@(minutosInactividad.GetValueOrDefault(0))">
     <header class="app-cromo">
         <div class="navbar-app">
             @if (User.Identity?.IsAuthenticated == true)
@@ -106,6 +114,10 @@
     <script src="https://cdn.datatables.net/responsive/3.0.4/js/dataTables.responsive.min.js"></script>
     <script src="~/js/core/idioma.js" asp-append-version="true"></script>
     <script src="~/js/aviso-cookies.js" asp-append-version="true"></script>
+    @if (minutosInactividad is not null)
+    {
+        <script src="~/js/core/sesion-inactividad.js" asp-append-version="true"></script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
