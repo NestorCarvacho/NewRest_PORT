@@ -1,4 +1,5 @@
-import { apiSeguridad, inicializarSelect2, poblarSelect } from "./catalogos-seguridad.js";
+import { apiSeguridad } from "./catalogos-seguridad.js";
+import { repoblarOpcionesIdEtiqueta } from "/js/core/combo-buscable.js";
 
 var rutaPerfiles = "/Seguridad/Mid/MidPerfilesAdmin.cs";
 var rutaMenus = "/Seguridad/Mid/MidMenusAdmin.cs";
@@ -214,8 +215,9 @@ export function iniciarMenusPerfilEditor(nodoModulo) {
     function cargarSelectorPerfiles(filas) {
         var opciones = perfilesDesdeFilas(filas);
         var valorPrevio = perfilSeleccionado || parseInt(selectPerfil.value, 10);
-        poblarSelect(selectPerfil, opciones, valorPrevio > 0 ? valorPrevio : null);
-        inicializarSelect2(selectPerfil, { placeholder: "Elegir perfil…", allowClear: false });
+        repoblarOpcionesIdEtiqueta(selectPerfil, opciones.map(function (o) {
+            return { id: o.id, etiqueta: o.etiqueta };
+        }), valorPrevio > 0 ? valorPrevio : null, { placeholder: "Elegir perfil…", allowClear: false });
         if (opciones.length) {
             var idValido = opciones.some(function (o) { return Number(o.id) === Number(valorPrevio); })
                 ? valorPrevio : opciones[0].id;

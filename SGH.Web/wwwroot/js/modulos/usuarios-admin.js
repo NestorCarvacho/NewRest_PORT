@@ -1,4 +1,5 @@
 import { cargarCatalogo } from "/Seguridad/Js/catalogos-seguridad.js";
+import { montarComboAjax } from "../core/combo-buscable.js";
 import { enlazarCampoRut, formatearRut, rutValidoEnFormulario } from "../core/rut-chileno.js";
 
 var RUTA_MID = "/Cuenta/Mid/MidUsuarios.cs";
@@ -35,44 +36,27 @@ export function crearUsuariosAdmin(dependencias) {
     function enlazarFiltrosModulo(form) {
         if (!form) return;
         var selectUsuario = form.querySelector("[name='usuarioId'][data-select2-ajax='1']");
-        if (!selectUsuario || !window.jQuery || !window.jQuery.fn.select2) return;
-        var $ = window.jQuery;
-        var $el = $(selectUsuario);
-        if ($el.hasClass("select2-hidden-accessible")) $el.select2("destroy");
-        $el.select2({
-            width: "100%",
+        if (!selectUsuario || !window.jQuery) return;
+        var $el = window.jQuery(selectUsuario);
+        montarComboAjax(selectUsuario, {
             allowClear: true,
             placeholder: "Todos — buscar por nombre, apellido o RUT",
             minimumInputLength: 2,
-            dropdownParent: $("#panel-lateral"),
-            language: {
-                inputTooShort: function () { return "Escriba al menos 2 caracteres"; },
-                searching: function () { return "Buscando…"; },
-                noResults: function () { return "Sin resultados"; }
-            },
-            ajax: {
-                delay: 350,
-                data: function (params) {
-                    return { term: params.term };
-                },
-                transport: function (params, success, failure) {
-                    var termino = (params.data && params.data.term) ? String(params.data.term).trim() : "";
-                    dependencias.enviar(RUTA_MID, { opcion: "catalogousuarios", texto: termino })
-                        .then(function (filas) {
-                            success({
-                                results: (filas || []).map(function (f) {
-                                    return {
-                                        id: String(f.id),
-                                        text: f.etiqueta || String(f.id)
-                                    };
-                                })
-                            });
-                        })
-                        .catch(failure);
-                },
-                processResults: function (data) {
-                    return data;
-                }
+            dropdownParent: window.jQuery("#panel-lateral"),
+            transport: function (params, success, failure) {
+                var termino = (params.data && params.data.term) ? String(params.data.term).trim() : "";
+                dependencias.enviar(RUTA_MID, { opcion: "catalogousuarios", texto: termino })
+                    .then(function (filas) {
+                        success({
+                            results: (filas || []).map(function (f) {
+                                return {
+                                    id: String(f.id),
+                                    text: f.etiqueta || String(f.id)
+                                };
+                            })
+                        });
+                    })
+                    .catch(failure);
             }
         });
         var filtro = form._contenedorPadre && form._contenedorPadre._filtro;
