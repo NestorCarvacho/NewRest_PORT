@@ -12,27 +12,25 @@
 
 ## Texto estándar para registro de actividad (copiar al gestor)
 
-**Título:** SGH 2.2 · Estructura física — Campamentos, Pabellones, Módulos físicos, Tipos de módulo y Estándares de habitación (MVC + Mid)
+**Título:** SGH 2.2 · Estructura física (Campamentos, Pabellones, Módulos físicos, Tipos de módulo y Estándares de habitación)
 
 **Descripción:**  
-Se migró al patrón NewRest **MVC + Mid** el mantenimiento de **Campamentos** (2.2.1), **Pabellones** (2.2.2), **Módulos físicos** (2.2.4), **Tipos de módulo** (2.2.3) y **Estándares de habitación** (2.2.6), con UI de **escritorio** (solapas en paquete `estructurafisica`, panel lateral, DataTables, filtros `formulario-filtros-modulo`). Cada pantalla expone un POST único al Mid (`opcion`: listar, obtener, crear, editar, eliminar y catálogos auxiliares). Persistencia en **SQL Server HOTELDB** mediante procedimientos `he_sp_*_admin_*` (`001`–`005`, Dapper + `AD_Global` donde aplica), reglas en **SGH.Domain** (`ReglasCampamento`, `ReglasPabellon`, `ReglasModulo`, `ReglasTipoModulo`, `ReglasStandardHabitacion`) y alcance **minera/mandante desde sesión** (`AlcanceMid`, sin definir alcance en JSON del navegador). Inventario legado vs NewRest: `Docs/datos/estructura-fisica-inventario.md` (2.2.0). Menús Configuración: links legado `/app/config/...` → `/Configuracion/...` vía `MapeoEnlacesMenu`; scripts SQL de menú **011–015** y **017**, asignación ejemplo **MenusPerfil** **013**, **016** y **018**. Script de despliegue consolidado: `SGH.Infrastructure/Persistence/011_deploy_sgh_2_2_estructura_fisica.sql` (SP + menús; ejecutar en HOTELDB con `GO` en línea sola).  
-**No incluye:** mantenimiento **config** de **Habitaciones** (2.2.5); **`MidHabitaciones`** (solapas habitaciones/baños/tipos cama) sin cambio de alcance en este ticket.  
-**Despliegue multi-ambiente y QA E2E homogéneo (2.2.7):** responsabilidad de **terceros / operaciones**, no del cierre de desarrollo.
+Se migró al patrón NewRest **MVC + Mid** el mantenimiento de **Campamentos**, **Pabellones**, **Módulos físicos** (`dbo.Modulos`), **TiposModulo** y **StandardHabitacion**, con UI de **escritorio** (solapas en paquete `estructurafisica`, panel lateral, DataTables, filtros `formulario-filtros-modulo`) y procedimientos admin **`he_sp_*_admin_*`** en módulos SQL **`001`–`005`** (Dapper + `AD_Global` donde aplica). Cada entidad expone POST único al Mid (`opcion`: listar, obtener, crear, editar, eliminar y catálogos auxiliares; módulos incluye `pabellones` y cascada campamento→pabellón en formulario). Reglas en **SGH.Domain** (`ReglasCampamento`, `ReglasPabellon`, `ReglasModulo`, `ReglasTipoModulo`, `ReglasStandardHabitacion`); alcance **minera/mandante desde sesión** (`AlcanceMid`; el JSON del navegador no define alcance). Inventario legado vs NewRest en **`Docs/datos/estructura-fisica-inventario.md`** (2.2.0). Script único de despliegue **`SGH.Infrastructure/Persistence/011_deploy_sgh_2_2_estructura_fisica.sql`**, correcciones UI (listados sin columna Id, desactivar por nombre, `llenarSelect` / fusión fila + `obtener`, API solapa módulos como `modulosFisicos` en ensamblado) y menú Configuración (SQL menús **011–015**, **017**; **MenusPerfil** ejemplo **013**, **016**, **018**; links legado `/app/config/...` → `/Configuracion/...` vía **`MapeoEnlacesMenu`**). **No incluye** mantenimiento **config** de **Habitaciones** (2.2.5; operación sigue en **`MidHabitaciones`**). El ticket de **desarrollo se cierra** con código en **`main`** (PR **#101**, **#104–#105**); **2.2.7** (ejecución `011` y QA escritorio en todos los ambientes) queda a cargo de **operaciones / externos** y **no bloquea** este cierre.
 
 **Objetivo de la documentación:**  
-Evidencia de cierre del **ticket de desarrollo**: qué quedó implementado, cómo desplegar en HOTELDB, cómo probar, y qué queda en tickets distintos (2.2.5, 2.2.7 externo).
+Registrar entrega implementada, convenciones técnicas (MVC + Mid, alcance sesión, sin SQL en C#), despliegue SQL/menú y checklist de cierre del **ticket desarrollo** (tests automatizados, matriz QA escritorio; handoff 2.2.7 a operaciones; 2.2.5 como ticket futuro tras as-is).
 
-**Resumen de directrices técnicas:**
+**Resumen de directrices definidas:**
 
-- **Patrón:** controlador autorizado `AdministrarUsuarios`; ruta Mid absoluta `/Configuracion/Mid/Mid{Entidad}.cs`; respuesta HTTP 200 con `{ registros }`; errores de negocio en `registros.resultado = false`.
-- **Jerarquía de datos:** Campamento → Pabellón → **Módulo físico**; **Habitación config** (2.2.5) pendiente de ticket aparte; **TipoModulo** y **StandardHabitacion** son maestros por mandante/minera con `IsEditable` / `IsActive`.
-- **Bajas:** lógicas (`IsActive = 0`) en campamentos, pabellones, módulos, tipos y estándares según SP; módulo con bloqueo si hay habitaciones activas.
-- **UI:** listados sin columna **Id** visible en estructura física; confirmación de desactivar por **nombre**; combos con `catalogo` / `pabellones` (módulos) antes de filtros y formularios; API de solapa módulos expuesta como `modulosFisicos` en ensamblado (evita colisión con mapa de solapas `modulos`).
-- **SQL:** bloque de **auditoría** por procedimiento (`author`, `date`, `description`) en `001–005_sp_*_admin.sql`.
-- **Despliegue (referencia para operaciones):** tras `011`, revisar **`MenusPerfil`** (`@PerfilId` de ejemplo en 013/016/018).
+- **Patrón:** página `/Configuracion/{Pagina}` (y GET escritorio), POST `/Configuracion/Mid/Mid{Entidad}.cs`, respuesta `{ registros }`; política `AdministrarUsuarios`; Mid: `AlcanceMid` → `Reglas*` (Domain) → consulta/comando → SP documentados.
+- **Estructura física:** jerarquía **Campamento → Pabellón → Módulo**; tipo de módulo y estándar de habitación como maestros por mandante/minera (`IsEditable` / `IsActive`); bajas lógicas; desactivar módulo bloqueado si hay **habitaciones activas** (as-is `DOC_MODULO_MODULOS.md`).
+- **UI escritorio:** paquete `estructura-fisica-paquete.js`; filtros `enlazarFiltrosModulo` antes del panel; encabezados en `encabezados-tabla-modulo.json`; sin exponer Id en grillas de esta épica.
+- **Menú:** inserts en `011_deploy_*` y scripts modulares; **asignar `MenusPerfil` en HOTELDB** tras el script (ajustar `@PerfilId` de ejemplo).
+- **Despliegue:** ejecutar deploy con **SSMS/sqlcmd** (`GO` en línea sola); publicar aplicación alineada a **`main`**.
+- **Fuera de este ticket:** **2.2.5** Habitaciones config (validar `DOC_MODULO_HABITACIONES.md`); **2.2.7** QA multi-ambiente — responsabilidad externa.
 
-**Resultado / impacto:**  
-Cadena **campamento → pabellón → módulo** y maestros **tipo módulo / estándar habitación** disponibles en escritorio NewRest tras publicar aplicación y ejecutar script en HOTELDB. **Pruebas automáticas:** `dotnet test` solución en verde (**264** tests, suite `SGH.Tests/EstructuraFisica/*` incluye módulos). **Pruebas funcionales** de CRUD en entorno con HOTELDB según matriz inferior (equipo / QA / externos en 2.2.7). **Ticket desarrollo SGH 2.2:** cerrado; épica producto puede mantener abierto solo **2.2.5** si aplica.
+**Resultado / impacto esperado:**  
+Módulos de **Configuración · Estructura física** operables en escritorio tras despliegue HOTELDB y publicación NewRest; **264 tests** `dotnet test` en **`main`** (suite `SGH.Tests/EstructuraFisica/*`, `MapeoEnlacesMenu`); cadena **campamento → pabellón → módulo** y maestros **tipo módulo / estándar habitación** sustituyen mantenimiento legado React en el alcance entregado; **`MidHabitaciones`** (habitaciones/baños/tipos cama) sin cambio de alcance. **Cierre formal del ticket desarrollo** cuando: (1) CRUD 2.2.1–2.2.4 y 2.2.6 integrado en **`main`**, (2) **`dotnet test`** verde, (3) registro y plan **2.2** actualizados, (4) handoff SQL/menú documentado para **2.2.7** (ejecución y QA E2E por operaciones). La **épica producto** puede mantener abierto solo **2.2.5** si se desea un ticket hijo aparte.
 
 ---
 
