@@ -40,7 +40,7 @@ export function ensamblarEntorno(idsPantalla) {
         pabellones: null,
         tiposModulo: null,
         standardsHabitacion: null,
-        modulos: null
+        modulosFisicos: null
     };
     var modulos = {};
 
@@ -71,7 +71,7 @@ export function ensamblarEntorno(idsPantalla) {
         pabellones: instancia.pabellones,
         tiposModulo: instancia.tiposModulo,
         standardsHabitacion: instancia.standardsHabitacion,
-        modulos: instancia.modulos
+        modulosFisicos: instancia.modulosFisicos
     });
     var abrirFiltrosModulo = crearFiltrosModulo({
         prepararCatalogo: base.prepararCatalogo,
@@ -109,8 +109,8 @@ export function ensamblarEntorno(idsPantalla) {
             ? instancia.tiposModulo.enlazarFiltrosModulo.bind(instancia.tiposModulo) : null,
         enlazarFiltrosStandardsHabitacion: instancia.standardsHabitacion && instancia.standardsHabitacion.enlazarFiltrosModulo
             ? instancia.standardsHabitacion.enlazarFiltrosModulo.bind(instancia.standardsHabitacion) : null,
-        enlazarFiltrosModulos: instancia.modulos && instancia.modulos.enlazarFiltrosModulo
-            ? instancia.modulos.enlazarFiltrosModulo.bind(instancia.modulos) : null,
+        enlazarFiltrosModulos: instancia.modulosFisicos && instancia.modulosFisicos.enlazarFiltrosModulo
+            ? instancia.modulosFisicos.enlazarFiltrosModulo.bind(instancia.modulosFisicos) : null,
         enlazarFiltrosCenso: instancia.censo ? instancia.censo.enlazar.bind(instancia.censo) : null,
         sincronizarFiltrosCenso: instancia.censo ? instancia.censo.sincronizarFiltros.bind(instancia.censo) : null,
         enlazarPeriodoCenso: instancia.censo ? instancia.censo.enlazarPeriodoCenso.bind(instancia.censo) : null,
@@ -147,7 +147,7 @@ export function ensamblarEntorno(idsPantalla) {
         pabellones: instancia.pabellones,
         tiposModulo: instancia.tiposModulo,
         standardsHabitacion: instancia.standardsHabitacion,
-        modulos: instancia.modulos,
+        modulosFisicos: instancia.modulosFisicos,
         abrirFiltrosModulo: abrirFiltrosModulo
     });
 
@@ -172,7 +172,7 @@ export function ensamblarEntorno(idsPantalla) {
         pabellones: instancia.pabellones,
         tiposModulo: instancia.tiposModulo,
         standardsHabitacion: instancia.standardsHabitacion,
-        modulos: instancia.modulos,
+        modulosFisicos: instancia.modulosFisicos,
         mostrarEstado: base.mostrarEstado,
             mostrarAviso: base.mostrarAviso,
             bloquearPantalla: base.bloquearPantalla,

@@ -53,7 +53,7 @@ export var PROPIEDADES_PAQUETE = [
     "reserva", "movimientosReserva", "censo", "censoQrFlujo", "abrirFlujoCensoQr", "abrirFlujoCensoQrDesdeNodo",
     "enlazarVistaMisCensosQr", "solicitud", "habitacion", "movimientosHabitacion", "usuarios", "empresas", "listas",
     "unidadesNegocio", "divisiones", "departamentos", "areasEmpresa", "campamentos", "pabellones",
-    "tiposModulo", "standardsHabitacion", "modulos"
+    "tiposModulo", "standardsHabitacion", "modulosFisicos"
 ];
 
 export function paquetesParaPantallas(idsPantalla) {
