@@ -17,12 +17,16 @@ CRUD **Campamentos**, **Pabellones**, **Módulos**, **Habitaciones** (configurac
 | **2.2.3** | `MidTiposModulo`, SQL `003_sp_tipo_modulo_admin.sql`, `/Configuracion/TiposModulo`, menú `014_menu_config_tipos_modulo.sql` |
 | **2.2.6** | `MidStandardsHabitacion`, SQL `004_sp_standard_habitacion_admin.sql`, `/Configuracion/StandardsHabitacion`, menú `015_menu_config_standards_habitacion.sql` |
 
-## Pendiente
+## Cierre fase 1 (documentación)
+
+Registro para gestor y QA: [`Docs/actividades/SGH-2.2-estructura-fisica-registro.md`](actividades/SGH-2.2-estructura-fisica-registro.md) (Campamentos, Pabellones, TiposModulo, StandardHabitacion + deploy SQL; pruebas registradas).
+
+## Pendiente (épica completa)
 
 | ID | Acción |
 |----|--------|
 | **2.2.4–2.2.5** | Módulos, Habitaciones config |
-| **2.2.7** | Deploy `SGH.Infrastructure/Persistence/011_deploy_sgh_2_2_estructura_fisica.sql` en HOTELDB, QA escritorio completo |
+| **2.2.7** | Deploy `011_deploy_sgh_2_2_estructura_fisica.sql` en todos los ambientes; QA escritorio cuando existan 2.2.4–2.2.5 |
 
 ## QA 2.2.1 (agente)
 

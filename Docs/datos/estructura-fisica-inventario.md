@@ -1,6 +1,6 @@
 # Inventario SGH 2.2 · Estructura física
 
-**Estado:** EN CURSO (2.2.0 base + 2.2.1 Campamentos en NewRest).  
+**Estado:** Fase 1 cerrada (2.2.0–2.2.3–2.2.6 en NewRest; 2.2.4–2.2.5 pendientes). Registro: `Docs/actividades/SGH-2.2-estructura-fisica-registro.md`.  
 **Fuentes:** `Docs/datos/Diccionario_de_datos_HotelDB.xlsx` (hojas Tablas / Procedimientos), `Docs/as-is/as-is/DOC_MODULO_*.md`, `extractos/hoteldb-maestros-sp-filtrados.tsv`.
 
 ## Jerarquía y tablas
