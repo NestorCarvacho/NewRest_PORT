@@ -2,8 +2,8 @@
 
 **Épica / ticket:** SGH 2.2 · Estructura física: Campamentos, Pabellones, Módulos, Habitaciones y estándares  
 **Fecha documento:** 2026-12-04  
-**Estado de esta entrega:** **CERRADO (fase 1)** — CRUD MVC+Mid de **Campamentos**, **Pabellones**, **TiposModulo** y **StandardHabitacion**; inventario **2.2.0**; deploy SQL consolidado para lo desplegado.  
-**Fuera de esta fase (épica abierta):** **2.2.4 Módulos** (`dbo.Modulos`) y **2.2.5 Habitaciones (config)** — ver § Pendiente.  
+**Estado de esta entrega:** **CERRADO (fase 2 — incluye 2.2.4)** — CRUD MVC+Mid de **Campamentos**, **Pabellones**, **Módulos físicos**, **TiposModulo** y **StandardHabitacion**; inventario **2.2.0**; deploy SQL consolidado.  
+**Fuera de alcance:** **2.2.5 Habitaciones (config)** hasta validar as-is (`DOC_MODULO_HABITACIONES.md`); operación sigue en `MidHabitaciones`.  
 **Ramas / integración:** merge a `main` vía **PR #101** (TiposModulo + Standards + integración Pabellones); script deploy y ajustes SQL/auditoría/UI en rama `cursor/sgh-2-2-deploy-sql-ada6` (pendiente merge según proceso del equipo).  
 **Referencias:** [`SGH-2.2-handoff-prompt-agente.md`](SGH-2.2-handoff-prompt-agente.md) · [`../SGH-2.2-plan-actividad.md`](../SGH-2.2-plan-actividad.md) · [`../datos/estructura-fisica-inventario.md`](../datos/estructura-fisica-inventario.md)
 
@@ -43,8 +43,11 @@ Configuración de la **cadena campamento → pabellón** y maestros **tipo módu
 | 2.2.2 | Pabellones | `MidPabellones` | `/Configuracion/Pabellones` | `002_sp_pabellon_admin.sql` | `012_menu_config_pabellones.sql` |
 | 2.2.3 | Tipos módulo | `MidTiposModulo` | `/Configuracion/TiposModulo` | `003_sp_tipo_modulo_admin.sql` | `014_menu_config_tipos_modulo.sql` |
 | 2.2.6 | Estándares habitación | `MidStandardsHabitacion` | `/Configuracion/StandardsHabitacion` | `004_sp_standard_habitacion_admin.sql` | `015_menu_config_standards_habitacion.sql` |
+| 2.2.4 | Módulos físicos | `MidModulos` | `/Configuracion/Modulos` | `005_sp_modulo_admin.sql` | `017_menu_config_modulos.sql` |
 
-**Paquete front:** `wwwroot/js/modulos/paquetes/estructura-fisica-paquete.js` · admins `campamentos-admin.js`, `pabellones-admin.js`, `tipos-modulo-admin.js`, `standards-habitacion-admin.js` · encabezados `wwwroot/datos/encabezados-tabla-modulo.json`.
+**Paquete front:** `wwwroot/js/modulos/paquetes/estructura-fisica-paquete.js` · admins `campamentos-admin.js`, `pabellones-admin.js`, `modulos-admin.js`, `tipos-modulo-admin.js`, `standards-habitacion-admin.js` · encabezados `wwwroot/datos/encabezados-tabla-modulo.json`.
+
+**As-is de referencia (2.2.4):** `Docs/as-is/as-is/DOC_MODULO_MODULOS.md` (RN-01: `PabellonId`; listado por campamento/minera/tipo de pabellón).
 
 **Capas backend (por entidad):** `SGH.Domain/EstructuraFisica/` (reglas + interfaces) · `SGH.Infrastructure/EstructuraFisica/Queries|Commands` · `SGH.Web/Controllers/*Controller.cs` · registro DI en `ApplicationServiceCollectionExtensions` / `InfrastructureServiceCollectionExtensions`.
 
@@ -58,6 +61,7 @@ Configuración de la **cadena campamento → pabellón** y maestros **tipo módu
 | `MidPabellones` | `listar`, `obtener`, `catalogo`, `crear`, `editar`, `eliminar` (+ catálogo: campamentos y tipos módulo del mandante) |
 | `MidTiposModulo` | `listar`, `obtener`, `catalogo`, `crear`, `editar`, `eliminar` |
 | `MidStandardsHabitacion` | `listar`, `obtener`, `catalogo`, `campamentos`, `crear`, `editar`, `eliminar` |
+| `MidModulos` | `listar`, `obtener`, `catalogo`, `pabellones`, `crear`, `editar`, `eliminar` |
 
 ---
 
@@ -98,6 +102,7 @@ Registrar en el gestor como **ejecutadas** (equipo / QA):
 | Pabellones | Listar; filtro campamento (todos / uno) y tipo módulo; catálogo formulario; CRUD; desactivar |
 | Tipos de módulo | Listar; filtro mandante; `IsEditable` en grilla; CRUD; desactivar |
 | Estándares habitación | Listar; filtro mandante y campamento en cascada; `IsEditable`; CRUD; desactivar con validación de referencias si aplica |
+| Módulos físicos | Listar; filtro campamento/pabellón/tipo; formulario campamento→pabellón; CRUD; desactivar (bloqueo si habitaciones activas) |
 | Menú | Acceso desde Configuración con perfil que tenga MenusPerfil; links legado redirigen a páginas NewRest |
 | Regresión | Solapas **Habitaciones** operativas (`MidHabitaciones`) sin regresión en baños/tipos cama |
 
@@ -107,9 +112,8 @@ Registrar en el gestor como **ejecutadas** (equipo / QA):
 
 | ID | Trabajo |
 |----|---------|
-| **2.2.4** | `MidModulos`, `he_sp_modulo_admin_*`, UI `/Configuracion/Modulos` (jerarquía `PabellonId`) |
-| **2.2.5** | Mantenimiento **config** `dbo.Habitaciones` (`ModuloId`, `StandardHabitacionId`) sin romper `MidHabitaciones` |
-| **2.2.7** | Cierre operativo global: deploy homogéneo en todos los ambientes + QA escritorio end-to-end de la épica completa |
+| **2.2.5** | Mantenimiento **config** `dbo.Habitaciones` — **excluido** hasta revisar as-is (`DOC_MODULO_HABITACIONES.md`) |
+| **2.2.7** | Cierre operativo global: deploy homogéneo en todos los ambientes + QA escritorio end-to-end |
 
 ---
 
@@ -121,6 +125,7 @@ Registrar en el gestor como **ejecutadas** (equipo / QA):
 | `/app/config/pabellones` | `/Configuracion/Pabellones` | `pabellones` |
 | `/app/config/tipomodulo` | `/Configuracion/TiposModulo` | `tiposmodulo` |
 | `/app/config/standardhabitacion` | `/Configuracion/StandardsHabitacion` | `standardshabitacion` |
+| `/app/config/modulo` | `/Configuracion/Modulos` | `modulos` |
 
 Definición: `SGH.Application/Navegacion/MapeoEnlacesMenu.cs`.
 
