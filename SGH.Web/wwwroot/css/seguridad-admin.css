@@ -277,8 +277,8 @@
   border-radius: 8px;
   display: flex;
   flex-direction: column;
-  min-height: min(7.5vh, 3.75rem);
-  max-height: min(15vh, 9rem);
+  min-height: 0;
+  max-height: min(7.5vh, 4rem);
 }
 
 .seguridad-menus-columna {
@@ -304,6 +304,10 @@
   border-bottom: 1px solid var(--blizzard);
 }
 
+.modulo-perfilesadmin .seguridad-menus-columna h3 {
+  font-size: 0.78rem;
+}
+
 .seguridad-menus-columna h3 {
   margin: 0;
   font-size: 0.9rem;
@@ -322,7 +326,7 @@
   flex: 1 1 auto;
   overflow-y: auto;
   min-height: 0;
-  max-height: min(12vh, 7rem);
+  max-height: min(5.5vh, 2.25rem);
 }
 
 .seguridad-menus-columna ul {
