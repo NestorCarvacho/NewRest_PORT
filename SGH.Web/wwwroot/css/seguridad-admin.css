@@ -323,8 +323,7 @@
   padding: 0.35rem 0.5rem 0.45rem;
   flex: 1 1 auto;
   overflow-y: auto;
-  min-height: min(16vh, 8rem);
-  max-height: min(30vh, 13rem);
+  min-height: 0;
 }
 
 .seguridad-menus-columna ul {
