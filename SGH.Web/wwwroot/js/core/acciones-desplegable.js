@@ -12,6 +12,10 @@ export function crearAccionesDesplegable(botonFactory, etiquetas) {
     });
     dispara.setAttribute("aria-haspopup", "menu");
     dispara.setAttribute("aria-expanded", "false");
+    var iconoDispara = document.createElement("i");
+    iconoDispara.className = "fas fa-chevron-down acciones-desplegable-icono";
+    iconoDispara.setAttribute("aria-hidden", "true");
+    dispara.append(iconoDispara);
     var panel = document.createElement("div");
     panel.className = "acciones-desplegable-panel";
     panel.setAttribute("role", "menu");
