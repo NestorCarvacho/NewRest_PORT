@@ -379,6 +379,10 @@
   font-weight: 600;
 }
 
+.seguridad-menus-dual__centro .boton-icono-fa {
+  line-height: 1;
+}
+
 .seguridad-menus-perfil__pie {
   display: flex;
   flex-wrap: wrap;

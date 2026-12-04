@@ -619,8 +619,8 @@ body.menu-lateral-abierto {
   position: relative;
 }
 
-.exportar-desplegable-dispara::after {
-  content: "▾";
+.exportar-desplegable-icono,
+.acciones-desplegable-icono {
   margin-left: 0.35rem;
   font-size: 0.72rem;
   opacity: 0.85;
@@ -1219,12 +1219,6 @@ div.dt-container table.dataTable tbody > tr > td:has(.celda-truncada[data-toolti
   display: inline-block;
 }
 
-.acciones-desplegable-dispara::after {
-  content: "▾";
-  margin-left: 0.35rem;
-  font-size: 0.72rem;
-  opacity: 0.85;
-}
 
 .acciones-desplegable-panel {
   position: absolute;
