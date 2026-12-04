@@ -19,6 +19,7 @@ export function crearRenderizadorModulos(dependencias) {
         }
         if (modo === "modulos" && dependencias.modulosFisicos) return dependencias.modulosFisicos.fila(filaOrigen);
         if (modo === "areasempresa" && dependencias.areasEmpresa) return dependencias.areasEmpresa.fila(filaOrigen);
+        if (modo === "perfilesadmin" && dependencias.perfilesAdmin) return dependencias.perfilesAdmin.fila(filaOrigen);
         return dependencias.reserva.fila(filaOrigen);
     }
 
@@ -42,6 +43,7 @@ export function crearRenderizadorModulos(dependencias) {
         }
         if (modo === "modulos" && dependencias.modulosFisicos) return dependencias.modulosFisicos.columnas();
         if (modo === "areasempresa" && dependencias.areasEmpresa) return dependencias.areasEmpresa.columnas();
+        if (modo === "perfilesadmin" && dependencias.perfilesAdmin) return dependencias.perfilesAdmin.columnas();
         return dependencias.reserva.columnas(modo, dependencias.movimientosReserva.crearAcciones);
     }
 
@@ -56,6 +58,9 @@ export function crearRenderizadorModulos(dependencias) {
         dependencias.tablas.pintar(nodo, filas, function (filaOrigen) {
             return fila(filaOrigen, modo);
         });
+        if (modo === "perfilesadmin") {
+            document.dispatchEvent(new CustomEvent("perfiles-catalogo-actualizado", { detail: { filas: filas } }));
+        }
         if (modo === "listasmaestras" && dependencias.listas && dependencias.listas.despuesDePintar) {
             dependencias.listas.despuesDePintar(nodo, filas);
         }

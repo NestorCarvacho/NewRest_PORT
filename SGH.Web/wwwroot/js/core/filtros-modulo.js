@@ -110,6 +110,7 @@ export function crearFiltrosModulo(dependencias) {
         encolar(modulo.modo === "tiposmodulo" ? dependencias.enlazarFiltrosTiposModulo : null);
         encolar(modulo.modo === "standardshabitacion" ? dependencias.enlazarFiltrosStandardsHabitacion : null);
         encolar(modulo.modo === "modulos" ? dependencias.enlazarFiltrosModulos : null);
+        encolar(modulo.modo === "perfilesadmin" ? dependencias.enlazarFiltrosPerfilesAdmin : null);
         return promesas.length ? Promise.all(promesas) : Promise.resolve();
     }
 

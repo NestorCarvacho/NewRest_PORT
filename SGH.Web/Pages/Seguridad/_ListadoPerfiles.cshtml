@@ -1,0 +1,46 @@
+<section class="modulo modulo-anclado" data-id="perfilesadmin" hidden>
+    <p class="modulo-estado" hidden></p>
+    <div class="modulo-barra">
+        <button type="button" class="boton-secundario" data-accion="actualizar">Actualizar</button>
+        <button type="button" class="boton-secundario" data-accion="filtros">Filtros</button>
+        <button type="button" class="boton-primario" data-accion="nuevo-perfil">Nuevo perfil</button>
+    </div>
+    @{
+        ViewData["ModuloId"] = "perfilesadmin";
+    }
+    <partial name="_TablaModulo" />
+    <form class="formulario formulario-filtros-modulo" data-modulo="perfilesadmin" hidden aria-hidden="true">
+        <h3 class="formulario-titulo">Criterios</h3>
+        <div class="formulario-grilla">
+            <label class="campo campo-interruptor">
+                <span>Incluir inactivos</span>
+                <input type="checkbox" name="incluirInactivos" role="switch" />
+            </label>
+        </div>
+        <div class="formulario-pie">
+            <button type="button" class="boton-secundario" data-accion="cerrar-panel">Cancelar</button>
+            <button type="submit" class="boton-primario">Aplicar</button>
+        </div>
+    </form>
+
+    <section class="seguridad-menus-perfil modulo-seccion-extra" aria-labelledby="titulo-menus-perfil">
+        <h2 id="titulo-menus-perfil">Menús del perfil</h2>
+        <div class="seguridad-menus-perfil__selector">
+            <label>
+                Perfil
+                <select id="perfil-menus-id" class="selector-buscable" aria-label="Seleccionar perfil para editar menús"></select>
+            </label>
+        </div>
+        <div class="seguridad-menus-dual">
+            <div class="seguridad-menus-columna">
+                <h3>Disponibles</h3>
+                <ul id="menus-disponibles"></ul>
+            </div>
+            <div class="seguridad-menus-dual__centro" aria-hidden="true"></div>
+            <div class="seguridad-menus-columna">
+                <h3>Asignados</h3>
+                <ul id="menus-asignados"></ul>
+            </div>
+        </div>
+    </section>
+</section>
