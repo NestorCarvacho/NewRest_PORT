@@ -255,7 +255,7 @@
 
 .seguridad-menus-dual--ancho-tabla {
   width: 100%;
-  min-height: min(52vh, 28rem);
+  min-height: 0;
 }
 
 @media (max-width: 768px) {
@@ -271,13 +271,27 @@
   }
 }
 
+.modulo-perfilesadmin .seguridad-menus-columna {
+  background: var(--white);
+  border: 1px solid var(--blizzard);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  min-height: min(7.5vh, 3.75rem);
+  max-height: min(15vh, 9rem);
+}
+
 .seguridad-menus-columna {
   background: var(--white);
   border: 1px solid var(--blizzard);
   border-radius: 8px;
   display: flex;
   flex-direction: column;
-  min-height: min(48vh, 24rem);
+  min-height: 12rem;
+}
+
+.modulo-perfilesadmin .seguridad-menus-columna__titulo {
+  padding: 0.35rem 0.55rem;
 }
 
 .seguridad-menus-columna__titulo {
@@ -301,13 +315,31 @@
   color: var(--gray);
 }
 
+.modulo-perfilesadmin .seguridad-menus-columna ul {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0.4rem 0.35rem;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  min-height: 0;
+  max-height: min(12vh, 7rem);
+}
+
 .seguridad-menus-columna ul {
   list-style: none;
   margin: 0;
-  padding: 0.35rem 0.5rem 0.5rem;
-  flex: 1 1 auto;
+  padding: 0.5rem;
+  max-height: 320px;
   overflow-y: auto;
-  min-height: 12rem;
+}
+
+.modulo-perfilesadmin .seguridad-menus-columna li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding: 0.2rem 0.25rem;
+  border-bottom: 1px solid #f0eeeb;
+  font-size: 0.8rem;
 }
 
 .seguridad-menus-columna li {
