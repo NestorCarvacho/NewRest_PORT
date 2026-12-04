@@ -33,10 +33,8 @@ internal static class MenuRespaldoEstatico
 
         if (!esPasajero)
         {
-            var config = new List<MenuItemVm>
+            var configOrganizacion = new List<MenuItemVm>
             {
-                Item("Habitaciones", MenuClaves.Habitaciones, "/Habitacion/Datos"),
-                Item("Baños", MenuClaves.Banos, "/Habitacion/Banos"),
                 Item("Usuarios", MenuClaves.Usuarios, "/Cuenta/Usuarios"),
                 Item("Listas", MenuClaves.ListasMaestras, "/Configuracion/Listas"),
                 Item("Unidades de negocio", MenuClaves.UnidadesNegocio, "/Configuracion/UnidadesNegocio"),
@@ -44,13 +42,22 @@ internal static class MenuRespaldoEstatico
                 Item("Divisiones", MenuClaves.Divisiones, "/Configuracion/Divisiones"),
                 Item("Departamentos", MenuClaves.Departamentos, "/Configuracion/Departamentos"),
                 Item("Áreas de empresa", MenuClaves.AreasEmpresa, "/Configuracion/AreasEmpresa"),
+            };
+            var configEstructura = new List<MenuItemVm>
+            {
+                Item("Habitaciones", MenuClaves.Habitaciones, "/Habitacion/Datos"),
+                Item("Baños", MenuClaves.Banos, "/Habitacion/Banos"),
                 Item("Campamentos", MenuClaves.Campamentos, "/Configuracion/Campamentos"),
                 Item("Pabellones", MenuClaves.Pabellones, "/Configuracion/Pabellones"),
             };
             grupos.Add(new MenuGrupoVm(
                 "Configuración",
                 esConfiguracion: true,
-                new[] { new MenuColumnaVm("Ubicación y acceso", config) }));
+                new[]
+                {
+                    new MenuColumnaVm("Organización y acceso", configOrganizacion),
+                    new MenuColumnaVm("Campamento y habitación", configEstructura)
+                }));
         }
 
         return new MenuEscritorioVm(grupos, desdeBaseDeDatos: false);

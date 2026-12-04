@@ -7,7 +7,37 @@ namespace SGH.Application.Navegacion;
 /// </summary>
 public static class ConstruirMenuEscritorio
 {
+    private const string TituloColumnaOrganizacion = "Organización y acceso";
+    private const string TituloColumnaEstructura = "Campamento y habitación";
+
     private static readonly StringComparer Comparador = StringComparer.OrdinalIgnoreCase;
+
+    private static readonly HashSet<string> ClavesConfigOrganizacion = new(Comparador)
+    {
+        MenuClaves.Usuarios,
+        MenuClaves.PerfilesAdmin,
+        MenuClaves.PerfilesUsuario,
+        MenuClaves.MenusAdmin,
+        MenuClaves.PoliticasAdmin,
+        MenuClaves.ListasMaestras,
+        MenuClaves.UnidadesNegocio,
+        MenuClaves.Empresas,
+        MenuClaves.Divisiones,
+        MenuClaves.Departamentos,
+        MenuClaves.AreasEmpresa,
+    };
+
+    private static readonly HashSet<string> ClavesConfigEstructura = new(Comparador)
+    {
+        MenuClaves.Habitaciones,
+        MenuClaves.Banos,
+        MenuClaves.TiposCama,
+        MenuClaves.Campamentos,
+        MenuClaves.Pabellones,
+        MenuClaves.TiposModulo,
+        MenuClaves.StandardsHabitacion,
+        MenuClaves.Modulos,
+    };
 
     public static MenuEscritorioVm DesdeFilas(IReadOnlyList<MenuPerfilItem> filas, bool desdeBaseDeDatos)
     {
@@ -26,19 +56,20 @@ public static class ConstruirMenuEscritorio
         var grupos = new List<MenuGrupoVm>();
         foreach (var raiz in raices)
         {
-            var hijos = filas
+            var hijosFilas = filas
                 .Where(f => f.PadreId == raiz.Id)
                 .OrderBy(f => f.Orden)
                 .ThenBy(f => f.Nombre, Comparador)
-                .Select(CrearItem)
                 .ToList();
 
-            if (hijos.Count == 0)
+            if (hijosFilas.Count == 0)
                 continue;
 
             var esConfig = EsGrupoConfiguracionRaiz(raiz);
-            var columna = new MenuColumnaVm(raiz.Nombre, hijos);
-            grupos.Add(new MenuGrupoVm(raiz.Nombre, esConfig, new[] { columna }, MenuIcono.NormalizarClase(raiz.Icono)));
+            var columnas = esConfig
+                ? ArmarColumnasConfiguracion(hijosFilas)
+                : new[] { new MenuColumnaVm(raiz.Nombre, hijosFilas.Select(CrearItem).ToList()) };
+            grupos.Add(new MenuGrupoVm(raiz.Nombre, esConfig, columnas, MenuIcono.NormalizarClase(raiz.Icono)));
         }
 
         return new MenuEscritorioVm(grupos, desdeBaseDeDatos);
@@ -70,6 +101,64 @@ public static class ConstruirMenuEscritorio
         raiz.Nombre.Contains("configuración", StringComparison.OrdinalIgnoreCase)
         || raiz.Nombre.Contains("configuracion", StringComparison.OrdinalIgnoreCase)
         || raiz.Link.Contains("/config", StringComparison.OrdinalIgnoreCase);
+
+    private static IReadOnlyList<MenuColumnaVm> ArmarColumnasConfiguracion(IReadOnlyList<MenuPerfilItem> hijosFilas)
+    {
+        var organizacion = new List<MenuItemVm>();
+        var estructura = new List<MenuItemVm>();
+
+        foreach (var fila in hijosFilas)
+        {
+            var item = CrearItem(fila);
+            if (VaEnColumnaEstructuraConfig(fila, item))
+                estructura.Add(item);
+            else
+                organizacion.Add(item);
+        }
+
+        var columnas = new List<MenuColumnaVm>();
+        if (organizacion.Count > 0)
+            columnas.Add(new MenuColumnaVm(TituloColumnaOrganizacion, organizacion));
+        if (estructura.Count > 0)
+            columnas.Add(new MenuColumnaVm(TituloColumnaEstructura, estructura));
+
+        if (columnas.Count >= 2)
+            return columnas;
+
+        if (hijosFilas.Count < 2)
+            return new[] { new MenuColumnaVm("Configuración", hijosFilas.Select(CrearItem).ToList()) };
+
+        var ordenados = hijosFilas.Select(CrearItem).ToList();
+        var mitad = (ordenados.Count + 1) / 2;
+        return
+        [
+            new MenuColumnaVm(TituloColumnaOrganizacion, ordenados.Take(mitad).ToList()),
+            new MenuColumnaVm(TituloColumnaEstructura, ordenados.Skip(mitad).ToList())
+        ];
+    }
+
+    private static bool VaEnColumnaEstructuraConfig(MenuPerfilItem fila, MenuItemVm item)
+    {
+        if (!string.IsNullOrEmpty(item.ClaveModulo))
+        {
+            if (ClavesConfigEstructura.Contains(item.ClaveModulo))
+                return true;
+            if (ClavesConfigOrganizacion.Contains(item.ClaveModulo))
+                return false;
+        }
+
+        var link = fila.Link ?? "";
+        if (link.Contains("codigoqr", StringComparison.OrdinalIgnoreCase)
+            || link.Contains("habitacion", StringComparison.OrdinalIgnoreCase)
+            || link.Contains("bano", StringComparison.OrdinalIgnoreCase)
+            || link.Contains("campamento", StringComparison.OrdinalIgnoreCase)
+            || link.Contains("pabellon", StringComparison.OrdinalIgnoreCase)
+            || link.Contains("modulo", StringComparison.OrdinalIgnoreCase)
+            || link.Contains("standard", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        return fila.Orden is > 0 and < 20;
+    }
 
     private static MenuItemVm CrearItem(MenuPerfilItem fila)
     {
