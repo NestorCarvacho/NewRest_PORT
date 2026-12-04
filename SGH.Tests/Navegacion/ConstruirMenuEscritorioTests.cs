@@ -26,7 +26,8 @@ public sealed class ConstruirMenuEscritorioTests
         var menu = ConstruirMenuEscritorio.DesdeFilas(filas, true);
         var gestion = menu.Grupos.First(g => g.Titulo == "Gestión");
         var censo = gestion.Columnas[0].Items.Single(i => i.Nombre == "Censo");
-        var informeCenso = menu.Grupos.First(g => g.Titulo == "Informes").Columnas[0].Items.Single(i => i.Nombre == "Censo");
+        var informes = menu.Grupos.First(g => g.Titulo == "Informes");
+        var informeCenso = informes.Columnas.SelectMany(c => c.Items).Single(i => i.Nombre == "Censo");
 
         Assert.True(censo.Disponible);
         Assert.Equal(MenuClaves.Censo, censo.ClaveModulo);
@@ -76,6 +77,24 @@ public sealed class ConstruirMenuEscritorioTests
 
         Assert.Contains(grupoConfig.Columnas[0].Items, i => i.Nombre == "Usuarios");
         Assert.Contains(grupoConfig.Columnas[1].Items, i => i.Nombre == "Habitaciones");
+    }
+
+    [Fact]
+    public void Informes_con_varios_hijos_forma_dos_columnas()
+    {
+        var filas = new List<MenuPerfilItem>(DatosPerfil137())
+        {
+            new(28, "Reserva", "/app/gestion/informe/reserva", 3, "side", 1, null),
+            new(29, "Solicitud", "/app/gestion/informe/solicitud", 3, "side", 2, null),
+            new(30, "Usuarios", "/app/gestion/informe/usuario", 3, "side", 3, null),
+            new(31, "Aseo", "/app/gestion/informe/aseo", 3, "side", 4, null),
+        };
+        var menu = ConstruirMenuEscritorio.DesdeFilas(filas, true);
+        var informes = menu.Grupos.First(g => g.Titulo == "Informes");
+
+        Assert.Equal(2, informes.Columnas.Count);
+        Assert.Contains(informes.Columnas[0].Items, i => i.Nombre == "Reserva");
+        Assert.Contains(informes.Columnas[1].Items, i => i.Nombre == "Usuarios");
     }
 
     [Fact]
