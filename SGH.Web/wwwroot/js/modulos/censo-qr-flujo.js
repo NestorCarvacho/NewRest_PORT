@@ -3,6 +3,7 @@ import { actualizarBannerOffline } from "../core/colaOffline.js";
 import { capacidadEfectiva, validarOcupacionCamas } from "./censo-camas-logica.js";
 import { montarSelectorCamasCenso } from "./censo-camas-selector.js";
 import { iniciarEscaner, detenerEscaner } from "./censo-qr-escaner.js";
+import { actualizarCombo, marcarComboBuscable } from "../core/combo-buscable.js";
 
 function turnoLegible(codigo) {
     if (codigo === "D") return "Día";
@@ -211,18 +212,15 @@ export function crearCensoQrFlujo(dependencias) {
     }
 
     function llenarSelect(select, opciones, etiquetaVacia) {
-        select.replaceChildren();
-        var vacio = document.createElement("option");
-        vacio.value = "";
-        vacio.textContent = etiquetaVacia;
-        select.append(vacio);
-        (opciones || []).forEach(function (op) {
-            var item = document.createElement("option");
-            item.value = String(op.id != null ? op.id : op.value);
-            item.textContent = op.etiqueta || op.text;
-            if (op.padreId != null) item.dataset.padre = String(op.padreId);
-            select.append(item);
+        marcarComboBuscable(select);
+        var filas = (opciones || []).map(function (op) {
+            return {
+                value: String(op.id != null ? op.id : op.value),
+                text: op.etiqueta || op.text,
+                padre: op.padreId != null ? String(op.padreId) : ""
+            };
         });
+        actualizarCombo(select, filas, etiquetaVacia || "Seleccione");
     }
 
     function pasoManual(estado, navegar) {
@@ -240,16 +238,19 @@ export function crearCensoQrFlujo(dependencias) {
         form.noValidate = true;
         var selModulo = document.createElement("select");
         selModulo.name = "modulo";
-        selModulo.className = "selector-buscable";
+        marcarComboBuscable(selModulo);
         selModulo.required = true;
         var selPiso = document.createElement("select");
         selPiso.name = "piso";
+        marcarComboBuscable(selPiso);
         selPiso.required = true;
         var selTipo = document.createElement("select");
         selTipo.name = "tipoInstalacion";
+        marcarComboBuscable(selTipo);
         selTipo.required = true;
         var selHab = document.createElement("select");
         selHab.name = "habitacion";
+        marcarComboBuscable(selHab);
         selHab.required = true;
         form.append(
             dependencias.etiquetaCampo("Módulo", selModulo),

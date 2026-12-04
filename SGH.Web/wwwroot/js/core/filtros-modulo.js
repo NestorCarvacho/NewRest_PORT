@@ -1,4 +1,5 @@
 import { bloquearBotonSegundos } from "./boton-espera.js";
+import { actualizarCombo, llenarOpciones } from "./combo-buscable.js";
 
 export function crearFiltrosModulo(dependencias) {
     function catalogoPara(modo) {
@@ -22,25 +23,8 @@ export function crearFiltrosModulo(dependencias) {
     }
 
     function llenarSelect(select, opciones, vacio) {
-        var valorPrevio = select.value;
-        select.replaceChildren();
-        if (vacio !== false) {
-            var todos = document.createElement("option");
-            todos.value = "";
-            todos.textContent = vacio === true ? "Todos" : "Seleccione";
-            select.append(todos);
-        }
-        (opciones || []).forEach(function (op) {
-            var item = document.createElement("option");
-            item.value = String(op.value);
-            item.textContent = op.text;
-            if (op.padre != null) item.dataset.padre = String(op.padre);
-            select.append(item);
-        });
-        select._opciones = opciones || [];
-        if (valorPrevio && Array.from(select.options).some(function (o) { return o.value === valorPrevio; })) {
-            select.value = valorPrevio;
-        }
+        llenarOpciones(select, opciones, vacio);
+        actualizarCombo(select);
     }
 
     function rellenarCatalogo(form, modo) {

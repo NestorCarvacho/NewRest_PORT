@@ -2,16 +2,10 @@
  * Switch «Por rango»: ON → presets de período y fechas bloqueadas.
  * OFF → calendario día a día (desde / hasta) editables.
  */
+import { sincronizarComboHabilitado } from "./combo-buscable.js";
+
 export function sincronizarSelectHabilitado(select, habilitado) {
-    if (!select) return;
-    if (window.jQuery && window.jQuery.fn.select2) {
-        var elemento = window.jQuery(select);
-        if (elemento.hasClass("select2-hidden-accessible")) {
-            elemento.prop("disabled", !habilitado).trigger("change.select2");
-            return;
-        }
-    }
-    select.disabled = !habilitado;
+    sincronizarComboHabilitado(select, habilitado);
 }
 
 export function crearPeriodoFiltro(fechas) {
