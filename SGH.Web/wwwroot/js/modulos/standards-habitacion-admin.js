@@ -84,9 +84,8 @@ export function crearStandardsHabitacionAdmin(dependencias) {
     function fila(origen) {
         return {
             acciones: origen,
-            id: origen.id,
             nombre: origen.nombre || "",
-            mandante: origen.empresaMandanteNombre || origen.empresaMandanteId || "",
+            mandante: origen.empresaMandanteNombre || "",
             editable: origen.isEditable === false ? "No" : "Sí",
             activo: origen.isActive === false ? "No" : "Sí",
             _fila: origen
@@ -94,7 +93,7 @@ export function crearStandardsHabitacionAdmin(dependencias) {
     }
 
     function columnas() {
-        return ["acciones", "id", "nombre", "mandante", "editable", "activo"].map(function (clave) {
+        return ["acciones", "nombre", "mandante", "editable", "activo"].map(function (clave) {
             if (clave !== "acciones") return { data: clave, render: renderizadorCeldaTruncada() };
             return {
                 data: "acciones",
@@ -117,7 +116,7 @@ export function crearStandardsHabitacionAdmin(dependencias) {
                     eliminar.className = "boton-secundario";
                     eliminar.textContent = "Desactivar";
                     eliminar.addEventListener("click", function () {
-                        if (registro && registro.id != null) desactivarStandard(registro.id);
+                        if (registro && registro.id != null) desactivarStandard(registro.id, registro.nombre);
                     });
                     contenedor.append(editar, eliminar);
                     td.replaceChildren(contenedor);
@@ -214,8 +213,9 @@ export function crearStandardsHabitacionAdmin(dependencias) {
         });
     }
 
-    function desactivarStandard(id) {
-        if (!window.confirm("¿Desactivar estándar " + id + "?")) return;
+    function desactivarStandard(id, nombre) {
+        var etiqueta = nombre ? String(nombre).trim() : "este estándar";
+        if (!window.confirm("¿Desactivar " + etiqueta + "?")) return;
         mid("eliminar", { id: id }).then(function () {
             dependencias.mostrarAviso("Estándar desactivado.", "success");
             return dependencias.cargar("standardshabitacion", { bloquearPantalla: false, avisarConteoFilas: false });

@@ -24,4 +24,5 @@ public static class MenuClaves
     public const string Pabellones = "pabellones";
     public const string TiposModulo = "tiposmodulo";
     public const string StandardsHabitacion = "standardshabitacion";
+    public const string Modulos = "modulos";
 }

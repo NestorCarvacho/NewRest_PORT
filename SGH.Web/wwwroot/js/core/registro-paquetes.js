@@ -13,7 +13,7 @@ import { instalarEstructuraFisica } from "../modulos/paquetes/estructura-fisica-
 export var PANTALLAS_ESCRITORIO = [
     "reserva", "censo", "misCensos", "solicitud", "habitaciones", "banos", "tiposcama", "usuarios",
     "empresas", "listasmaestras", "unidadesnegocio", "divisiones", "departamentos", "areasempresa",
-    "campamentos", "pabellones", "tiposmodulo", "standardshabitacion"
+    "campamentos", "pabellones", "tiposmodulo", "standardshabitacion", "modulos"
 ];
 
 export var PANTALLA_A_PAQUETE = {
@@ -34,7 +34,8 @@ export var PANTALLA_A_PAQUETE = {
     campamentos: "estructurafisica",
     pabellones: "estructurafisica",
     tiposmodulo: "estructurafisica",
-    standardshabitacion: "estructurafisica"
+    standardshabitacion: "estructurafisica",
+    modulos: "estructurafisica"
 };
 
 /** Nombre de paquete → función instalar(base) que devuelve APIs y definiciones. */
@@ -52,7 +53,7 @@ export var PROPIEDADES_PAQUETE = [
     "reserva", "movimientosReserva", "censo", "censoQrFlujo", "abrirFlujoCensoQr", "abrirFlujoCensoQrDesdeNodo",
     "enlazarVistaMisCensosQr", "solicitud", "habitacion", "movimientosHabitacion", "usuarios", "empresas", "listas",
     "unidadesNegocio", "divisiones", "departamentos", "areasEmpresa", "campamentos", "pabellones",
-    "tiposModulo", "standardsHabitacion"
+    "tiposModulo", "standardsHabitacion", "modulos"
 ];
 
 export function paquetesParaPantallas(idsPantalla) {

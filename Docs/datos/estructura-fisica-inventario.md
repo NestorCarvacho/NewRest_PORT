@@ -1,6 +1,6 @@
 # Inventario SGH 2.2 · Estructura física
 
-**Estado:** EN CURSO (2.2.0 base + 2.2.1 Campamentos en NewRest).  
+**Estado:** 2.2.0–2.2.6 + **2.2.4 Módulos** en NewRest; **2.2.5** habitaciones config fuera de alcance (validar as-is). Registro: `Docs/actividades/SGH-2.2-estructura-fisica-registro.md`.  
 **Fuentes:** `Docs/datos/Diccionario_de_datos_HotelDB.xlsx` (hojas Tablas / Procedimientos), `Docs/as-is/as-is/DOC_MODULO_*.md`, `extractos/hoteldb-maestros-sp-filtrados.tsv`.
 
 ## Jerarquía y tablas
@@ -9,8 +9,8 @@
 |---------|-------|--------------|---------------------------|
 | Campamento | `dbo.Campamentos` | `EmpresaMandanteId` → `Empresas` | **2.2.1** `MidCampamentos` |
 | Pabellón | `dbo.Pabellones` | `CampamentoId`, `TipoModuloId` | **2.2.2** `MidPabellones` |
-| Módulo físico | `dbo.Modulos` | `PabellonId` | 2.2.4 pendiente |
-| Habitación (config) | `dbo.Habitaciones` | `ModuloId`, `StandardHabitacionId` | 2.2.5 (no reemplaza `MidHabitaciones` operación) |
+| Módulo físico | `dbo.Modulos` | `PabellonId` | **2.2.4** `MidModulos` |
+| Habitación (config) | `dbo.Habitaciones` | `ModuloId`, `StandardHabitacionId` | 2.2.5 excluida (validar as-is; operación: `MidHabitaciones`) |
 | Tipo módulo | `dbo.TiposModulo` | `EmpresaMandanteId` | **2.2.3** `MidTiposModulo` |
 | Standard habitación | `dbo.StandardsHabitacion` | mandante; filtro listado por campamento | **2.2.6** `MidStandardsHabitacion` |
 
@@ -45,7 +45,7 @@ Sin `PAB_Guarda*` en diccionario exportado → CRUD en `he_sp_pabellon_admin_*` 
 |---------------|-----|
 | `MOD_ObtieneModulos` | Lista filtrada |
 
-Sin guardar/eliminar en inventario → **2.2.4** `he_sp_modulo_admin_*` nuevos.
+CRUD admin NewRest → `he_sp_modulo_admin_*` (`005_sp_modulo_admin.sql`).
 
 ### `STD_` / `VST_` / `INF_` — estándares habitación
 
@@ -78,9 +78,11 @@ NewRest ya usa `he_sp_habitacion_*` en `MidHabitaciones`. **2.2.5** alineará ma
 | `he_sp_tipo_modulo_admin_*` | 2.2.3 | `SGH.Infrastructure/EstructuraFisica/Persistence/003_sp_tipo_modulo_admin.sql` |
 | `he_sp_standard_habitacion_admin_*` | 2.2.6 | `SGH.Infrastructure/EstructuraFisica/Persistence/004_sp_standard_habitacion_admin.sql` |
 
-Pendientes (2.2.4–2.2.5): `he_sp_modulo_admin_*`, extensión config habitación.
+| `he_sp_modulo_admin_*` | 2.2.4 | `SGH.Infrastructure/EstructuraFisica/Persistence/005_sp_modulo_admin.sql` |
 
-**Deploy consolidado (2.2.1–2.2.3–2.2.6):** `SGH.Infrastructure/Persistence/011_deploy_sgh_2_2_estructura_fisica.sql` (sqlcmd/SSMS; incluye menús y MenusPerfil ejemplo).
+**2.2.5:** sin SP admin nuevos hasta revisión as-is.
+
+**Deploy consolidado (2.2.1–2.2.4 + tipos/standards):** `SGH.Infrastructure/Persistence/011_deploy_sgh_2_2_estructura_fisica.sql` (sqlcmd/SSMS; incluye menús y MenusPerfil ejemplo).
 
 ## Alcance sesión (mensajes)
 
@@ -97,6 +99,7 @@ Pendientes (2.2.4–2.2.5): `he_sp_modulo_admin_*`, extensión config habitació
 |-------------|----------------|-------|
 | `/app/config/campamento` | `/Configuracion/Campamentos` | `campamentos` |
 | `/app/config/pabellones` | `/Configuracion/Pabellones` | `pabellones` |
+| `/app/config/modulo` | `/Configuracion/Modulos` | `modulos` |
 
 ## Referencias as-is
 

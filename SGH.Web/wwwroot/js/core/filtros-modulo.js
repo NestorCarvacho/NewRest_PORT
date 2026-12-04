@@ -109,6 +109,7 @@ export function crearFiltrosModulo(dependencias) {
         encolar(modulo.modo === "pabellones" ? dependencias.enlazarFiltrosPabellones : null);
         encolar(modulo.modo === "tiposmodulo" ? dependencias.enlazarFiltrosTiposModulo : null);
         encolar(modulo.modo === "standardshabitacion" ? dependencias.enlazarFiltrosStandardsHabitacion : null);
+        encolar(modulo.modo === "modulos" ? dependencias.enlazarFiltrosModulos : null);
         return promesas.length ? Promise.all(promesas) : Promise.resolve();
     }
 

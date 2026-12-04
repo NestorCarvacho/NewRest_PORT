@@ -8,12 +8,25 @@ Copia el bloque **«Prompt para el agente»** al lanzar un Cloud Agent o chat nu
 
 Eres un agente en el repositorio **NestorCarvacho/NewRest_PORT**. Tu objetivo es implementar la épica **SGH 2.2 · Estructura física**: migrar el **CRUD** de **Campamentos**, **Pabellones**, **Módulos** (`dbo.Modulos`), **Habitaciones** (mantenimiento configuración), **TiposModulo** y **StandardHabitacion**, siguiendo **MVC + Mid** (canon en `Docs/prompt-proyecto/flujo-mvc-mid.md` y regla `.cursor/rules/flujo-mvc-mid.mdc`).
 
+### Directriz obligatoria (as-is antes de implementar)
+
+Antes de diseñar SP, Mid, UI o reglas de cada sub-épica, **revisar y citar el as-is del módulo legado** correspondiente en `Docs/as-is/as-is/DOC_MODULO_*.md` y el inventario `Docs/datos/estructura-fisica-inventario.md`. Si el legado **no** documenta pantalla/CRUD (p. ej. duda sobre mantenimiento de habitaciones), **no inventar alcance**: dejar explícito en el plan y el registro de actividad qué queda fuera. **2.2.5 Habitaciones (config)** queda excluida salvo nueva decisión de producto tras revisión as-is.
+
 ### Contexto de negocio
 
 - Jerarquía legado: **Campamento → Pabellón → Módulo → Habitación**; **TipoModulo** clasifica pabellones/módulos; **StandardHabitacion** define estándares por mandante/campamento para inventario/validación.
 - As-is API/React: `Docs/as-is/as-is/DOC_MODULO_CAMPAMENTOS.md`, `DOC_MODULO_PABELLONES.md`, `DOC_MODULO_MODULOS.md`, `DOC_MODULO_HABITACIONES.md`, `DOC_MODULO_TIPOS_MODULO.md`, `DOC_MODULO_ESTANDARES_VALIDACION_HABITACION.md`.
 - **Alcance sesión:** `EmpresaMandanteId`, `CampamentoId`, `MineraId` vienen del servidor (`LectorSesion` / `AlcanceMid`); el JSON del navegador **no** define alcance. En mutaciones con `id`, comprobar que el registro pertenece al campamento/mandante de la sesión (mensajes `ReglasAlcance` / `RegistroAjenoCampamento` cuando aplique).
 - **HOTELDB:** reutilizar SP legados cuando existan; si legado usaba EF sin SP, inventariar en HOTELDB y documentar `he_sp_*_admin_*` nuevos (como 2.1 Empresas/Áreas). Scripts SQL con `GO` en línea sola; deploy consolidado recomendado.
+
+### Directriz obligatoria antes de implementar cada entidad
+
+**Antes** de revisar código NewRest, diseñar SP o UI de una sub-épica, **verificar el as-is del legacy** del módulo correspondiente:
+
+1. Leer `Docs/as-is/as-is/DOC_MODULO_<ENTIDAD>.md` (pantallas, API, tablas, RN a conservar).
+2. Contrastar con `Docs/datos/estructura-fisica-inventario.md` y extractos SP (`CAM_*`, `PAB_*`, `MOD_*`, etc.).
+3. Si el as-is **no documenta** CRUD o pantalla (p. ej. duda sobre Habitaciones config), **no asumir alcance**: documentar la brecha y escalar; no implementar por inferencia.
+4. Solo entonces implementar Mid + SP + UI alineados al as-is y al canon MVC + Mid.
 
 ### Lo que ya existe en NewRest (no duplicar sin integrar)
 

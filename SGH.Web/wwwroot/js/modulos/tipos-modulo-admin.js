@@ -70,9 +70,8 @@ export function crearTiposModuloAdmin(dependencias) {
     function fila(origen) {
         return {
             acciones: origen,
-            id: origen.id,
             nombre: origen.nombre || "",
-            mandante: origen.empresaMandanteNombre || origen.empresaMandanteId || "",
+            mandante: origen.empresaMandanteNombre || "",
             editable: origen.isEditable === false ? "No" : "Sí",
             activo: origen.isActive === false ? "No" : "Sí",
             _fila: origen
@@ -80,7 +79,7 @@ export function crearTiposModuloAdmin(dependencias) {
     }
 
     function columnas() {
-        return ["acciones", "id", "nombre", "mandante", "editable", "activo"].map(function (clave) {
+        return ["acciones", "nombre", "mandante", "editable", "activo"].map(function (clave) {
             if (clave !== "acciones") return { data: clave, render: renderizadorCeldaTruncada() };
             return {
                 data: "acciones",
@@ -103,7 +102,7 @@ export function crearTiposModuloAdmin(dependencias) {
                     eliminar.className = "boton-secundario";
                     eliminar.textContent = "Desactivar";
                     eliminar.addEventListener("click", function () {
-                        if (registro && registro.id != null) desactivarTipo(registro.id);
+                        if (registro && registro.id != null) desactivarTipo(registro.id, registro.nombre);
                     });
                     contenedor.append(editar, eliminar);
                     td.replaceChildren(contenedor);
@@ -181,8 +180,9 @@ export function crearTiposModuloAdmin(dependencias) {
         });
     }
 
-    function desactivarTipo(id) {
-        if (!window.confirm("¿Desactivar tipo de módulo " + id + "?")) return;
+    function desactivarTipo(id, nombre) {
+        var etiqueta = nombre ? String(nombre).trim() : "este tipo de módulo";
+        if (!window.confirm("¿Desactivar " + etiqueta + "?")) return;
         mid("eliminar", { id: id }).then(function () {
             dependencias.mostrarAviso("Tipo de módulo desactivado.", "success");
             return dependencias.cargar("tiposmodulo", { bloquearPantalla: false, avisarConteoFilas: false });
