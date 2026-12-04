@@ -1,46 +1,80 @@
 <section class="modulo modulo-anclado" data-id="perfilesadmin" hidden>
     <p class="modulo-estado" hidden></p>
-    <div class="modulo-barra">
-        <button type="button" class="boton-secundario" data-accion="actualizar">Actualizar</button>
-        <button type="button" class="boton-secundario" data-accion="filtros">Filtros</button>
-        <button type="button" class="boton-primario" data-accion="nuevo-perfil">Nuevo perfil</button>
-    </div>
-    @{
-        ViewData["ModuloId"] = "perfilesadmin";
-    }
-    <partial name="_TablaModulo" />
-    <form class="formulario formulario-filtros-modulo" data-modulo="perfilesadmin" hidden aria-hidden="true">
-        <h3 class="formulario-titulo">Criterios</h3>
-        <div class="formulario-grilla">
-            <label class="campo campo-interruptor">
-                <span>Incluir inactivos</span>
-                <input type="checkbox" name="incluirInactivos" role="switch" />
-            </label>
-        </div>
-        <div class="formulario-pie">
-            <button type="button" class="boton-secundario" data-accion="cerrar-panel">Cancelar</button>
-            <button type="submit" class="boton-primario">Aplicar</button>
-        </div>
-    </form>
 
-    <section class="seguridad-menus-perfil modulo-seccion-extra" aria-labelledby="titulo-menus-perfil">
-        <h2 id="titulo-menus-perfil">Menús del perfil</h2>
-        <div class="seguridad-menus-perfil__selector">
-            <label>
-                Perfil
-                <select id="perfil-menus-id" class="selector-buscable" aria-label="Seleccionar perfil para editar menús"></select>
-            </label>
+    <nav class="perfiles-vistas" role="tablist" aria-label="Vistas de perfiles">
+        <button type="button" class="perfiles-vistas__tab activa" role="tab" aria-selected="true" data-perfiles-vista="perfiles">Perfiles</button>
+        <button type="button" class="perfiles-vistas__tab" role="tab" aria-selected="false" data-perfiles-vista="menus">Menús del perfil</button>
+    </nav>
+
+    <div class="perfiles-vista perfiles-vista-perfiles" data-perfiles-panel="perfiles">
+        <div class="modulo-barra">
+            <button type="button" class="boton-secundario" data-accion="actualizar">Actualizar</button>
+            <button type="button" class="boton-secundario" data-accion="filtros">Filtros</button>
+            <button type="button" class="boton-primario" data-accion="nuevo-perfil">Nuevo perfil</button>
         </div>
-        <div class="seguridad-menus-dual">
-            <div class="seguridad-menus-columna">
-                <h3>Disponibles</h3>
-                <ul id="menus-disponibles"></ul>
+        @{
+            ViewData["ModuloId"] = "perfilesadmin";
+        }
+        <partial name="_TablaModulo" />
+        <form class="formulario formulario-filtros-modulo" data-modulo="perfilesadmin" hidden aria-hidden="true">
+            <h3 class="formulario-titulo">Criterios</h3>
+            <div class="formulario-grilla">
+                <label class="campo campo-interruptor">
+                    <span>Incluir inactivos</span>
+                    <input type="checkbox" name="incluirInactivos" role="switch" />
+                </label>
             </div>
-            <div class="seguridad-menus-dual__centro" aria-hidden="true"></div>
-            <div class="seguridad-menus-columna">
-                <h3>Asignados</h3>
-                <ul id="menus-asignados"></ul>
+            <div class="formulario-pie">
+                <button type="button" class="boton-secundario" data-accion="cerrar-panel">Cancelar</button>
+                <button type="submit" class="boton-primario">Aplicar</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="perfiles-vista perfiles-vista-menus seguridad-menus-perfil" data-perfiles-panel="menus" hidden>
+        <header class="seguridad-menus-perfil__cabecera">
+            <div class="seguridad-menus-perfil__selector">
+                <label>
+                    Perfil
+                    <select class="js-perfil-menus-id selector-buscable" aria-label="Seleccionar perfil para editar menús"></select>
+                </label>
+            </div>
+            <fieldset class="seguridad-menus-seleccion-modo">
+                <legend>Selección</legend>
+                <label><input type="radio" name="seleccionMenusModo" value="individual" checked /> Individual</label>
+                <label><input type="radio" name="seleccionMenusModo" value="multiple" /> Múltiple</label>
+                <label><input type="radio" name="seleccionMenusModo" value="total" /> Total</label>
+            </fieldset>
+        </header>
+
+        <div class="seguridad-menus-dual seguridad-menus-dual--ancho-tabla">
+            <div class="seguridad-menus-columna" data-lado="disponibles">
+                <div class="seguridad-menus-columna__titulo">
+                    <h3>Disponibles</h3>
+                    <span class="seguridad-menus-columna__conteo js-conteo-disponibles">0</span>
+                </div>
+                <ul class="js-lista-menus-disponibles" aria-label="Menús disponibles"></ul>
+            </div>
+
+            <div class="seguridad-menus-dual__centro" aria-label="Mover asignaciones">
+                <button type="button" class="boton-secundario" data-mover="asignar-seleccion" title="Asignar seleccionados">»</button>
+                <button type="button" class="boton-secundario" data-mover="asignar-todos" title="Asignar todos">»»</button>
+                <button type="button" class="boton-secundario" data-mover="quitar-seleccion" title="Quitar seleccionados">«</button>
+                <button type="button" class="boton-secundario" data-mover="quitar-todos" title="Quitar todos">««</button>
+            </div>
+
+            <div class="seguridad-menus-columna" data-lado="asignados">
+                <div class="seguridad-menus-columna__titulo">
+                    <h3>Asignados</h3>
+                    <span class="seguridad-menus-columna__conteo js-conteo-asignados">0</span>
+                </div>
+                <ul class="js-lista-menus-asignados" aria-label="Menús asignados"></ul>
             </div>
         </div>
-    </section>
+
+        <footer class="seguridad-menus-perfil__pie">
+            <p class="seguridad-menus-perfil__estado js-menus-estado" hidden></p>
+            <button type="button" class="boton-primario js-guardar-menus-perfil" disabled>Guardar asignación</button>
+        </footer>
+    </div>
 </section>
