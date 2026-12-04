@@ -52,7 +52,18 @@ export function crearFormularios(dependencias) {
 
     function aOpcion(lista) {
         return (lista || []).map(function (opcion) {
-            return { value: opcion.id, text: opcion.etiqueta, padre: opcion.padreId };
+            if (opcion && (opcion.value !== undefined || opcion.text !== undefined)) {
+                return {
+                    value: opcion.value,
+                    text: opcion.text,
+                    padre: opcion.padre == null ? opcion.padreId : opcion.padre
+                };
+            }
+            var id = opcion.id != null ? opcion.id : opcion.Id;
+            var texto = opcion.etiqueta || opcion.nombre || opcion.Nombre || opcion.text;
+            if (texto == null || texto === "") texto = id != null ? String(id) : "";
+            var padre = opcion.padreId != null ? opcion.padreId : opcion.padre;
+            return { value: id, text: texto, padre: padre };
         });
     }
 
