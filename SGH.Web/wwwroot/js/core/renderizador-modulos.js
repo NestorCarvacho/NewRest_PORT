@@ -17,6 +17,7 @@ export function crearRenderizadorModulos(dependencias) {
         if (modo === "standardshabitacion" && dependencias.standardsHabitacion) {
             return dependencias.standardsHabitacion.fila(filaOrigen);
         }
+        if (modo === "modulos" && dependencias.modulos) return dependencias.modulos.fila(filaOrigen);
         if (modo === "areasempresa" && dependencias.areasEmpresa) return dependencias.areasEmpresa.fila(filaOrigen);
         return dependencias.reserva.fila(filaOrigen);
     }
@@ -39,6 +40,7 @@ export function crearRenderizadorModulos(dependencias) {
         if (modo === "standardshabitacion" && dependencias.standardsHabitacion) {
             return dependencias.standardsHabitacion.columnas();
         }
+        if (modo === "modulos" && dependencias.modulos) return dependencias.modulos.columnas();
         if (modo === "areasempresa" && dependencias.areasEmpresa) return dependencias.areasEmpresa.columnas();
         return dependencias.reserva.columnas(modo, dependencias.movimientosReserva.crearAcciones);
     }
