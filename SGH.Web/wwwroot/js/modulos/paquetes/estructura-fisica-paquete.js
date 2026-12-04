@@ -80,6 +80,6 @@ export function instalarEstructuraFisica(base) {
         pabellones: pabellones,
         tiposModulo: tiposModulo,
         standardsHabitacion: standardsHabitacion,
-        modulos: modulos
+        modulosFisicos: modulos
     };
 }

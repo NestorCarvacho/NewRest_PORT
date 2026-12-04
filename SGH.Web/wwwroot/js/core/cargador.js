@@ -109,7 +109,7 @@ export function crearCargador(dependencias) {
         if (modo === "standardshabitacion" && dependencias.standardsHabitacion) {
             return dependencias.standardsHabitacion.buscar(filtro, enviarMid);
         }
-        if (modo === "modulos" && dependencias.modulos) return dependencias.modulos.buscar(filtro, enviarMid);
+        if (modo === "modulos" && dependencias.modulosFisicos) return dependencias.modulosFisicos.buscar(filtro, enviarMid);
         if (modo === "areasempresa" && dependencias.areasEmpresa) return dependencias.areasEmpresa.buscar(filtro, enviarMid);
         return dependencias.reserva.buscar(filtro, enviarMid);
     }
