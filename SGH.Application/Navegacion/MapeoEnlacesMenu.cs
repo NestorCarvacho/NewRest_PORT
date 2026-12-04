@@ -28,6 +28,7 @@ public static class MapeoEnlacesMenu
         ("/app/config/usuarios", new(MenuClaves.Usuarios, "/Cuenta/Usuarios", "AdministrarUsuarios", false)),
         ("/app/gestion/usuarios", new(MenuClaves.Usuarios, "/Cuenta/Usuarios", "AdministrarUsuarios", false)),
         ("/app/config/perfiles", new(MenuClaves.PerfilesAdmin, "/Seguridad/Perfiles", "AdministrarUsuarios", false)),
+        ("/app/config/perfil", new(MenuClaves.PerfilesAdmin, "/Seguridad/Perfiles", "AdministrarUsuarios", false)),
         ("/app/config/perfilesusuario", new(MenuClaves.PerfilesUsuario, "/Seguridad/PerfilesUsuario", "AdministrarUsuarios", false)),
         ("/app/config/menus", new(MenuClaves.MenusAdmin, "/Seguridad/Menus", "AdministrarUsuarios", false)),
         ("/app/config/politicas", new(MenuClaves.PoliticasAdmin, "/Seguridad/Politicas", "AdministrarUsuarios", false)),

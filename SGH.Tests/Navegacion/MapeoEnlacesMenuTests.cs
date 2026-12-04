@@ -127,6 +127,16 @@ public sealed class MapeoEnlacesMenuTests
     }
 
     [Theory]
+    [InlineData("/app/config/perfil")]
+    [InlineData("/app/config/perfiles")]
+    public void TryMapear_perfiles_config_link_legado(string link)
+    {
+        Assert.True(MapeoEnlacesMenu.TryMapear(link, out var mapeo));
+        Assert.Equal(MenuClaves.PerfilesAdmin, mapeo.ClaveModulo);
+        Assert.Equal("/Seguridad/Perfiles", mapeo.RutaPagina);
+    }
+
+    [Theory]
     [InlineData("/app/config/habitaciones", MenuClaves.Habitaciones, "/Habitacion/Datos")]
     [InlineData("/app/config/banos", MenuClaves.Banos, "/Habitacion/Banos")]
     [InlineData("/app/config/tiposcama", MenuClaves.TiposCama, "/Habitacion/TiposCama")]
