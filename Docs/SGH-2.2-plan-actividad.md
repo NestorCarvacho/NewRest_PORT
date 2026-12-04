@@ -1,48 +1,48 @@
-# Plan de ejecución — SGH 2.2 (vivo)
+# Plan de ejecución — SGH 2.2
 
 Ver handoff: [`Docs/actividades/SGH-2.2-handoff-prompt-agente.md`](actividades/SGH-2.2-handoff-prompt-agente.md).
 
-## Objetivo
+## Objetivo épica
 
 CRUD **Campamentos**, **Pabellones**, **Módulos**, **Habitaciones** (configuración), **TiposModulo**, **StandardHabitacion**.
 
-## Hecho
+## Estado (2026-12-04)
+
+| Ámbito | Estado |
+|--------|--------|
+| **Desarrollo (ticket entregable)** | **CERRADO** — registro [`Docs/actividades/SGH-2.2-estructura-fisica-registro.md`](actividades/SGH-2.2-estructura-fisica-registro.md) |
+| **2.2.7 Deploy / QA ambientes** | **Externo** — operaciones; no bloquea cierre desarrollo |
+| **2.2.5 Habitaciones config** | **Pendiente** — ticket futuro (as-is) |
+
+## Hecho (integrado en `main`)
 
 | ID | Entregable |
 |----|------------|
-| — | Parcial habitación operación (`MidHabitaciones`, solapas habitaciones/baños/tipos cama) — **no** cubre 2.2 completo |
+| — | Parcial habitación operación (`MidHabitaciones`, solapas habitaciones/baños/tipos cama) — **no** sustituye 2.2.5 |
 | **2.2.0** | `Docs/datos/estructura-fisica-inventario.md` |
-| **2.2.1** | `MidCampamentos`, SQL `001_sp_campamento_admin.sql`, `/Configuracion/Campamentos`, `estructura-fisica-paquete.js`, menú `011_menu_config_campamentos.sql` |
-| **2.2.2** | `MidPabellones`, SQL `002_sp_pabellon_admin.sql`, `/Configuracion/Pabellones`, `pabellones-admin.js`, menú `012_menu_config_pabellones.sql` |
+| **2.2.1** | `MidCampamentos`, SQL `001_sp_campamento_admin.sql`, `/Configuracion/Campamentos`, menú `011_menu_config_campamentos.sql` |
+| **2.2.2** | `MidPabellones`, SQL `002_sp_pabellon_admin.sql`, `/Configuracion/Pabellones`, menú `012_menu_config_pabellones.sql` |
 | **2.2.3** | `MidTiposModulo`, SQL `003_sp_tipo_modulo_admin.sql`, `/Configuracion/TiposModulo`, menú `014_menu_config_tipos_modulo.sql` |
+| **2.2.4** | `MidModulos`, SQL `005_sp_modulo_admin.sql`, `/Configuracion/Modulos`, menús `017` / `018` |
 | **2.2.6** | `MidStandardsHabitacion`, SQL `004_sp_standard_habitacion_admin.sql`, `/Configuracion/StandardsHabitacion`, menú `015_menu_config_standards_habitacion.sql` |
-| **2.2.4** | `MidModulos`, SQL `005_sp_modulo_admin.sql`, `/Configuracion/Modulos`, menú `017_menu_config_modulos.sql` |
 
-## Cierre fase 1 (documentación)
+Paquete escritorio: `estructura-fisica-paquete.js` (solapas campamentos, pabellones, módulos, tipos, estándares).
 
-Registro para gestor y QA: [`Docs/actividades/SGH-2.2-estructura-fisica-registro.md`](actividades/SGH-2.2-estructura-fisica-registro.md) (incluye **2.2.4 Módulos**; **2.2.5** excluida hasta as-is).
+## Pendiente (otros tickets / responsables)
 
-## Pendiente (épica completa)
+| ID | Acción | Responsable |
+|----|--------|-------------|
+| **2.2.5** | Habitaciones config — as-is `DOC_MODULO_HABITACIONES.md` | Desarrollo (futuro) |
+| **2.2.7** | Ejecutar `011_deploy_sgh_2_2_estructura_fisica.sql` y QA escritorio en ambientes | **Externos / operaciones** |
 
-| ID | Acción |
-|----|--------|
-| **2.2.5** | Habitaciones config — **excluida** hasta validar as-is (`DOC_MODULO_HABITACIONES.md`; operación cubierta por `MidHabitaciones`) |
-| **2.2.7** | Deploy `011_deploy_sgh_2_2_estructura_fisica.sql` en todos los ambientes; QA escritorio integral |
+## Cierre ticket (gestor)
 
-## QA 2.2.1 (agente)
+Texto y checklist: [`Docs/actividades/SGH-2.2-estructura-fisica-registro.md`](actividades/SGH-2.2-estructura-fisica-registro.md) — sección *Texto estándar para registro de actividad*.
 
-- `dotnet test` verde (incluye `MidCampamentosTests`, `ReglasCampamentoTests`).
-- Tras ejecutar SP en HOTELDB: CRUD campamentos desde `/Configuracion/Campamentos` (listar, filtros mandante/nombre, alta/edición panel lateral, desactivar).
+## QA de referencia
 
-## QA 2.2.4 (agente)
-
-- `dotnet test` verde (`MidModulosTests`, `ReglasModuloTests`, `MapeoEnlacesMenu` `/app/config/modulo`).
-- Tras ejecutar SP `005` y menú `017`/`018` en HOTELDB: CRUD en `/Configuracion/Modulos` (filtros campamento/pabellón/tipo, cascada campamento→pabellón en formulario, desactivar con bloqueo si hay habitaciones activas).
-
-## QA 2.2.3 y 2.2.6 (agente)
-
-- `dotnet test` verde (`MidTiposModuloTests`, `MidStandardsHabitacionTests`, reglas, `MapeoEnlacesMenuTests`).
-- Tras ejecutar SP `003` y `004` en HOTELDB: CRUD desde escritorio en solapas Tipos de módulo y Estándares de habitación (filtros mandante/campamento, `IsEditable`, desactivar).
+- **Automatizado:** `dotnet test` (264 tests; `Mid*Tests` estructura física, `MapeoEnlacesMenu`).
+- **Funcional:** matriz en registro; módulos — SP `005`, menús `017`/`018`, `/Configuracion/Modulos` (filtros, cascada campamento→pabellón, desactivar con bloqueo por habitaciones activas).
 
 ## Patrón UI (heredado SGH 2.1)
 

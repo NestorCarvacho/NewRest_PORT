@@ -1,6 +1,6 @@
 # Inventario SGH 2.2 · Estructura física
 
-**Estado:** 2.2.0–2.2.6 + **2.2.4 Módulos** en NewRest; **2.2.5** habitaciones config fuera de alcance (validar as-is). Registro: `Docs/actividades/SGH-2.2-estructura-fisica-registro.md`.  
+**Estado:** Desarrollo **2.2.0–2.2.4** y **2.2.6** cerrado en `main`; **2.2.5** habitaciones config fuera de alcance (validar as-is); deploy multi-ambiente **2.2.7** externo. Registro: `Docs/actividades/SGH-2.2-estructura-fisica-registro.md`.  
 **Fuentes:** `Docs/datos/Diccionario_de_datos_HotelDB.xlsx` (hojas Tablas / Procedimientos), `Docs/as-is/as-is/DOC_MODULO_*.md`, `extractos/hoteldb-maestros-sp-filtrados.tsv`.
 
 ## Jerarquía y tablas
