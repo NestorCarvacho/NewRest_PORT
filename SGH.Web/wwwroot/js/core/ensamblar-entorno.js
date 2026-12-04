@@ -39,7 +39,8 @@ export function ensamblarEntorno(idsPantalla) {
         campamentos: null,
         pabellones: null,
         tiposModulo: null,
-        standardsHabitacion: null
+        standardsHabitacion: null,
+        modulos: null
     };
     var modulos = {};
 
@@ -69,7 +70,8 @@ export function ensamblarEntorno(idsPantalla) {
         campamentos: instancia.campamentos,
         pabellones: instancia.pabellones,
         tiposModulo: instancia.tiposModulo,
-        standardsHabitacion: instancia.standardsHabitacion
+        standardsHabitacion: instancia.standardsHabitacion,
+        modulos: instancia.modulos
     });
     var abrirFiltrosModulo = crearFiltrosModulo({
         prepararCatalogo: base.prepararCatalogo,
@@ -107,6 +109,8 @@ export function ensamblarEntorno(idsPantalla) {
             ? instancia.tiposModulo.enlazarFiltrosModulo.bind(instancia.tiposModulo) : null,
         enlazarFiltrosStandardsHabitacion: instancia.standardsHabitacion && instancia.standardsHabitacion.enlazarFiltrosModulo
             ? instancia.standardsHabitacion.enlazarFiltrosModulo.bind(instancia.standardsHabitacion) : null,
+        enlazarFiltrosModulos: instancia.modulos && instancia.modulos.enlazarFiltrosModulo
+            ? instancia.modulos.enlazarFiltrosModulo.bind(instancia.modulos) : null,
         enlazarFiltrosCenso: instancia.censo ? instancia.censo.enlazar.bind(instancia.censo) : null,
         sincronizarFiltrosCenso: instancia.censo ? instancia.censo.sincronizarFiltros.bind(instancia.censo) : null,
         enlazarPeriodoCenso: instancia.censo ? instancia.censo.enlazarPeriodoCenso.bind(instancia.censo) : null,
@@ -143,6 +147,7 @@ export function ensamblarEntorno(idsPantalla) {
         pabellones: instancia.pabellones,
         tiposModulo: instancia.tiposModulo,
         standardsHabitacion: instancia.standardsHabitacion,
+        modulos: instancia.modulos,
         abrirFiltrosModulo: abrirFiltrosModulo
     });
 
@@ -167,6 +172,7 @@ export function ensamblarEntorno(idsPantalla) {
         pabellones: instancia.pabellones,
         tiposModulo: instancia.tiposModulo,
         standardsHabitacion: instancia.standardsHabitacion,
+        modulos: instancia.modulos,
         mostrarEstado: base.mostrarEstado,
             mostrarAviso: base.mostrarAviso,
             bloquearPantalla: base.bloquearPantalla,

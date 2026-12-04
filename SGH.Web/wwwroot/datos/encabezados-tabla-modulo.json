@@ -16,5 +16,6 @@
   "campamentos": ["Acciones", "Nombre", "Empresa mandante", "Correo", "Activo"],
   "pabellones": ["Acciones", "Nombre", "Campamento", "Tipo módulo", "Activo"],
   "tiposmodulo": ["Acciones", "Nombre", "Empresa mandante", "Editable", "Activo"],
-  "standardshabitacion": ["Acciones", "Nombre", "Empresa mandante", "Editable", "Activo"]
+  "standardshabitacion": ["Acciones", "Nombre", "Empresa mandante", "Editable", "Activo"],
+  "modulos": ["Acciones", "Nombre", "Pabellón", "Campamento", "Tipo módulo", "Activo"]
 }

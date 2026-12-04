@@ -16,22 +16,28 @@ CRUD **Campamentos**, **Pabellones**, **Módulos**, **Habitaciones** (configurac
 | **2.2.2** | `MidPabellones`, SQL `002_sp_pabellon_admin.sql`, `/Configuracion/Pabellones`, `pabellones-admin.js`, menú `012_menu_config_pabellones.sql` |
 | **2.2.3** | `MidTiposModulo`, SQL `003_sp_tipo_modulo_admin.sql`, `/Configuracion/TiposModulo`, menú `014_menu_config_tipos_modulo.sql` |
 | **2.2.6** | `MidStandardsHabitacion`, SQL `004_sp_standard_habitacion_admin.sql`, `/Configuracion/StandardsHabitacion`, menú `015_menu_config_standards_habitacion.sql` |
+| **2.2.4** | `MidModulos`, SQL `005_sp_modulo_admin.sql`, `/Configuracion/Modulos`, menú `017_menu_config_modulos.sql` |
 
 ## Cierre fase 1 (documentación)
 
-Registro para gestor y QA: [`Docs/actividades/SGH-2.2-estructura-fisica-registro.md`](actividades/SGH-2.2-estructura-fisica-registro.md) (Campamentos, Pabellones, TiposModulo, StandardHabitacion + deploy SQL; pruebas registradas).
+Registro para gestor y QA: [`Docs/actividades/SGH-2.2-estructura-fisica-registro.md`](actividades/SGH-2.2-estructura-fisica-registro.md) (incluye **2.2.4 Módulos**; **2.2.5** excluida hasta as-is).
 
 ## Pendiente (épica completa)
 
 | ID | Acción |
 |----|--------|
-| **2.2.4–2.2.5** | Módulos, Habitaciones config |
-| **2.2.7** | Deploy `011_deploy_sgh_2_2_estructura_fisica.sql` en todos los ambientes; QA escritorio cuando existan 2.2.4–2.2.5 |
+| **2.2.5** | Habitaciones config — **excluida** hasta validar as-is (`DOC_MODULO_HABITACIONES.md`; operación cubierta por `MidHabitaciones`) |
+| **2.2.7** | Deploy `011_deploy_sgh_2_2_estructura_fisica.sql` en todos los ambientes; QA escritorio integral |
 
 ## QA 2.2.1 (agente)
 
 - `dotnet test` verde (incluye `MidCampamentosTests`, `ReglasCampamentoTests`).
 - Tras ejecutar SP en HOTELDB: CRUD campamentos desde `/Configuracion/Campamentos` (listar, filtros mandante/nombre, alta/edición panel lateral, desactivar).
+
+## QA 2.2.4 (agente)
+
+- `dotnet test` verde (`MidModulosTests`, `ReglasModuloTests`, `MapeoEnlacesMenu` `/app/config/modulo`).
+- Tras ejecutar SP `005` y menú `017`/`018` en HOTELDB: CRUD en `/Configuracion/Modulos` (filtros campamento/pabellón/tipo, cascada campamento→pabellón en formulario, desactivar con bloqueo si hay habitaciones activas).
 
 ## QA 2.2.3 y 2.2.6 (agente)
 

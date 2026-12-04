@@ -118,6 +118,8 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IComandoCampamentosMantenimiento, ComandoCampamentosMantenimiento>();
         services.AddScoped<IConsultaPabellonesMantenimiento, ConsultaPabellonesMantenimiento>();
         services.AddScoped<IComandoPabellonesMantenimiento, ComandoPabellonesMantenimiento>();
+        services.AddScoped<IConsultaModulosMantenimiento, ConsultaModulosMantenimiento>();
+        services.AddScoped<IComandoModulosMantenimiento, ComandoModulosMantenimiento>();
         services.AddScoped<IConsultaTiposModuloMantenimiento, ConsultaTiposModuloMantenimiento>();
         services.AddScoped<IComandoTiposModuloMantenimiento, ComandoTiposModuloMantenimiento>();
         services.AddScoped<IConsultaStandardsHabitacionMantenimiento, ConsultaStandardsHabitacionMantenimiento>();

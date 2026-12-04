@@ -120,6 +120,9 @@ export function crearPanelModulo(dependencias) {
                 if (dependencias.standardsHabitacion && dependencias.standardsHabitacion.abrirNuevo) {
                     dependencias.standardsHabitacion.abrirNuevo();
                 }
+            },
+            "nuevo-modulo": function () {
+                if (dependencias.modulos && dependencias.modulos.abrirNuevo) dependencias.modulos.abrirNuevo();
             }
         };
         Object.keys(acciones).forEach(function (clave) {

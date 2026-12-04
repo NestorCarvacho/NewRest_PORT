@@ -68,6 +68,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<MidPabellones>();
         services.AddScoped<MidTiposModulo>();
         services.AddScoped<MidStandardsHabitacion>();
+        services.AddScoped<MidModulos>();
         return services;
     }
 }
