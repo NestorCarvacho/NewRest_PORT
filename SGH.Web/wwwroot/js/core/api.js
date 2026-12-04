@@ -38,6 +38,9 @@ export function crearApi() {
         intento = intento || 0;
         return fetch(url, opciones).then(function (respuesta) {
             return leer(respuesta);
+        }).then(function (cuerpo) {
+            try { document.dispatchEvent(new Event("sgh:actividad")); } catch (ignorar) { /* sin document */ }
+            return cuerpo;
         }).catch(function (error) {
             if (error && error.name === "AbortError") throw error;
             if (intento < reintentosRed && esFalloRed(error) && (!opciones.signal || !opciones.signal.aborted)) {
