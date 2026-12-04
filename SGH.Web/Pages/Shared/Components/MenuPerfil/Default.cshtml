@@ -2,6 +2,14 @@
 @{
     var principales = Model.Grupos.Where(g => !g.EsConfiguracion).ToList();
     var configuracion = Model.Grupos.Where(g => g.EsConfiguracion).ToList();
+
+    string ClasePanelMenu(string titulo)
+    {
+        if (titulo.Equals("Gestión", StringComparison.OrdinalIgnoreCase)
+            || titulo.Equals("Informes", StringComparison.OrdinalIgnoreCase))
+            return "menu-panel menu-panel-multicolumna";
+        return "menu-panel";
+    }
 }
 <nav class="menu-app menu-app-escritorio" aria-label="Módulos">
     @if (principales.Count > 0)
@@ -19,7 +27,7 @@
                         <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
                     </button>
                     <div class="menu-desplegable">
-                        <div class="menu-panel@(grupo.Titulo.Equals("Gestión", StringComparison.OrdinalIgnoreCase) ? " menu-panel-gestion" : "")">
+                        <div class="@ClasePanelMenu(grupo.Titulo)">
                             @foreach (var columna in grupo.Columnas)
                             {
                                 <div class="menu-columna">
@@ -65,7 +73,7 @@
                         <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
                     </button>
                     <div class="menu-desplegable">
-                        <div class="menu-panel menu-panel-config">
+                        <div class="menu-panel menu-panel-multicolumna">
                             @foreach (var columna in grupo.Columnas)
                             {
                                 <div class="menu-columna">

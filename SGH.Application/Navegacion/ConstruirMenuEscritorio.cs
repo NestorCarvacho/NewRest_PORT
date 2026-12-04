@@ -9,6 +9,8 @@ public static class ConstruirMenuEscritorio
 {
     private const string TituloColumnaOrganizacion = "Organización y acceso";
     private const string TituloColumnaEstructura = "Campamento y habitación";
+    private const string TituloColumnaInformesOperativos = "Informes operativos";
+    private const string TituloColumnaInformesGestion = "Informes de gestión";
 
     private static readonly StringComparer Comparador = StringComparer.OrdinalIgnoreCase;
 
@@ -66,9 +68,11 @@ public static class ConstruirMenuEscritorio
                 continue;
 
             var esConfig = EsGrupoConfiguracionRaiz(raiz);
-            var columnas = esConfig
+            IReadOnlyList<MenuColumnaVm> columnas = esConfig
                 ? ArmarColumnasConfiguracion(hijosFilas)
-                : new[] { new MenuColumnaVm(raiz.Nombre, hijosFilas.Select(CrearItem).ToList()) };
+                : EsGrupoInformesRaiz(raiz)
+                    ? ArmarColumnasInformes(hijosFilas)
+                    : new[] { new MenuColumnaVm(raiz.Nombre, hijosFilas.Select(CrearItem).ToList()) };
             grupos.Add(new MenuGrupoVm(raiz.Nombre, esConfig, columnas, MenuIcono.NormalizarClase(raiz.Icono)));
         }
 
@@ -102,39 +106,84 @@ public static class ConstruirMenuEscritorio
         || raiz.Nombre.Contains("configuracion", StringComparison.OrdinalIgnoreCase)
         || raiz.Link.Contains("/config", StringComparison.OrdinalIgnoreCase);
 
-    private static IReadOnlyList<MenuColumnaVm> ArmarColumnasConfiguracion(IReadOnlyList<MenuPerfilItem> hijosFilas)
+    private static bool EsGrupoInformesRaiz(MenuPerfilItem raiz) =>
+        raiz.Nombre.Contains("informe", StringComparison.OrdinalIgnoreCase)
+        || raiz.Link.Contains("/informe", StringComparison.OrdinalIgnoreCase);
+
+    private static IReadOnlyList<MenuColumnaVm> ArmarColumnasConfiguracion(IReadOnlyList<MenuPerfilItem> hijosFilas) =>
+        DividirEnDosColumnas(
+            hijosFilas,
+            TituloColumnaOrganizacion,
+            TituloColumnaEstructura,
+            "Configuración",
+            VaEnColumnaEstructuraConfig);
+
+    private static IReadOnlyList<MenuColumnaVm> ArmarColumnasInformes(IReadOnlyList<MenuPerfilItem> hijosFilas) =>
+        DividirEnDosColumnas(
+            hijosFilas,
+            TituloColumnaInformesOperativos,
+            TituloColumnaInformesGestion,
+            "Informes",
+            VaEnSegundaColumnaInforme);
+
+    private static IReadOnlyList<MenuColumnaVm> DividirEnDosColumnas(
+        IReadOnlyList<MenuPerfilItem> hijosFilas,
+        string tituloPrimera,
+        string tituloSegunda,
+        string tituloUnicaColumna,
+        Func<MenuPerfilItem, MenuItemVm, bool> vaEnSegundaColumna)
     {
-        var organizacion = new List<MenuItemVm>();
-        var estructura = new List<MenuItemVm>();
+        var primera = new List<MenuItemVm>();
+        var segunda = new List<MenuItemVm>();
 
         foreach (var fila in hijosFilas)
         {
             var item = CrearItem(fila);
-            if (VaEnColumnaEstructuraConfig(fila, item))
-                estructura.Add(item);
+            if (vaEnSegundaColumna(fila, item))
+                segunda.Add(item);
             else
-                organizacion.Add(item);
+                primera.Add(item);
         }
 
         var columnas = new List<MenuColumnaVm>();
-        if (organizacion.Count > 0)
-            columnas.Add(new MenuColumnaVm(TituloColumnaOrganizacion, organizacion));
-        if (estructura.Count > 0)
-            columnas.Add(new MenuColumnaVm(TituloColumnaEstructura, estructura));
+        if (primera.Count > 0)
+            columnas.Add(new MenuColumnaVm(tituloPrimera, primera));
+        if (segunda.Count > 0)
+            columnas.Add(new MenuColumnaVm(tituloSegunda, segunda));
 
         if (columnas.Count >= 2)
             return columnas;
 
         if (hijosFilas.Count < 2)
-            return new[] { new MenuColumnaVm("Configuración", hijosFilas.Select(CrearItem).ToList()) };
+            return new[] { new MenuColumnaVm(tituloUnicaColumna, hijosFilas.Select(CrearItem).ToList()) };
 
         var ordenados = hijosFilas.Select(CrearItem).ToList();
         var mitad = (ordenados.Count + 1) / 2;
         return
         [
-            new MenuColumnaVm(TituloColumnaOrganizacion, ordenados.Take(mitad).ToList()),
-            new MenuColumnaVm(TituloColumnaEstructura, ordenados.Skip(mitad).ToList())
+            new MenuColumnaVm(tituloPrimera, ordenados.Take(mitad).ToList()),
+            new MenuColumnaVm(tituloSegunda, ordenados.Skip(mitad).ToList())
         ];
+    }
+
+    private static bool VaEnSegundaColumnaInforme(MenuPerfilItem fila, MenuItemVm item)
+    {
+        var texto = $"{fila.Link} {fila.Nombre}";
+        if (texto.Contains("usuario", StringComparison.OrdinalIgnoreCase)
+            || texto.Contains("aseo", StringComparison.OrdinalIgnoreCase)
+            || texto.Contains("mantencion", StringComparison.OrdinalIgnoreCase)
+            || texto.Contains("inventario", StringComparison.OrdinalIgnoreCase)
+            || texto.Contains("valija", StringComparison.OrdinalIgnoreCase)
+            || texto.Contains("epp", StringComparison.OrdinalIgnoreCase)
+            || texto.Contains("desviacion", StringComparison.OrdinalIgnoreCase)
+            || texto.Contains("validacion", StringComparison.OrdinalIgnoreCase)
+            || texto.Contains("control", StringComparison.OrdinalIgnoreCase)
+            || texto.Contains("bitacora", StringComparison.OrdinalIgnoreCase)
+            || texto.Contains("powerbi", StringComparison.OrdinalIgnoreCase)
+            || texto.Contains("ocupabilidad", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        return fila.Orden >= 50;
     }
 
     private static bool VaEnColumnaEstructuraConfig(MenuPerfilItem fila, MenuItemVm item)

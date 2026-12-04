@@ -135,7 +135,7 @@ body.app-body {
   background: transparent;
   color: var(--gray);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -164,8 +164,8 @@ body.app-body {
 }
 
 .menu-boton-icono-fa {
-  width: 1.15rem;
-  font-size: 1rem;
+  width: 1.05rem;
+  font-size: 0.92rem;
   text-align: center;
   flex-shrink: 0;
   line-height: 1;
@@ -262,41 +262,44 @@ body.app-body {
 
 .menu-panel {
   display: flex;
-  gap: 1.5rem;
-  min-width: 16rem;
-  padding: 1rem 1.1rem 1.1rem;
+  gap: 1.15rem;
+  min-width: 14.5rem;
+  padding: 0.8rem 0.95rem 0.9rem;
   border: 1px solid var(--blizzard);
   border-radius: 0.9rem;
   background: var(--white);
   box-shadow: 0 16px 40px rgba(5, 5, 3, 0.12);
 }
 
-.menu-panel-gestion,
-.menu-panel-config {
+.menu-panel-multicolumna {
   max-height: calc(100vh - var(--alto-menu) - 6rem);
   overflow-y: auto;
 }
 
 .menu-columna {
-  min-width: 10.5rem;
+  min-width: 9.25rem;
+  max-width: 13.5rem;
 }
 
 .menu-columna h2 {
-  margin: 0 0 0.45rem;
+  margin: 0 0 0.35rem;
   color: var(--burgundy);
-  font-size: 0.82rem;
+  font-size: 0.72rem;
   font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
 }
 
 .menu-columna button {
   display: block;
   width: 100%;
-  padding: 0.32rem 0;
+  padding: 0.22rem 0;
   border: 0;
   background: transparent;
   color: var(--gray);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.79rem;
+  line-height: 1.35;
   text-align: left;
   cursor: pointer;
 }
@@ -313,12 +316,13 @@ body.app-body {
 .menu-columna .menu-enlace {
   display: block;
   width: 100%;
-  padding: 0.32rem 0;
+  padding: 0.22rem 0;
   border: 0;
   background: transparent;
   color: var(--gray);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.79rem;
+  line-height: 1.35;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -448,7 +452,7 @@ body.app-body {
 
 .menu-modulos-bloque-titulo {
   margin: 0 0 0.35rem;
-  font-size: 0.86rem;
+  font-size: 0.78rem;
   font-weight: 650;
   color: var(--deep);
 }
@@ -471,7 +475,7 @@ body.app-body {
   background: transparent;
   color: var(--gray);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.82rem;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
