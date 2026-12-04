@@ -125,6 +125,11 @@ export function crearPanelModulo(dependencias) {
                 if (dependencias.modulosFisicos && dependencias.modulosFisicos.abrirNuevo) {
                     dependencias.modulosFisicos.abrirNuevo();
                 }
+            },
+            "nuevo-perfil": function () {
+                if (dependencias.perfilesAdmin && dependencias.perfilesAdmin.abrirNuevo) {
+                    dependencias.perfilesAdmin.abrirNuevo();
+                }
             }
         };
         Object.keys(acciones).forEach(function (clave) {
@@ -166,6 +171,11 @@ export function crearPanelModulo(dependencias) {
         if (id === "listasmaestras" && nodo._filtro && nodo._filtro.idTabla == null) {
             var idInicial = parseInt(nodo.dataset.idTablaInicial || "2", 10);
             nodo._filtro.idTabla = idInicial > 0 ? idInicial : 2;
+        }
+        if (id === "perfilesadmin") {
+            import("/Seguridad/Js/menus-perfil-editor.js").then(function (mod) {
+                if (mod.iniciarMenusPerfilEditor) mod.iniciarMenusPerfilEditor(nodo);
+            }).catch(function () { });
         }
         if (id === "misCensos" && typeof dependencias.enlazarVistaMisCensosQr === "function") {
             dependencias.enlazarVistaMisCensosQr(nodo, {

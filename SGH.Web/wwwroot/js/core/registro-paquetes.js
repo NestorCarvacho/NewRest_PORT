@@ -5,6 +5,7 @@ import { instalarHabitacion } from "../modulos/paquetes/habitacion-paquete.js";
 import { instalarUsuarios } from "../modulos/paquetes/usuarios-paquete.js";
 import { instalarMaestros } from "../modulos/paquetes/maestros-paquete.js";
 import { instalarEstructuraFisica } from "../modulos/paquetes/estructura-fisica-paquete.js";
+import { instalarSeguridad } from "../modulos/paquetes/seguridad-paquete.js";
 
 /**
  * Pantallas del escritorio (solapas en Index).
@@ -13,7 +14,7 @@ import { instalarEstructuraFisica } from "../modulos/paquetes/estructura-fisica-
 export var PANTALLAS_ESCRITORIO = [
     "reserva", "censo", "misCensos", "solicitud", "habitaciones", "banos", "tiposcama", "usuarios",
     "empresas", "listasmaestras", "unidadesnegocio", "divisiones", "departamentos", "areasempresa",
-    "campamentos", "pabellones", "tiposmodulo", "standardshabitacion", "modulos"
+    "campamentos", "pabellones", "tiposmodulo", "standardshabitacion", "modulos", "perfilesadmin"
 ];
 
 export var PANTALLA_A_PAQUETE = {
@@ -35,7 +36,8 @@ export var PANTALLA_A_PAQUETE = {
     pabellones: "estructurafisica",
     tiposmodulo: "estructurafisica",
     standardshabitacion: "estructurafisica",
-    modulos: "estructurafisica"
+    modulos: "estructurafisica",
+    perfilesadmin: "seguridad"
 };
 
 /** Nombre de paquete → función instalar(base) que devuelve APIs y definiciones. */
@@ -46,14 +48,15 @@ export var INSTALADORES = {
     habitacion: instalarHabitacion,
     usuarios: instalarUsuarios,
     maestros: instalarMaestros,
-    estructurafisica: instalarEstructuraFisica
+    estructurafisica: instalarEstructuraFisica,
+    seguridad: instalarSeguridad
 };
 
 export var PROPIEDADES_PAQUETE = [
     "reserva", "movimientosReserva", "censo", "censoQrFlujo", "abrirFlujoCensoQr", "abrirFlujoCensoQrDesdeNodo",
     "enlazarVistaMisCensosQr", "solicitud", "habitacion", "movimientosHabitacion", "usuarios", "empresas", "listas",
     "unidadesNegocio", "divisiones", "departamentos", "areasEmpresa", "campamentos", "pabellones",
-    "tiposModulo", "standardsHabitacion", "modulosFisicos"
+    "tiposModulo", "standardsHabitacion", "modulosFisicos", "perfilesAdmin"
 ];
 
 export function paquetesParaPantallas(idsPantalla) {

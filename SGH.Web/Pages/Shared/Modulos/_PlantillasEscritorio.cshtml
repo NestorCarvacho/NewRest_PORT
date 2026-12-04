@@ -109,4 +109,10 @@
         }
         <partial name="~/Pages/Configuracion/_ListadoModulos.cshtml" />
     </template>
+    <template id="plantilla-modulo-perfilesadmin">
+        @{
+            ViewData["ModuloId"] = "perfilesadmin";
+        }
+        <partial name="~/Pages/Seguridad/_ListadoPerfiles.cshtml" />
+    </template>
 </div>

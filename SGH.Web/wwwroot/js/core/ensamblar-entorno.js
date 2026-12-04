@@ -40,7 +40,8 @@ export function ensamblarEntorno(idsPantalla) {
         pabellones: null,
         tiposModulo: null,
         standardsHabitacion: null,
-        modulosFisicos: null
+        modulosFisicos: null,
+        perfilesAdmin: null
     };
     var modulos = {};
 
@@ -71,7 +72,8 @@ export function ensamblarEntorno(idsPantalla) {
         pabellones: instancia.pabellones,
         tiposModulo: instancia.tiposModulo,
         standardsHabitacion: instancia.standardsHabitacion,
-        modulosFisicos: instancia.modulosFisicos
+        modulosFisicos: instancia.modulosFisicos,
+        perfilesAdmin: instancia.perfilesAdmin
     });
     var abrirFiltrosModulo = crearFiltrosModulo({
         prepararCatalogo: base.prepararCatalogo,
@@ -111,6 +113,8 @@ export function ensamblarEntorno(idsPantalla) {
             ? instancia.standardsHabitacion.enlazarFiltrosModulo.bind(instancia.standardsHabitacion) : null,
         enlazarFiltrosModulos: instancia.modulosFisicos && instancia.modulosFisicos.enlazarFiltrosModulo
             ? instancia.modulosFisicos.enlazarFiltrosModulo.bind(instancia.modulosFisicos) : null,
+        enlazarFiltrosPerfilesAdmin: instancia.perfilesAdmin && instancia.perfilesAdmin.enlazarFiltrosModulo
+            ? instancia.perfilesAdmin.enlazarFiltrosModulo.bind(instancia.perfilesAdmin) : null,
         enlazarFiltrosCenso: instancia.censo ? instancia.censo.enlazar.bind(instancia.censo) : null,
         sincronizarFiltrosCenso: instancia.censo ? instancia.censo.sincronizarFiltros.bind(instancia.censo) : null,
         enlazarPeriodoCenso: instancia.censo ? instancia.censo.enlazarPeriodoCenso.bind(instancia.censo) : null,
@@ -148,6 +152,7 @@ export function ensamblarEntorno(idsPantalla) {
         tiposModulo: instancia.tiposModulo,
         standardsHabitacion: instancia.standardsHabitacion,
         modulosFisicos: instancia.modulosFisicos,
+        perfilesAdmin: instancia.perfilesAdmin,
         abrirFiltrosModulo: abrirFiltrosModulo
     });
 
@@ -173,6 +178,7 @@ export function ensamblarEntorno(idsPantalla) {
         tiposModulo: instancia.tiposModulo,
         standardsHabitacion: instancia.standardsHabitacion,
         modulosFisicos: instancia.modulosFisicos,
+        perfilesAdmin: instancia.perfilesAdmin,
         mostrarEstado: base.mostrarEstado,
             mostrarAviso: base.mostrarAviso,
             bloquearPantalla: base.bloquearPantalla,
