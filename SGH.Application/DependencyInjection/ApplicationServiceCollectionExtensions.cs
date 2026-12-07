@@ -61,6 +61,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<MidListas>();
         services.AddScoped<MidUnidadesNegocio>();
         services.AddScoped<MidEmpresas>();
+        services.AddScoped<MidMatrizEmpresas>();
         services.AddScoped<MidDivisiones>();
         services.AddScoped<MidDepartamentos>();
         services.AddScoped<MidAreasEmpresa>();
@@ -69,6 +70,11 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<MidTiposModulo>();
         services.AddScoped<MidStandardsHabitacion>();
         services.AddScoped<MidModulos>();
+        services.AddScoped<MidTurnos>();
+        services.AddScoped<MidPrecios>();
+        services.AddScoped<MidPlantillasUbicacion>();
+        services.AddScoped<MidActivos>();
+        services.AddScoped<MidCatalogos>();
         return services;
     }
 }

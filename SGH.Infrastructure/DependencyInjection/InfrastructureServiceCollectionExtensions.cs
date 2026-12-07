@@ -45,6 +45,11 @@ using SGH.Infrastructure.EstructuraFisica.Commands;
 using SGH.Infrastructure.EstructuraFisica.Queries;
 using SGH.Infrastructure.Organizacion.Commands;
 using SGH.Infrastructure.Organizacion.Queries;
+using SGH.Domain.MaestrosOperativos;
+using SGH.Infrastructure.MaestrosOperativos;
+using SGH.Domain.Catalogo;
+using SGH.Infrastructure.Catalogo;
+using SGH.Infrastructure.Inventario;
 
 namespace SGH.Infrastructure.DependencyInjection;
 
@@ -128,6 +133,14 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IComandoDepartamentos, ComandoDepartamentos>();
         services.AddScoped<IConsultaAreasEmpresaAdmin, ConsultaAreasEmpresaAdmin>();
         services.AddScoped<IComandoAreasEmpresaAdmin, ComandoAreasEmpresaAdmin>();
+        services.AddScoped<IConsultaMatrizEmpresasAdmin, ConsultaMatrizEmpresasAdmin>();
+        services.AddScoped<IComandoMatrizEmpresasAdmin, ComandoMatrizEmpresasAdmin>();
+        services.AddScoped<IAdministracionTurnos, AdministracionMaestrosOperativos>();
+        services.AddScoped<IAdministracionPrecios, AdministracionMaestrosOperativos>();
+        services.AddScoped<IAdministracionPlantillasUbicacion, AdministracionMaestrosOperativos>();
+        services.AddScoped<IAdministracionActivos, AdministracionMaestrosOperativos>();
+        services.AddScoped<IAdministracionCatalogos, AdministracionCatalogos>();
+        services.AddInventarios();
         return services;
     }
 }

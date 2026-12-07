@@ -6,6 +6,7 @@
   "solicitud": ["Acciones", "N°", "Fecha", "Grupo empresa", "Solicitante", "Estado"],
   "censo": ["Nº", "Fecha", "Módulo", "Piso", "Habitación", "Est. censo", "Est. hab.", "Camas", "Ocupadas", "Ocup. check-in"],
   "misCensos": ["N°", "Fecha", "Campamento", "Módulo", "Piso", "Habitación", "N° Camas", "Camas ocupadas", "Turno"],
+  "inventario": ["Fecha", "Habitación", "Usuario", "Acciones"],
   "usuarios": ["Acciones", "RUT", "Nombre", "Apellidos", "Perfil", "Activo"],
   "empresas": ["Acciones", "RUT", "Nombre", "Tipo", "Unidad", "Activa"],
   "listasmaestras": ["Acciones", "Código", "Descripción", "Orden"],
@@ -18,5 +19,6 @@
   "tiposmodulo": ["Acciones", "Nombre", "Empresa mandante", "Editable", "Activo"],
   "standardshabitacion": ["Acciones", "Nombre", "Empresa mandante", "Editable", "Activo"],
   "modulos": ["Acciones", "Nombre", "Pabellón", "Campamento", "Tipo módulo", "Activo"],
-  "perfilesadmin": ["Acciones", "Nombre", "Descripción", "Activo"]
+  "perfilesadmin": ["Acciones", "Nombre", "Descripción", "Activo"],
+  "matrizEmpresas": ["Acciones", "Empresa Mandante", "Área", "Empresa Contratista", "Fecha Creación"]
 }
