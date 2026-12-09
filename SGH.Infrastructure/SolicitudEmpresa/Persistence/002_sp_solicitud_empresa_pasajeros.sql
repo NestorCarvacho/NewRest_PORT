@@ -6,8 +6,8 @@ AS
 BEGIN
     SET NOCOUNT ON;
     IF NOT EXISTS (
-        SELECT 1 FROM dbo.SolicitudesEmpresa
-        WHERE Id = @SolicitudId AND CampamentoId = @CampamentoId)
+        SELECT 1 FROM dbo.SolicitudesEmpresa AS s WITH (NOLOCK)
+        WHERE s.Id = @SolicitudId AND s.Campamento = @CampamentoId)
         THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;
 
     EXEC dbo.SOL_ObtienePasajerosSolicitudEmpresa @Id = @SolicitudId;
@@ -32,8 +32,8 @@ AS
 BEGIN
     SET NOCOUNT ON;
     IF NOT EXISTS (
-        SELECT 1 FROM dbo.SolicitudesEmpresa
-        WHERE Id = @SolicitudId AND CampamentoId = @CampamentoId)
+        SELECT 1 FROM dbo.SolicitudesEmpresa AS s WITH (NOLOCK)
+        WHERE s.Id = @SolicitudId AND s.Campamento = @CampamentoId)
         THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;
 
     EXEC dbo.SOL_GuardaPasajeroSolicitudEmpresa
@@ -60,8 +60,8 @@ AS
 BEGIN
     SET NOCOUNT ON;
     IF NOT EXISTS (
-        SELECT 1 FROM dbo.SolicitudesEmpresa
-        WHERE Id = @SolicitudId AND CampamentoId = @CampamentoId)
+        SELECT 1 FROM dbo.SolicitudesEmpresa AS s WITH (NOLOCK)
+        WHERE s.Id = @SolicitudId AND s.Campamento = @CampamentoId)
         THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;
 
     DECLARE @Ret int;
@@ -88,13 +88,13 @@ BEGIN
     SET NOCOUNT ON;
     SET @Mensaje = NULL;
     IF NOT EXISTS (
-        SELECT 1 FROM dbo.SolicitudesEmpresa
-        WHERE Id = @SolicitudId AND CampamentoId = @CampamentoId)
+        SELECT 1 FROM dbo.SolicitudesEmpresa AS s WITH (NOLOCK)
+        WHERE s.Id = @SolicitudId AND s.Campamento = @CampamentoId)
     BEGIN
         SET @Ret = 0;
         SET @Mensaje = 'La solicitud no existe en el campamento de la sesión.';
         RETURN;
-    END
+    END;
 
     EXEC dbo.SOL_GuardaPasajeroSolicitudEmpresaMasivo
         @rut = @Rut,

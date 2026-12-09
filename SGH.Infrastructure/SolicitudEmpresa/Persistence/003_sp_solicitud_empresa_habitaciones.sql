@@ -8,23 +8,23 @@ BEGIN
     SET NOCOUNT ON;
     DECLARE @Grupo int, @Empresa int, @Desde datetime, @Hasta datetime;
     SELECT @Grupo = s.AreaEmpresaSolicitanteId, @Empresa = s.EmpresaContratistaId
-    FROM dbo.SolicitudesEmpresa AS s
-    WHERE s.Id = @SolicitudId AND s.CampamentoId = @CampamentoId;
+    FROM dbo.SolicitudesEmpresa AS s WITH (NOLOCK)
+    WHERE s.Id = @SolicitudId AND s.Campamento = @CampamentoId;
     IF @Grupo IS NULL
         THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;
 
     IF @PasajeroId > 0
     BEGIN
         SELECT @Desde = p.FechaLlegada, @Hasta = p.FechaTerminoTrabajo
-        FROM dbo.PasajerosSolicitudEmpresa AS p
+        FROM dbo.PasajerosSolicitudEmpresa AS p WITH (NOLOCK)
         WHERE p.Id = @PasajeroId AND p.SolicitudEmpresaId = @SolicitudId;
-    END
+    END;
     IF @Desde IS NULL
     BEGIN
         SELECT @Desde = MIN(p.FechaLlegada), @Hasta = MAX(p.FechaTerminoTrabajo)
-        FROM dbo.PasajerosSolicitudEmpresa AS p
+        FROM dbo.PasajerosSolicitudEmpresa AS p WITH (NOLOCK)
         WHERE p.SolicitudEmpresaId = @SolicitudId;
-    END
+    END;
 
     EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
         @grupoEmpresa = @Grupo, @empresaContratista = @Empresa, @modulo = 0, @piso = 0,
@@ -44,9 +44,9 @@ AS
 BEGIN
     SET NOCOUNT ON;
     IF NOT EXISTS (
-        SELECT 1 FROM dbo.SolicitudesEmpresa AS s
-        INNER JOIN dbo.PasajerosSolicitudEmpresa AS p ON p.SolicitudEmpresaId = s.Id
-        WHERE s.Id = @SolicitudId AND s.CampamentoId = @CampamentoId AND p.Id = @PasajeroId)
+        SELECT 1 FROM dbo.SolicitudesEmpresa AS s WITH (NOLOCK)
+        INNER JOIN dbo.PasajerosSolicitudEmpresa AS p WITH (NOLOCK) ON p.SolicitudEmpresaId = s.Id
+        WHERE s.Id = @SolicitudId AND s.Campamento = @CampamentoId AND p.Id = @PasajeroId)
         THROW 51045, 'El pasajero no pertenece a la solicitud.', 1;
 
     DECLARE @Ret int;
@@ -68,9 +68,9 @@ AS
 BEGIN
     SET NOCOUNT ON;
     IF NOT EXISTS (
-        SELECT 1 FROM dbo.SolicitudesEmpresa AS s
-        INNER JOIN dbo.PasajerosSolicitudEmpresa AS p ON p.SolicitudEmpresaId = s.Id
-        WHERE s.Id = @SolicitudId AND s.CampamentoId = @CampamentoId AND p.Id = @PasajeroId)
+        SELECT 1 FROM dbo.SolicitudesEmpresa AS s WITH (NOLOCK)
+        INNER JOIN dbo.PasajerosSolicitudEmpresa AS p WITH (NOLOCK) ON p.SolicitudEmpresaId = s.Id
+        WHERE s.Id = @SolicitudId AND s.Campamento = @CampamentoId AND p.Id = @PasajeroId)
         THROW 51045, 'El pasajero no pertenece a la solicitud.', 1;
 
     DECLARE @Ret int;
