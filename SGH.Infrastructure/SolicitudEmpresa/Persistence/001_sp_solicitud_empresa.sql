@@ -18,9 +18,37 @@ BEGIN
         SET @Desde = DATEADD(day, -30, @Hasta);
     END;
 
+    /* Mismo result set que SOL_ObtieneSolicitudEmpresa / SolicitudEmpresaDto (API legacy). */
     CREATE TABLE #Filas (
-        Id int, Estado varchar(10), EstadoNombre nvarchar(200), FechaSolicitud datetime,
-        EmpresaContratistaId int, EmpresaContratistaNombre nvarchar(400), CampamentoId int);
+        Id int,
+        Estado nvarchar(10),
+        EstadoNombre nvarchar(200),
+        FechaSolicitud nvarchar(30),
+        EmpresaContratistaId int,
+        EmpresaContratistaNombre nvarchar(400),
+        EmpresaContratistaRut nvarchar(50),
+        CampamentoId int,
+        CampamentoNombre nvarchar(200),
+        CampamentoEmail nvarchar(200),
+        MotivoRequerimiento nvarchar(500),
+        Adc nvarchar(100),
+        EmailContactoCampamento nvarchar(100),
+        NumeroContactoCampamento nvarchar(50),
+        NombreContactoCampamento nvarchar(100),
+        UnidadNegocioId int NULL,
+        UnidadNegocioNombre nvarchar(200),
+        DivisionId int NULL,
+        DivisionNombre nvarchar(200),
+        DepartamentoId int NULL,
+        DepartamentoNombre nvarchar(200),
+        NumeroContrato nvarchar(100),
+        turno int,
+        turnoNombre nvarchar(200),
+        areaEmpresaSolicitanteId int,
+        areaEmpresaSolicitanteNombre nvarchar(400),
+        FechaFinalizacion nvarchar(30),
+        MotivoRechazo nvarchar(200),
+        ReservaVisita bit);
 
     INSERT INTO #Filas
     EXEC dbo.SOL_ObtieneSolicitudesEmpresa
@@ -35,7 +63,10 @@ BEGIN
 
     SELECT TOP (@MaxFilas)
         f.Id AS Numero,
-        f.FechaSolicitud AS Fecha,
+        COALESCE(
+            TRY_CONVERT(datetime, f.FechaSolicitud, 103),
+            TRY_CONVERT(datetime, f.FechaSolicitud, 126),
+            TRY_CAST(f.FechaSolicitud AS datetime)) AS Fecha,
         f.EmpresaContratistaNombre AS Empresa,
         f.EstadoNombre AS Estado,
         f.Id AS SolicitudId,
@@ -44,7 +75,7 @@ BEGIN
         f.EmpresaContratistaId
     FROM #Filas AS f
     WHERE f.CampamentoId = @CampamentoId
-    ORDER BY f.FechaSolicitud DESC, f.Id DESC;
+    ORDER BY Fecha DESC, f.Id DESC;
 END
 GO
 
