@@ -1,24 +1,3 @@
-/*
-  SGH 3.1 — Solicitud empresa y pasajeros (despliegue completo en un solo archivo)
-
-  Ejecutar en HOTELDB (misma instancia que ConnectionStrings:Hoteldb).
-  Re-ejecutable: todos los objetos usan CREATE OR ALTER.
-
-  Prerrequisitos en la base legado (no incluidos aquí):
-    - Tablas: SolicitudesEmpresa, PasajerosSolicitudEmpresa, Empresas, AreasEmpresa,
-      EmpresasMandanteAreasEmpresaContratista, Campamentos, Listas (IdTabla 17), Turnos.
-    - Procedimientos legados dbo.SOL_* citados en los wrappers.
-    - dbo.HAB_ObtieneHabitacionesDisponiblesV2 (asignación de habitaciones).
-    - dbo.he_sp_solicitud_listar_organizacion (módulo Solicitud alojamiento, ya desplegado).
-
-  Orden interno: cabecera (001) → pasajeros (002) → habitaciones (003) → generar reservas (004).
-
-  Equivalente a ejecutar en secuencia:
-    001_sp_solicitud_empresa.sql
-    002_sp_solicitud_empresa_pasajeros.sql
-    003_sp_solicitud_empresa_habitaciones.sql
-    004_sp_solicitud_empresa_generar_reservas.sql
-*/
 
 /* ========== 001 — Búsqueda, catálogo, obtener, guardar ========== */
 

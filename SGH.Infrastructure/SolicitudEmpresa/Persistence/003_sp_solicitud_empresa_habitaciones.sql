@@ -7,8 +7,9 @@ AS
 BEGIN
     SET NOCOUNT ON;
     DECLARE @Grupo int, @Empresa int, @Desde datetime, @Hasta datetime;
-    SELECT @Grupo = s.AreaEmpresaSolicitanteId, @Empresa = s.EmpresaContratistaId
+    SELECT @Grupo = s.AreaEmpresaSolicitanteId, @Empresa = a.EmpresaId
     FROM dbo.SolicitudesEmpresa AS s WITH (NOLOCK)
+    INNER JOIN dbo.AreasEmpresa AS a WITH (NOLOCK) ON a.Id = s.AreaEmpresaSolicitanteId
     WHERE s.Id = @SolicitudId AND s.Campamento = @CampamentoId;
     IF @Grupo IS NULL
         THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;

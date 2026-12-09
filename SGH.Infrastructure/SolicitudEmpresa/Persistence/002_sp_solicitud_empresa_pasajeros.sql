@@ -36,17 +36,21 @@ BEGIN
         WHERE s.Id = @SolicitudId AND s.Campamento = @CampamentoId)
         THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;
 
+    DECLARE @SolicitudEmpresaLegado int = CASE WHEN @PasajeroId = 0 THEN @SolicitudId ELSE 0 END;
+    DECLARE @UsuarioPasajeroLegado int = CASE WHEN @PasajeroId = 0 THEN @UsuarioPasajeroId ELSE 0 END;
+    DECLARE @EstadoLegado varchar(10) = ISNULL(@Estado, N'');
+
     EXEC dbo.SOL_GuardaPasajeroSolicitudEmpresa
         @id = @PasajeroId,
-        @solicitudEmpresaId = CASE WHEN @PasajeroId = 0 THEN @SolicitudId ELSE 0 END,
-        @pasajero = CASE WHEN @PasajeroId = 0 THEN @UsuarioPasajeroId ELSE 0 END,
+        @solicitudEmpresaId = @SolicitudEmpresaLegado,
+        @pasajero = @UsuarioPasajeroLegado,
         @genero = @Genero,
         @turno = @TurnoId,
         @fechaInicioTrabajo = @FechaInicioTrabajo,
         @fechaLlegada = @FechaLlegada,
         @fechaTerminoTrabajo = @FechaTerminoTrabajo,
         @usuario = @UsuarioId,
-        @estado = @Estado,
+        @estado = @EstadoLegado,
         @ret = @Ret OUTPUT;
 END
 GO
