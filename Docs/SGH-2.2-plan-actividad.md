@@ -29,6 +29,8 @@ Registro para gestor y QA: [`Docs/actividades/SGH-2.2-estructura-fisica-registro
 | **2.2.5** | Habitaciones config — **excluida** hasta validar as-is (`DOC_MODULO_HABITACIONES.md`; operación cubierta por `MidHabitaciones`) |
 | **2.2.7** | Deploy `011_deploy_sgh_2_2_estructura_fisica.sql` en todos los ambientes; QA escritorio integral |
 
+**UAT negocio (maestros 2.1 + 2.2):** épica transversal [`SGH-2.7-validacion-funcional-maestros.md`](SGH-2.7-validacion-funcional-maestros.md) — no sustituye **2.2.7** (deploy).
+
 ## QA 2.2.1 (agente)
 
 - `dotnet test` verde (incluye `MidCampamentosTests`, `ReglasCampamentoTests`).

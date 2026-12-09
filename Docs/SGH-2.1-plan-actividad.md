@@ -22,6 +22,7 @@ Ver épica [`SGH-2.1-maestros-base.md`](SGH-2.1-maestros-base.md). Este archivo 
 | **2.1.0** | Volcar `Menus` HOTELDB; aclarar 41 vs 40; spike Empresas EF vs SP |
 | **2.1.1b–h** | Resto lotes Listas (misma plantilla) |
 | **2.1.5** | QA menú Configuración completo |
+| **2.7** | UAT usuarios clave (tras 2.1.5 + despliegue UAT) — ver [`SGH-2.7-validacion-funcional-maestros.md`](SGH-2.7-validacion-funcional-maestros.md) |
 
 ## Patrón técnico Listas
 
