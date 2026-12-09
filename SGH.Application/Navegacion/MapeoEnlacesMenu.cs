@@ -13,6 +13,7 @@ public static class MapeoEnlacesMenu
     /// </summary>
     private static readonly (string SufijoRuta, EnlaceMenuMapeado Mapeo)[] RutasApp =
     [
+        ("/app/gestion/solicitudempresa", new(MenuClaves.SolicitudEmpresa, "/SolicitudEmpresa/Datos", "GestionarReservas", true)),
         ("/app/gestion/solicitudalojamiento", new(MenuClaves.Solicitud, "/Solicitud/Datos", "GestionarReservas", true)),
         ("/app/gestion/solicitud", new(MenuClaves.Solicitud, "/Solicitud/Datos", "GestionarReservas", true)),
         ("/app/gestion/miscensos", new(MenuClaves.CensoQr, null, "GestionarCensos", false)),

@@ -8,6 +8,8 @@ export function crearCatalogos(enviar) {
     var censoPendiente = null;
     var solicitud = null;
     var solicitudObtenidaEn = 0;
+    var solicitudEmpresa = null;
+    var solicitudEmpresaObtenidaEn = 0;
     var habitacion = null;
     var habitacionObtenidaEn = 0;
     var usuariosFiltro = null;
@@ -71,6 +73,14 @@ export function crearCatalogos(enviar) {
                 return datos;
             });
         }
+        if (modo === "solicitudEmpresa") {
+            if (solicitudEmpresa && vigente(solicitudEmpresaObtenidaEn)) return Promise.resolve(solicitudEmpresa);
+            return enviar("/SolicitudEmpresa/Mid/MidSolicitudEmpresa.cs", { opcion: "catalogo" }).then(function (datos) {
+                solicitudEmpresa = datos;
+                solicitudEmpresaObtenidaEn = Date.now();
+                return datos;
+            });
+        }
         if (modo === "habitaciones" || modo === "banos" || modo === "tiposcama") return cargarHabitacion();
         if (modo === "misCensos") return Promise.resolve(null);
         if (modo === "censo") return cargarCenso();
@@ -93,11 +103,13 @@ export function crearCatalogos(enviar) {
         recargarCatalogoUsuarios: function (texto) { return cargarCatalogosUsuarios(texto); },
         obtenerReserva: function () { return reserva; },
         obtenerSolicitud: function () { return solicitud; },
+        obtenerSolicitudEmpresa: function () { return solicitudEmpresa; },
         obtenerCenso: function () { return censo; },
         obtenerHabitacion: function () { return habitacion; },
         invalidarHabitacion: function () { habitacion = null; habitacionObtenidaEn = 0; },
         invalidarReserva: function () { reserva = null; reservaObtenidaEn = 0; reservaPendiente = null; },
         invalidarCenso: function () { censo = null; censoObtenidaEn = 0; censoPendiente = null; },
-        invalidarSolicitud: function () { solicitud = null; solicitudObtenidaEn = 0; }
+        invalidarSolicitud: function () { solicitud = null; solicitudObtenidaEn = 0; },
+        invalidarSolicitudEmpresa: function () { solicitudEmpresa = null; solicitudEmpresaObtenidaEn = 0; }
     };
 }

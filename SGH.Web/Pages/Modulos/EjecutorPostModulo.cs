@@ -36,7 +36,7 @@ public sealed class EjecutorPostModulo(
         }
 
         var contexto = LectorSesion.Leer(page.User);
-        var sesion = new DatosSesion(contexto.UsuarioId, contexto.CampamentoId, contexto.EmpresaMandanteId);
+        var sesion = new DatosSesion(contexto.UsuarioId, contexto.CampamentoId, contexto.EmpresaMandanteId, contexto.PerfilId);
 
         try
         {

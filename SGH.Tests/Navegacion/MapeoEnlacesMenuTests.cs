@@ -21,9 +21,16 @@ public sealed class MapeoEnlacesMenuTests
         Assert.False(MapeoEnlacesMenu.TryMapear("/app/gestion/informe/censo", out _));
     }
 
+    [Fact]
+    public void TryMapear_solicitud_empresa_gestion()
+    {
+        Assert.True(MapeoEnlacesMenu.TryMapear("/app/gestion/solicitudempresa", out var mapeo));
+        Assert.Equal(MenuClaves.SolicitudEmpresa, mapeo.ClaveModulo);
+        Assert.Equal("/SolicitudEmpresa/Datos", mapeo.RutaPagina);
+    }
+
     [Theory]
     [InlineData("/app/gestion/informe/reserva")]
-    [InlineData("/app/gestion/solicitudempresa")]
     [InlineData("/app/gestion/informe/solicitudempresa")]
     [InlineData("#")]
     public void TryMapear_rutas_no_migradas_sin_mapeo(string link)

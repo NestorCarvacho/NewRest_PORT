@@ -8,6 +8,8 @@ using SGH.Application.Reserva.Interfaces;
 using SGH.Application.Reserva.UseCases;
 using SGH.Application.Solicitud.Interfaces;
 using SGH.Application.Solicitud.UseCases;
+using SGH.Application.SolicitudEmpresa.Interfaces;
+using SGH.Application.SolicitudEmpresa.UseCases;
 using SGH.Application.Navegacion;
 using SGH.Application.Navegacion.Interfaces;
 using SGH.Application.Habitacion.Interfaces;
@@ -33,6 +35,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<IFinalizarReserva, FinalizarReservaCheckout>();
         services.AddScoped<IReversarMovimientoReserva, ReversarMovimientoReserva>();
         services.AddScoped<IGestionSolicitudes, GestionSolicitudes>();
+        services.AddScoped<IGestionSolicitudEmpresa, GestionSolicitudEmpresa>();
         services.AddScoped<IBuscarCensos, BuscarCensos>();
         services.AddScoped<IBuscarMisCensos, BuscarMisCensos>();
         services.AddScoped<IObtenerCatalogoCenso, ObtenerCatalogoCenso>();
@@ -48,6 +51,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<MidReservas>();
         services.AddScoped<MidCenso>();
         services.AddScoped<MidSolicitudes>();
+        services.AddScoped<MidSolicitudEmpresa>();
         services.AddScoped<MidInformesCenso>();
         services.AddScoped<IGestionHabitaciones, GestionHabitaciones>();
         services.AddScoped<MidHabitaciones>();

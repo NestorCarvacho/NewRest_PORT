@@ -3,6 +3,7 @@ namespace SGH.Application.Navegacion;
 public static class MenuClaves
 {
     public const string Solicitud = "solicitud";
+    public const string SolicitudEmpresa = "solicitudEmpresa";
     public const string Reserva = "reserva";
     public const string Censo = "censo";
     public const string CensoQr = "censoQr";

@@ -43,6 +43,22 @@ export function definirPantallasCenso(censo) {
     return modulos;
 }
 
+export function definirPantallasSolicitudEmpresa(solicitudEmpresa) {
+    var modulos = {
+        solicitudEmpresa: pantalla(
+            "Solicitud empresa",
+            encabezadosModulo("solicitudEmpresa"),
+            solicitudEmpresa.filtros,
+            null,
+            { titulo: "Nueva solicitud", boton: "Nueva solicitud" },
+            "solicitudEmpresa"
+        )
+    };
+    modulos.solicitudEmpresa.filtroInicial = solicitudEmpresa.filtroInicial;
+    modulos.solicitudEmpresa.ordenInicial = [[2, "desc"], [1, "desc"]];
+    return modulos;
+}
+
 export function definirPantallasSolicitud(solicitud) {
     var modulos = {
         solicitud: pantalla(

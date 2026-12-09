@@ -4,6 +4,7 @@
   "tiposcama": ["Acciones", "Nombre", "Medidas", "Camas", "Estado"],
   "reserva": ["", "Det.", "Acciones", "Pasajero", "N°", "Estado", "Llegada", "Salida", "Check In", "Check Out", "Fecha Reserva", "Grupo Empresa", "Habitación"],
   "solicitud": ["Acciones", "N°", "Fecha", "Grupo empresa", "Solicitante", "Estado"],
+  "solicitudEmpresa": ["Acciones", "N°", "Fecha", "Empresa", "Estado"],
   "censo": ["Nº", "Fecha", "Módulo", "Piso", "Habitación", "Est. censo", "Est. hab.", "Camas", "Ocupadas", "Ocup. check-in"],
   "misCensos": ["N°", "Fecha", "Campamento", "Módulo", "Piso", "Habitación", "N° Camas", "Camas ocupadas", "Turno"],
   "inventario": ["Fecha", "Habitación", "Usuario", "Acciones"],

@@ -44,7 +44,8 @@ public sealed class ConstruirMenuEscritorioTests
         Assert.True(gestion.Single(i => i.Nombre == "Solicitud").Disponible);
         Assert.True(gestion.Single(i => i.Nombre == "Reserva").Disponible);
         Assert.True(gestion.Single(i => i.Nombre == "Censo").Disponible);
-        Assert.False(gestion.Single(i => i.Nombre == "Solicitud Empresa").Disponible);
+        Assert.True(gestion.Single(i => i.Nombre == "Solicitud Empresa").Disponible);
+        Assert.Equal(MenuClaves.SolicitudEmpresa, gestion.Single(i => i.Nombre == "Solicitud Empresa").ClaveModulo);
     }
 
     [Fact]

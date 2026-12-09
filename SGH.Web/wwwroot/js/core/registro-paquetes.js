@@ -1,6 +1,7 @@
 import { instalarReserva } from "../modulos/paquetes/reserva-paquete.js";
 import { instalarCenso } from "../modulos/paquetes/censo-paquete.js";
 import { instalarSolicitud } from "../modulos/paquetes/solicitud-paquete.js";
+import { instalarSolicitudEmpresa } from "../modulos/paquetes/solicitud-empresa-paquete.js";
 import { instalarHabitacion } from "../modulos/paquetes/habitacion-paquete.js";
 import { instalarUsuarios } from "../modulos/paquetes/usuarios-paquete.js";
 import { instalarMaestros } from "../modulos/paquetes/maestros-paquete.js";
@@ -13,7 +14,7 @@ import { instalarMaestrosOperativos } from "../modulos/paquetes/maestros-operati
  * Al agregar módulo: registrar en PANTALLA_A_PAQUETE e INSTALADORES.
  */
 export var PANTALLAS_ESCRITORIO = [
-    "reserva", "censo", "misCensos", "solicitud", "habitaciones", "banos", "tiposcama", "usuarios",
+    "reserva", "censo", "misCensos", "solicitud", "solicitudEmpresa", "habitaciones", "banos", "tiposcama", "usuarios",
     "empresas", "listasmaestras", "unidadesnegocio", "divisiones", "departamentos", "areasempresa", "matrizempresas",
     "campamentos", "pabellones", "tiposmodulo", "standardshabitacion", "modulos", "perfilesadmin",
     "turnos", "precios", "plantillasubicacion", "activos"
@@ -24,6 +25,7 @@ export var PANTALLA_A_PAQUETE = {
     censo: "censo",
     misCensos: "censo",
     solicitud: "solicitud",
+    solicitudEmpresa: "solicitudEmpresa",
     habitaciones: "habitacion",
     banos: "habitacion",
     tiposcama: "habitacion",
@@ -52,6 +54,7 @@ export var INSTALADORES = {
     reserva: instalarReserva,
     censo: instalarCenso,
     solicitud: instalarSolicitud,
+    solicitudEmpresa: instalarSolicitudEmpresa,
     habitacion: instalarHabitacion,
     usuarios: instalarUsuarios,
     maestros: instalarMaestros,
@@ -62,7 +65,7 @@ export var INSTALADORES = {
 
 export var PROPIEDADES_PAQUETE = [
     "reserva", "movimientosReserva", "censo", "censoQrFlujo", "abrirFlujoCensoQr", "abrirFlujoCensoQrDesdeNodo",
-    "enlazarVistaMisCensosQr", "solicitud", "habitacion", "movimientosHabitacion", "usuarios", "empresas", "listas",
+    "enlazarVistaMisCensosQr", "solicitud", "solicitudEmpresa", "habitacion", "movimientosHabitacion", "usuarios", "empresas", "listas",
     "unidadesNegocio", "divisiones", "departamentos", "areasEmpresa", "matrizEmpresas", "campamentos", "pabellones",
     "tiposModulo", "standardsHabitacion", "modulosFisicos", "perfilesAdmin", "maestrosOperativos"
 ];

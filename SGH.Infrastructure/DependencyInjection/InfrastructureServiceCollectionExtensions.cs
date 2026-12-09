@@ -20,6 +20,9 @@ using SGH.Application.Habitacion.Interfaces;
 using SGH.Application.Solicitud.Interfaces;
 using SGH.Infrastructure.Solicitud.Commands;
 using SGH.Infrastructure.Solicitud.Queries;
+using SGH.Application.SolicitudEmpresa.Interfaces;
+using SGH.Infrastructure.SolicitudEmpresa.Commands;
+using SGH.Infrastructure.SolicitudEmpresa.Queries;
 using SGH.Application.Configuracion;
 using SGH.Application.Transversal;
 using SGH.Infrastructure.Transversal;
@@ -79,6 +82,8 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IComandoReserva, ComandoReserva>();
         services.AddScoped<IConsultaSolicitudAlojamiento, ConsultaSolicitudAlojamiento>();
         services.AddScoped<IComandoSolicitudAlojamiento, ComandoSolicitudAlojamiento>();
+        services.AddScoped<IConsultaSolicitudEmpresa, ConsultaSolicitudEmpresa>();
+        services.AddScoped<IComandoSolicitudEmpresa, ComandoSolicitudEmpresa>();
         services.Configure<OpcionesCorreoSolicitudes>(configuration.GetSection(OpcionesCorreoSolicitudes.Seccion));
         services.AddScoped<IEnviadorCorreo, EnviadorCorreoSmtp>();
         services.AddScoped<IGeneradorCodigoQr, GeneradorCodigoQr>();

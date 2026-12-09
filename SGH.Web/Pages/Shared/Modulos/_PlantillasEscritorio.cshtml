@@ -36,6 +36,12 @@
         }
         <partial name="~/Pages/Solicitud/_Listado.cshtml" />
     </template>
+    <template id="plantilla-modulo-solicitudEmpresa">
+        @{
+            ViewData["ModuloId"] = "solicitudEmpresa";
+        }
+        <partial name="~/Pages/SolicitudEmpresa/_Listado.cshtml" />
+    </template>
     <template id="plantilla-modulo-usuarios">
         @{
             ViewData["ModuloId"] = "usuarios";

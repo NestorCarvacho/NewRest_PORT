@@ -15,6 +15,10 @@ export function crearFiltrosModulo(dependencias) {
             var sol = dependencias.obtenerCatalogoSolicitud && dependencias.obtenerCatalogoSolicitud();
             return (sol && sol.registros) ? sol.registros : sol;
         }
+        if (modo === "solicitudEmpresa") {
+            var solEmp = dependencias.obtenerCatalogoSolicitudEmpresa && dependencias.obtenerCatalogoSolicitudEmpresa();
+            return (solEmp && solEmp.registros) ? solEmp.registros : solEmp;
+        }
         if (modo === "usuarios") {
             return (dependencias.obtenerCatalogoUsuarios && dependencias.obtenerCatalogoUsuarios()) || {};
         }

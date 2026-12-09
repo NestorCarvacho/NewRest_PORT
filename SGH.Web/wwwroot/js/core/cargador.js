@@ -92,6 +92,7 @@ export function crearCargador(dependencias) {
     function obtenerListado(modo, filtro, enviarLista) {
         var enviarMid = enviarLista || dependencias.enviar;
         if (modo === "solicitud") return dependencias.solicitud.buscar(filtro, enviarMid);
+        if (modo === "solicitudEmpresa") return dependencias.solicitudEmpresa.buscar(filtro, enviarMid);
         if (modo === "censo") return dependencias.censo.buscarRango(filtro, enviarMid);
         if (modo === "misCensos") return dependencias.censo.buscarMiosRango(filtro, enviarMid);
         if (modo === "habitaciones" || modo === "banos" || modo === "tiposcama") {

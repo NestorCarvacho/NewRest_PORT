@@ -2,7 +2,7 @@ using System.Security.Claims;
 
 namespace SGH.Web.Cuenta;
 
-public readonly record struct ContextoSesion(int UsuarioId, int CampamentoId, int EmpresaMandanteId);
+public readonly record struct ContextoSesion(int UsuarioId, int CampamentoId, int EmpresaMandanteId, int PerfilId = 0);
 
 public static class LectorSesion
 {
@@ -10,7 +10,8 @@ public static class LectorSesion
         new(
             Entero(usuario, ClaimTypes.NameIdentifier),
             Entero(usuario, ClaimsSesion.CampamentoId),
-            Entero(usuario, ClaimsSesion.EmpresaMandanteId));
+            Entero(usuario, ClaimsSesion.EmpresaMandanteId),
+            Entero(usuario, ClaimsSesion.PerfilId));
 
     private static int Entero(ClaimsPrincipal usuario, string tipo)
     {

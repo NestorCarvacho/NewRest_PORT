@@ -69,7 +69,13 @@ export function crearPanelModulo(dependencias) {
         }
 
         var acciones = {
-            "nueva-solicitud": function () { dependencias.solicitud.abrirNueva(); },
+            "nueva-solicitud": function () {
+                if (id === "solicitudEmpresa" && dependencias.solicitudEmpresa) {
+                    dependencias.solicitudEmpresa.abrirNueva();
+                } else if (dependencias.solicitud) {
+                    dependencias.solicitud.abrirNueva();
+                }
+            },
             "censo-qr": function () {
                 if (dependencias.abrirFlujoCensoQrDesdeNodo) {
                     dependencias.abrirFlujoCensoQrDesdeNodo(nodo);
