@@ -14,7 +14,7 @@ public sealed class ConsultaSolicitudEmpresa(IFabricaConexionSql fabrica) : ICon
         FiltroSolicitudesEmpresaDto filtro, CancellationToken cancellationToken)
     {
         using var conexion = fabrica.Crear();
-        var filas = await conexion.QueryAsync<SolicitudEmpresaListadaDto>(new CommandDefinition(
+        var filas = await conexion.QueryAsync<SolicitudEmpresaListadaFila>(new CommandDefinition(
             "dbo.he_sp_solicitud_empresa_buscar",
             new
             {
@@ -29,7 +29,22 @@ public sealed class ConsultaSolicitudEmpresa(IFabricaConexionSql fabrica) : ICon
                 Perfil = filtro.PerfilId
             },
             commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
-        return filas.AsList();
+        return filas.Select(MapearListada).ToList();
+    }
+
+    private static SolicitudEmpresaListadaDto MapearListada(SolicitudEmpresaListadaFila fila) =>
+        new(fila.Numero, fila.Fecha, fila.Empresa ?? "", fila.Estado, fila.EstadoCodigo ?? "", fila.SolicitudId);
+
+    private sealed class SolicitudEmpresaListadaFila
+    {
+        public int Numero { get; set; }
+        public DateTime Fecha { get; set; }
+        public string? Empresa { get; set; }
+        public string? Estado { get; set; }
+        public int SolicitudId { get; set; }
+        public string? EstadoCodigo { get; set; }
+        public int CampamentoId { get; set; }
+        public int EmpresaContratistaId { get; set; }
     }
 
     public async Task<SolicitudEmpresaDetalleDto?> ObtenerAsync(int id, int campamentoId, CancellationToken cancellationToken)
