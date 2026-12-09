@@ -115,4 +115,34 @@
         }
         <partial name="~/Pages/Seguridad/_ListadoPerfiles.cshtml" />
     </template>
+    <template id="plantilla-modulo-turnos">
+        @{
+            ViewData["ModuloId"] = "turnos";
+        }
+        <partial name="~/Pages/Configuracion/_ListadoMaestrosOperativos.cshtml" />
+    </template>
+    <template id="plantilla-modulo-precios">
+        @{
+            ViewData["ModuloId"] = "precios";
+        }
+        <partial name="~/Pages/Configuracion/_ListadoMaestrosOperativos.cshtml" />
+    </template>
+    <template id="plantilla-modulo-plantillasubicacion">
+        @{
+            ViewData["ModuloId"] = "plantillasubicacion";
+        }
+        <partial name="~/Pages/Configuracion/_ListadoMaestrosOperativos.cshtml" />
+    </template>
+    <template id="plantilla-modulo-activos">
+        @{
+            ViewData["ModuloId"] = "activos";
+        }
+        <partial name="~/Pages/Configuracion/_ListadoMaestrosOperativos.cshtml" />
+    </template>
+    <template id="plantilla-modulo-matrizempresas">
+        @{
+            ViewData["ModuloId"] = "matrizempresas";
+        }
+        <partial name="~/Pages/Configuracion/_ListadoMatrizEmpresas.cshtml" />
+    </template>
 </div>

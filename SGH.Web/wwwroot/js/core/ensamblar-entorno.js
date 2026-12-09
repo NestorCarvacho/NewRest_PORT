@@ -36,6 +36,7 @@ export function ensamblarEntorno(idsPantalla) {
         divisiones: null,
         departamentos: null,
         areasEmpresa: null,
+        matrizEmpresas: null,
         campamentos: null,
         pabellones: null,
         tiposModulo: null,
@@ -68,6 +69,7 @@ export function ensamblarEntorno(idsPantalla) {
         divisiones: instancia.divisiones,
         departamentos: instancia.departamentos,
         areasEmpresa: instancia.areasEmpresa,
+        matrizEmpresas: instancia.matrizEmpresas,
         campamentos: instancia.campamentos,
         pabellones: instancia.pabellones,
         tiposModulo: instancia.tiposModulo,
@@ -103,6 +105,8 @@ export function ensamblarEntorno(idsPantalla) {
             ? instancia.departamentos.enlazarFiltrosModulo.bind(instancia.departamentos) : null,
         enlazarFiltrosAreasEmpresa: instancia.areasEmpresa && instancia.areasEmpresa.enlazarFiltrosModulo
             ? instancia.areasEmpresa.enlazarFiltrosModulo.bind(instancia.areasEmpresa) : null,
+        enlazarFiltrosMatrizEmpresas: instancia.matrizEmpresas && instancia.matrizEmpresas.enlazarFiltrosModulo
+            ? instancia.matrizEmpresas.enlazarFiltrosModulo.bind(instancia.matrizEmpresas) : null,
         enlazarFiltrosCampamentos: instancia.campamentos && instancia.campamentos.enlazarFiltrosModulo
             ? instancia.campamentos.enlazarFiltrosModulo.bind(instancia.campamentos) : null,
         enlazarFiltrosPabellones: instancia.pabellones && instancia.pabellones.enlazarFiltrosModulo
@@ -147,6 +151,7 @@ export function ensamblarEntorno(idsPantalla) {
         divisiones: instancia.divisiones,
         departamentos: instancia.departamentos,
         areasEmpresa: instancia.areasEmpresa,
+        matrizEmpresas: instancia.matrizEmpresas,
         campamentos: instancia.campamentos,
         pabellones: instancia.pabellones,
         tiposModulo: instancia.tiposModulo,
@@ -173,6 +178,7 @@ export function ensamblarEntorno(idsPantalla) {
         divisiones: instancia.divisiones,
         departamentos: instancia.departamentos,
         areasEmpresa: instancia.areasEmpresa,
+        matrizEmpresas: instancia.matrizEmpresas,
         campamentos: instancia.campamentos,
         pabellones: instancia.pabellones,
         tiposModulo: instancia.tiposModulo,

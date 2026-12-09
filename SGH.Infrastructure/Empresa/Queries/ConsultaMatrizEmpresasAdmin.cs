@@ -56,4 +56,24 @@ public sealed class ConsultaMatrizEmpresasAdmin(IFabricaConexionSql fabrica) : I
             commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));
     }
+
+    public async Task<IReadOnlyList<dynamic>> ListarEmpresasMandanteAsync(int mineraId, CancellationToken cancellationToken = default)
+    {
+        using var conexion = fabrica.Crear();
+        var filas = await conexion.QueryAsync(new CommandDefinition(
+            "SELECT DISTINCT e.Id, e.Nombre FROM dbo.Empresas e WITH (NOLOCK) WHERE e.MineraId = @MineraId ORDER BY e.Nombre",
+            new { MineraId = mineraId },
+            cancellationToken: cancellationToken));
+        return filas.ToList();
+    }
+
+    public async Task<IReadOnlyList<dynamic>> ListarAreasAsync(int mineraId, CancellationToken cancellationToken = default)
+    {
+        using var conexion = fabrica.Crear();
+        var filas = await conexion.QueryAsync(new CommandDefinition(
+            "SELECT DISTINCT ae.Id, ae.Nombre FROM dbo.AreasEmpresa ae WITH (NOLOCK) INNER JOIN dbo.Empresas e ON ae.EmpresaId = e.Id WHERE e.MineraId = @MineraId ORDER BY ae.Nombre",
+            new { MineraId = mineraId },
+            cancellationToken: cancellationToken));
+        return filas.ToList();
+    }
 }

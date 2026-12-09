@@ -56,6 +56,18 @@ export function crearNavegacion(dependencias) {
             if (!visible && dependencias.cancelarCargaNodo) dependencias.cancelarCargaNodo(nodo);
             nodo.hidden = !visible;
             if (!visible) return;
+            if (dependencias.modulos[id].modo === "maestrosOperativos") {
+                if (!nodo.dataset.lista) {
+                    nodo.dataset.lista = "1";
+                    try {
+                        dependencias.inicializarMaestroOperativo(nodo);
+                    } catch (error) {
+                        delete nodo.dataset.lista;
+                        dependencias.mostrarEstado(nodo, error.message);
+                    }
+                }
+                return;
+            }
             if (!window.DataTable) {
                 if (dependencias.mostrarEstado) dependencias.mostrarEstado(nodo, "No se cargó la tabla (DataTables). Compruebe la conexión e recargue la página.");
                 return;
@@ -65,8 +77,12 @@ export function crearNavegacion(dependencias) {
                 dependencias.mostrarEstado(nodo, "Cargando datos...");
                 Promise.resolve().then(function () {
                     if (!nodo.isConnected) return;
-                    if (!nodo._tabla)
-                        nodo._tabla = dependencias.inicializarTabla(nodo, dependencias.columnas(dependencias.modulos[id].modo), dependencias.modulos[id].ordenInicial);
+                    // Destroy old table instance if it exists
+                    if (nodo._tabla) {
+                        nodo._tabla.destroy();
+                        nodo._tabla = null;
+                    }
+                    nodo._tabla = dependencias.inicializarTabla(nodo, dependencias.columnas(dependencias.modulos[id].modo), dependencias.modulos[id].ordenInicial);
                     return dependencias.prepararCatalogo(dependencias.modulos[id].modo);
                 }).then(function () {
                     if (!nodo.isConnected) return;
@@ -89,6 +105,9 @@ export function crearNavegacion(dependencias) {
         solapas.querySelector('[data-id="' + id + '"]').remove();
         var nodo = paneles.querySelector('[data-id="' + id + '"]');
         if (dependencias.cancelarCargaNodo) dependencias.cancelarCargaNodo(nodo);
+        if (dependencias.modulos[id].modo === "maestrosOperativos" && dependencias.destruirMaestroOperativo) {
+            dependencias.destruirMaestroOperativo(nodo);
+        }
         dependencias.mostrarEstado(nodo, "");
         dependencias.destruirTabla(nodo);
         nodo.remove();

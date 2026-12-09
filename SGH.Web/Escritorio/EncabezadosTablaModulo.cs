@@ -27,8 +27,9 @@ public static class EncabezadosTablaModulo
         }
 
         var json = File.ReadAllText(ruta);
-        PorModo = JsonSerializer.Deserialize<Dictionary<string, string[]>>(json)
-                  ?? new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+        var temp = JsonSerializer.Deserialize<Dictionary<string, string[]>>(json)
+                   ?? new Dictionary<string, string[]>();
+        PorModo = new Dictionary<string, string[]>(temp, StringComparer.OrdinalIgnoreCase);
     }
 
     public static IReadOnlyList<string> Obtener(string moduloId)

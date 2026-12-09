@@ -1,0 +1,77 @@
+@page "/Inventario/Datos"
+@using Microsoft.AspNetCore.Mvc.RazorPages
+@{
+    ViewData["Title"] = "Inventario de habitación";
+    ViewData["ModuloId"] = "inventario";
+}
+<section class="pagina-modulo pagina-modulo-inventario" id="inventario-app">
+    <header class="inventario-cabecera">
+        <p class="inventario-ceja">Operaciones</p>
+        <h1>Inventario de habitación</h1>
+        <p>Registre y consulte inventarios del campamento mediante el código QR de cada habitación.</p>
+    </header>
+    <nav class="inventario-solapas" role="tablist" aria-label="Secciones de inventario">
+        <button type="button" role="tab" id="inventario-tab-captura" aria-controls="inventario-seccion-captura" aria-selected="true" data-inventario-tab="captura">Captura QR</button>
+        <button type="button" role="tab" id="inventario-tab-historial" aria-controls="inventario-seccion-historial" aria-selected="false" data-inventario-tab="historial">Historial</button>
+        <button type="button" role="tab" id="inventario-tab-exportacion" aria-controls="inventario-seccion-exportacion" aria-selected="false" data-inventario-tab="exportacion">Exportación</button>
+        <button type="button" role="tab" id="inventario-tab-configuracion" aria-controls="inventario-seccion-configuracion" aria-selected="false" data-inventario-tab="configuracion">Configuración</button>
+    </nav>
+
+    <section class="inventario-seccion" id="inventario-seccion-captura" role="tabpanel" aria-labelledby="inventario-tab-captura" data-inventario-seccion="captura">
+        <div class="inventario-tarjeta">
+            <div>
+                <p class="inventario-ceja">Registro</p>
+                <h2>Captura de inventario</h2>
+                <p>Escanee el QR o seleccione una habitación habilitada para el campamento.</p>
+            </div>
+            <button type="button" class="boton-primario" id="inventario-abrir-captura">Iniciar captura QR</button>
+        </div>
+    </section>
+
+    <section class="inventario-seccion" id="inventario-seccion-historial" role="tabpanel" aria-labelledby="inventario-tab-historial" data-inventario-seccion="historial" hidden>
+        <div class="inventario-tarjeta inventario-historial">
+            <div class="inventario-seccion-cabecera">
+                <div>
+                    <p class="inventario-ceja">Registros</p>
+                    <h2>Inventarios realizados</h2>
+                </div>
+                <div class="inventario-acciones">
+                    <button type="button" class="boton-secundario" id="inventario-listar">Actualizar listado</button>
+                    <button type="button" class="boton-secundario" id="inventario-mios">Mis inventarios</button>
+                    <button type="button" class="boton-secundario inventario-boton-pendientes" id="inventario-sincronizar">Sincronizar pendientes (<span id="inventario-pendientes">0</span>)</button>
+                </div>
+            </div>
+            <div id="inventario-tabla" class="inventario-tabla-contenedor"></div>
+        </div>
+    </section>
+
+    <section class="inventario-seccion" id="inventario-seccion-exportacion" role="tabpanel" aria-labelledby="inventario-tab-exportacion" data-inventario-seccion="exportacion" hidden>
+        <div class="inventario-tarjeta">
+            <div>
+                <p class="inventario-ceja">Informe</p>
+                <h2>Exportar o imprimir</h2>
+                <p>Seleccione el estándar de habitación y la fecha, como en el informe legacy.</p>
+            </div>
+            <button type="button" class="boton-primario" id="inventario-abrir-informe">Abrir filtros del informe</button>
+        </div>
+    </section>
+
+    <section class="inventario-seccion" id="inventario-seccion-configuracion" role="tabpanel" aria-labelledby="inventario-tab-configuracion" data-inventario-seccion="configuracion" hidden>
+        <div class="inventario-tarjeta">
+            <div>
+                <p class="inventario-ceja">Catálogo</p>
+                <h2>Ítems de inventario</h2>
+                <p>Administre los ítems asociados a un estándar de habitación.</p>
+            </div>
+            <button type="button" class="boton-primario" id="inventario-abrir-catalogo">Administrar catálogo de ítems</button>
+        </div>
+    </section>
+
+    <div id="inventario-informe-impresion" class="inventario-informe-impresion" hidden></div>
+</section>
+@section Styles {
+    <link rel="stylesheet" href="~/css/inventario.css" asp-append-version="true" />
+}
+@section Scripts {
+    <script type="module" src="~/js/modulos/inventario.js" asp-append-version="true"></script>
+}

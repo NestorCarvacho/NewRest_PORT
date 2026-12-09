@@ -1,0 +1,167 @@
+/**
+ * Paleta de Colores SGH - Temas Claro/Oscuro
+ * Basado en: Docs/prompt-temas-e-idiomas.md
+ * Convención: Usar ::root para claro y [data-tema="oscuro"] para oscuro
+ */
+
+:root {
+  /* Paleta Base */
+  --color-peach: #ff9853;
+  --color-caramel: #db6f16;
+  --color-burgundy: #651c32;
+  --color-eggshell: #fae0c9;
+  --color-blizzard: #e0dfda;
+  --color-gray: #757578;
+  --color-deep: #050503;
+  --color-white: #ffffff;
+  --color-green: #2f3b23;
+  --color-teal: #2ca19c;
+
+  /* Tema Claro (por defecto) */
+  --bg-acceso: linear-gradient(180deg, #fff7f0, #fae0c9);
+  --bg-acceso-radial: rgba(255, 152, 83, 0.55);
+  --bg-principal: #f6f3f0;
+  --bg-superficie: #ffffff;
+  --bg-hover: rgba(255, 152, 83, 0.1);
+  
+  --text-principal: #050503;
+  --text-secundario: #757578;
+  --text-link: #651c32;
+  --text-accent: #ff9853;
+  
+  --border-color: #e0dfda;
+  --border-radius: 0.5rem;
+  --shadow: 0 1px 3px rgba(5, 5, 3, 0.1);
+  
+  /* Selector de Tema - Claro */
+  --selector-tema-pista-bg: #efe4d9;
+  --selector-tema-pista-border: #9c8b82;
+  --selector-tema-indicador-bg: #ffda9d;
+  --selector-tema-indicador-transform: translateX(1.7rem);
+  
+  /* Selector de Idioma - Claro */
+  --selector-idioma-bg: #ffffff;
+  --selector-idioma-text: #38241e;
+  --selector-idioma-border: #9c8b82;
+  
+  /* Campos - Claro */
+  --campo-editable-bg: #ffffff;
+  --campo-editable-border: #e0dfda;
+  --campo-editable-text: #050503;
+  
+  --campo-bloqueado-bg: repeating-linear-gradient(45deg, #e5dfdb, #e5dfdb 10px, #d9d1cc 10px, #d9d1cc 20px);
+  --campo-bloqueado-border: #aa9d96;
+  --campo-bloqueado-text: #514842;
+  
+  --campo-readonly-bg: repeating-linear-gradient(45deg, #e5dfdb, #e5dfdb 10px, #d9d1cc 10px, #d9d1cc 20px);
+  --campo-readonly-border: #aa9d96;
+  --campo-readonly-text: #514842;
+  
+  /* Botones - Claro */
+  --btn-primary-bg: #ff9853;
+  --btn-primary-text: #ffffff;
+  --btn-primary-hover: #db6f16;
+  --btn-primary-active: #a84f0e;
+  
+  --btn-secondary-bg: #ffffff;
+  --btn-secondary-border: #e0dfda;
+  --btn-secondary-text: #050503;
+  --btn-secondary-hover: #f6f3f0;
+  
+  /* Estados - Claro */
+  --estado-error: #ff4444;
+  --estado-warning: #ff9853;
+  --estado-success: #2f3b23;
+  --estado-info: #2ca19c;
+}
+
+html[data-tema="oscuro"] {
+  /* Tema Oscuro - Glass Cálido */
+  --bg-acceso: radial-gradient(circle at 50% 50%, rgba(175, 97, 22, 0.6), rgba(217, 133, 50, 0.18)), #0f0d0c;
+  --bg-principal: #0f0d0c;
+  --bg-navegacion: rgba(40, 32, 28, 0.94);
+  --bg-panel-lateral: linear-gradient(145deg, rgba(48, 39, 34, 0.97), rgba(22, 18, 16, 0.97));
+  --bg-tarjeta-glass: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+  --bg-superficie: rgba(40, 32, 28, 0.80);
+  --bg-hover: rgba(255, 152, 83, 0.15);
+  
+  --text-principal: #ffffff;
+  --text-secundario: rgba(255, 255, 255, 0.72);
+  --text-link: #d98532;
+  --text-accent: #d98532;
+  
+  --border-color: rgba(255, 255, 255, 0.22);
+  --border-radius: 0.5rem;
+  --shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  --shadow-glass: 0 8px 32px rgba(0, 0, 0, 0.3), inset 0 1px rgba(255, 255, 255, 0.05);
+  
+  /* Selector de Tema - Oscuro */
+  --selector-tema-pista-bg: #352a23;
+  --selector-tema-pista-border: rgba(255, 255, 255, 0.2);
+  --selector-tema-indicador-bg: #f9e3ce;
+  --selector-tema-indicador-transform: translateX(0);
+  
+  /* Selector de Idioma - Oscuro */
+  --selector-idioma-bg: #28201c;
+  --selector-idioma-text: #ffffff;
+  --selector-idioma-border: rgba(255, 255, 255, 0.2);
+  
+  /* Campos - Oscuro */
+  --campo-editable-bg: rgba(255, 255, 255, 0.08);
+  --campo-editable-border: rgba(255, 255, 255, 0.22);
+  --campo-editable-text: #ffffff;
+  
+  --campo-bloqueado-bg: repeating-linear-gradient(45deg, #51443c, #51443c 10px, #423831 10px, #423831 20px);
+  --campo-bloqueado-border: #ad9687;
+  --campo-bloqueado-text: #f0dfd1;
+  
+  --campo-readonly-bg: repeating-linear-gradient(45deg, #51443c, #51443c 10px, #423831 10px, #423831 20px);
+  --campo-readonly-border: #ad9687;
+  --campo-readonly-text: #f0dfd1;
+  
+  /* Botones - Oscuro */
+  --btn-primary-bg: linear-gradient(135deg, #d98532, #8e4e12);
+  --btn-primary-text: #ffffff;
+  --btn-primary-hover: linear-gradient(135deg, #e89a4a, #a35c18);
+  --btn-primary-active: linear-gradient(135deg, #c66d1f, #6e3c0b);
+  
+  --btn-secondary-bg: rgba(255, 255, 255, 0.08);
+  --btn-secondary-border: rgba(255, 255, 255, 0.22);
+  --btn-secondary-text: #ffffff;
+  --btn-secondary-hover: rgba(255, 255, 255, 0.15);
+  
+  /* Estados - Oscuro */
+  --estado-error: #ff8793;
+  --estado-warning: #ff9853;
+  --estado-success: #6dd76d;
+  --estado-info: #4dd9d5;
+}
+
+/* Utilitarios */
+html[data-tema="oscuro"] .glass-effect {
+  background: var(--bg-tarjeta-glass);
+  backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-glass);
+}
+
+/* Garantizar visibilidad de foco en ambos temas */
+html:focus-visible,
+html button:focus-visible,
+html select:focus-visible,
+html input:focus-visible,
+html textarea:focus-visible,
+html [role="switch"]:focus-visible {
+  outline: 2px solid var(--color-peach);
+  outline-offset: 2px;
+}
+
+html[data-tema="oscuro"]:focus-visible,
+html[data-tema="oscuro"] button:focus-visible,
+html[data-tema="oscuro"] select:focus-visible,
+html[data-tema="oscuro"] input:focus-visible,
+html[data-tema="oscuro"] textarea:focus-visible,
+html[data-tema="oscuro"] [role="switch"]:focus-visible {
+  outline: 2px solid #d98532;
+  outline-offset: 2px;
+}

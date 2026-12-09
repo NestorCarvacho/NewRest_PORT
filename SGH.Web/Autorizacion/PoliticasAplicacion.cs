@@ -11,6 +11,8 @@ public static class PoliticasAplicacion
     public const string EjecutarCheckInOut = "EjecutarCheckInOut";
     public const string GestionarCensos = "GestionarCensos";
     public const string GestionarHabitaciones = "GestionarHabitaciones";
+    public const string GestionarInventarios = "GestionarInventarios";
+    public const string GestionarCodigosQr = "GestionarCodigosQr";
 }
 
 public sealed class PerfilAutorizacionRequirement : IAuthorizationRequirement

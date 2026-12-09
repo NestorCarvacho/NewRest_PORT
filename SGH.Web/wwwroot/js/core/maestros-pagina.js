@@ -25,7 +25,31 @@ export function opcionesDataTableMaestros(ordenColumna) {
 
 export function crearDataTableMaestros(tabla, ordenColumna) {
     if (!tabla || !window.DataTable) return null;
-    return new DataTable(tabla, opcionesDataTableMaestros(ordenColumna));
+    var dataTable = new DataTable(tabla, opcionesDataTableMaestros(ordenColumna));
+
+    function aplicarEstadoVacio() {
+        var celdaVacia = tabla.querySelector("tbody td.dt-empty");
+        if (!celdaVacia || dataTable.rows().count() > 0) return;
+
+        var estado = celdaVacia.querySelector(".tabla-vacia");
+        if (!estado) {
+            estado = document.createElement("div");
+            estado.className = "tabla-vacia";
+            var imagen = document.createElement("img");
+            imagen.src = "/img/estado/tabla-vacia.svg";
+            imagen.alt = "";
+            var mensaje = document.createElement("p");
+            mensaje.textContent = traducir("No hay registros para mostrar");
+            estado.append(imagen, mensaje);
+            celdaVacia.replaceChildren(estado);
+        }
+        estado.style.setProperty("--filas", String(dataTable.page.len()));
+        celdaVacia.closest("tr")?.classList.add("fila-vacia");
+    }
+
+    dataTable.on("draw", aplicarEstadoVacio);
+    aplicarEstadoVacio();
+    return dataTable;
 }
 
 export function enlazarBarraMaestros(panel, opciones) {

@@ -14,6 +14,7 @@ public sealed class MidMatrizEmpresas(
     [
         Accion("listar", "Listar", "dbo.he_sp_matriz_empresa_mandante_listar", "Listado de relaciones."),
         Accion("obtener", "Obtener", "dbo.he_sp_matriz_empresa_mandante_obtener", "Detalle de relación."),
+        Accion("catalogo", "Catálogo", null, "Empresas mandantes y áreas disponibles."),
         Accion("crear", "Crear", "dbo.he_sp_matriz_empresa_mandante_guardar", "Alta de relación."),
         Accion("eliminar", "Eliminar", "dbo.he_sp_matriz_empresa_mandante_eliminar", "Eliminar relación.")
     ];
@@ -33,6 +34,7 @@ public sealed class MidMatrizEmpresas(
         {
             "listar" => await ListarAsync(filtro, mineraId, cancellationToken),
             "obtener" => await ObtenerAsync(filtro, mineraId, cancellationToken),
+            "catalogo" => await CatalogoAsync(mineraId, cancellationToken),
             "crear" => await CrearAsync(filtro, sesion, mineraId, cancellationToken),
             "eliminar" => await EliminarAsync(filtro, mineraId, cancellationToken),
             _ => EjecucionMid.Fallo(400, $"La opción '{filtro.Opcion}' no está implementada en el Mid.")
@@ -60,6 +62,17 @@ public sealed class MidMatrizEmpresas(
             return EjecucionMid.Fallo(404, "La relación no existe.");
 
         return EjecucionMid.Ok(detalle);
+    }
+
+    private async Task<EjecucionMid> CatalogoAsync(int mineraId, CancellationToken cancellationToken)
+    {
+        var empresasMandante = await consulta.ListarEmpresasMandanteAsync(mineraId, cancellationToken);
+        var areas = await consulta.ListarAreasAsync(mineraId, cancellationToken);
+        return EjecucionMid.Ok(new
+        {
+            empresasMandante,
+            areas
+        });
     }
 
     private async Task<EjecucionMid> CrearAsync(FiltroPeticion filtro, DatosSesion sesion, int mineraId, CancellationToken cancellationToken)

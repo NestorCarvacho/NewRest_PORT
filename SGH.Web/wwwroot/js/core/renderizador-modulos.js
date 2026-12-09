@@ -19,6 +19,7 @@ export function crearRenderizadorModulos(dependencias) {
         }
         if (modo === "modulos" && dependencias.modulosFisicos) return dependencias.modulosFisicos.fila(filaOrigen);
         if (modo === "areasempresa" && dependencias.areasEmpresa) return dependencias.areasEmpresa.fila(filaOrigen);
+        if (modo === "matrizempresas" && dependencias.matrizEmpresas) return dependencias.matrizEmpresas.fila(filaOrigen);
         if (modo === "perfilesadmin" && dependencias.perfilesAdmin) return dependencias.perfilesAdmin.fila(filaOrigen);
         return dependencias.reserva.fila(filaOrigen);
     }
@@ -43,6 +44,7 @@ export function crearRenderizadorModulos(dependencias) {
         }
         if (modo === "modulos" && dependencias.modulosFisicos) return dependencias.modulosFisicos.columnas();
         if (modo === "areasempresa" && dependencias.areasEmpresa) return dependencias.areasEmpresa.columnas();
+        if (modo === "matrizempresas" && dependencias.matrizEmpresas) return dependencias.matrizEmpresas.columnas();
         if (modo === "perfilesadmin" && dependencias.perfilesAdmin) return dependencias.perfilesAdmin.columnas();
         return dependencias.reserva.columnas(modo, dependencias.movimientosReserva.crearAcciones);
     }

@@ -1,101 +1,11 @@
-@page "/Configuracion/MatrizEmpresas"
+@page
 @model SGH.Web.Pages.Configuracion.MatrizEmpresasModel
 @{
-    ViewData["Title"] = "Matriz de Empresas Mandante y Áreas";
-    ViewData["ModuloId"] = "matrizEmpresas";
+    ViewData["Title"] = "Matriz de Empresas";
+    ViewData["ModuloId"] = "matrizempresas";
 }
-@section Styles {
-    <link rel="stylesheet" href="~/css/maestros-config.css" asp-append-version="true" />
-}
-
-<div class="container-fluid">
-    @Html.AntiForgeryToken()
-    <div class="row mb-3">
-        <div class="col-md-12">
-            <h1>@ViewData["Title"]</h1>
-            <p class="text-muted">Gestión de relaciones entre empresas mandante y áreas de empresas contratistas.</p>
-        </div>
-    </div>
-
-    <div class="row">
-        <div class="col-md-12">
-            <div class="card">
-                <div class="card-header">
-                    <div class="row align-items-center">
-                        <div class="col-auto">
-                            <button type="button" class="btn btn-primary" id="btnNuevo" data-bs-toggle="modal" data-bs-target="#modalNuevo">
-                                <i class="fa fa-plus"></i> Nueva Relación
-                            </button>
-                        </div>
-                        <div class="col">
-                            <div class="input-group">
-                                <input type="text" class="form-control" id="txtFiltro" placeholder="Filtrar por mandante o área...">
-                                <button class="btn btn-outline-secondary" type="button" id="btnFiltrar">
-                                    <i class="fa fa-search"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="card-body">
-                    <div id="divListado" class="table-responsive">
-                        <table class="table table-striped table-hover" id="tblMatriz">
-                            <thead>
-                                <tr>
-                                    <th>Empresa Mandante</th>
-                                    <th>Área</th>
-                                    <th>Empresa Contratista</th>
-                                    <th>Fecha Creación</th>
-                                    <th style="width: 100px;">Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tbodyMatriz">
-                            </tbody>
-                        </table>
-                    </div>
-                    <div id="divSinRegistros" class="alert alert-info" style="display: none;">
-                        No hay relaciones registradas.
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Modal Nueva/Editar -->
-<div class="modal fade" id="modalNuevo" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Nueva Relación</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <form id="formMatriz">
-                    <div class="mb-3">
-                        <label for="selMandante" class="form-label">Empresa Mandante <span class="text-danger">*</span></label>
-                        <select class="form-select" id="selMandante" required>
-                            <option value="">Seleccionar...</option>
-                        </select>
-                        <small class="text-danger" id="errMandante"></small>
-                    </div>
-                    <div class="mb-3">
-                        <label for="selArea" class="form-label">Área Empresa Contratista <span class="text-danger">*</span></label>
-                        <select class="form-select" id="selArea" required>
-                            <option value="">Seleccionar...</option>
-                        </select>
-                        <small class="text-danger" id="errArea"></small>
-                    </div>
-                </form>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn btn-primary" id="btnGuardar">Guardar</button>
-            </div>
-        </div>
-    </div>
-</div>
-
+<partial name="_ModuloPagina" />
+<partial name="_ListadoMatrizEmpresas" />
 @section Scripts {
-    <script type="module" src="~/Configuracion/Js/matrizEmpresas.js" asp-append-version="true"></script>
+    <script type="module" src="~/js/escritorio.js" asp-append-version="true"></script>
 }

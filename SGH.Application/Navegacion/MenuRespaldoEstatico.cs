@@ -18,7 +18,10 @@ internal static class MenuRespaldoEstatico
         };
 
         if (!esPasajero)
+        {
             gestion.Add(Item("Censo", MenuClaves.Censo, "/Censo/Datos"));
+            gestion.Add(Item("Inventarios", MenuClaves.Inventarios, "/Inventario/Datos"));
+        }
 
         var grupos = new List<MenuGrupoVm>
         {
@@ -39,6 +42,7 @@ internal static class MenuRespaldoEstatico
                 Item("Listas", MenuClaves.ListasMaestras, "/Configuracion/Listas"),
                 Item("Unidades de negocio", MenuClaves.UnidadesNegocio, "/Configuracion/UnidadesNegocio"),
                 Item("Empresas", MenuClaves.Empresas, "/Empresas/Datos"),
+                Item("Matriz de empresas", MenuClaves.MatrizEmpresas, "/Configuracion/MatrizEmpresas"),
                 Item("Divisiones", MenuClaves.Divisiones, "/Configuracion/Divisiones"),
                 Item("Departamentos", MenuClaves.Departamentos, "/Configuracion/Departamentos"),
                 Item("Áreas de empresa", MenuClaves.AreasEmpresa, "/Configuracion/AreasEmpresa"),
@@ -49,6 +53,13 @@ internal static class MenuRespaldoEstatico
                 Item("Baños", MenuClaves.Banos, "/Habitacion/Banos"),
                 Item("Campamentos", MenuClaves.Campamentos, "/Configuracion/Campamentos"),
                 Item("Pabellones", MenuClaves.Pabellones, "/Configuracion/Pabellones"),
+                Item("Turnos", MenuClaves.Turnos, "/Configuracion/Turnos"),
+                Item("Precios", MenuClaves.Precios, "/Configuracion/Precios"),
+                Item("Plantillas de ubicación", MenuClaves.PlantillasUbicacion, "/Configuracion/PlantillasUbicacion"),
+                Item("Activos", MenuClaves.Activos, "/Configuracion/Activos"),
+                Item("Grupos de artículos", MenuClaves.GruposArticulos, "/Configuracion/GruposArticulos"),
+                Item("Artículos", MenuClaves.Articulos, "/Configuracion/Articulos"),
+                Item("Estados de artículo", MenuClaves.EstadosArticulo, "/Configuracion/EstadosArticulo"),
             };
             grupos.Add(new MenuGrupoVm(
                 "Configuración",

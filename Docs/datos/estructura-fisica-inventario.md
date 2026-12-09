@@ -64,7 +64,8 @@ NewRest ya usa `he_sp_habitacion_*` en `MidHabitaciones`. **2.2.5** alineará ma
 
 | Procedimiento | Sub-épica | Ubicación script |
 |---------------|-----------|------------------|
-| `he_sp_campamento_admin_listar` | 2.2.1 | `SGH.Infrastructure/EstructuraFisica/Persistence/001_sp_campamento_admin.sql` (también combo seguridad: `@MineraId = 0`) |
+| `he_sp_campamento_admin_listar` | 2.2.1 | `SGH.Infrastructure/EstructuraFisica/Persistence/001_sp_campamento_admin.sql` |
+| `he_sp_usuario_campamento_admin_listar` | Seguridad | `SGH.Infrastructure/Seguridad/Persistence/001_sp_seguridad_admin.sql` |
 | `he_sp_campamento_admin_obtener` | 2.2.1 | idem |
 | `he_sp_campamento_admin_guardar` | 2.2.1 | idem |
 | `he_sp_campamento_admin_eliminar` | 2.2.1 | baja lógica `IsActive = 0` |

@@ -89,6 +89,7 @@ export function crearFiltrosModulo(dependencias) {
         encolar(modulo.modo === "divisiones" ? dependencias.enlazarFiltrosDivisiones : null);
         encolar(modulo.modo === "departamentos" ? dependencias.enlazarFiltrosDepartamentos : null);
         encolar(modulo.modo === "areasempresa" ? dependencias.enlazarFiltrosAreasEmpresa : null);
+        encolar(modulo.modo === "matrizempresas" ? dependencias.enlazarFiltrosMatrizEmpresas : null);
         encolar(modulo.modo === "campamentos" ? dependencias.enlazarFiltrosCampamentos : null);
         encolar(modulo.modo === "pabellones" ? dependencias.enlazarFiltrosPabellones : null);
         encolar(modulo.modo === "tiposmodulo" ? dependencias.enlazarFiltrosTiposModulo : null);
@@ -109,13 +110,13 @@ export function crearFiltrosModulo(dependencias) {
                 if (dependencias.sincronizarPeriodoCenso) dependencias.sincronizarPeriodoCenso(form);
                 if (dependencias.sincronizarFiltrosCenso) dependencias.sincronizarFiltrosCenso(form);
             }
-            dependencias.inicializarSelectores(form);
             dependencias.enlazarPeriodoFiltro(form);
             if (modulo.modo === "censo") {
                 if (dependencias.sincronizarPeriodoCenso) dependencias.sincronizarPeriodoCenso(form);
             }
             return promesasEnlazadores(form, modulo);
         }).then(function () {
+            dependencias.inicializarSelectores(form);
             enlazarSubmit(form, nodo, id, modulo.modo);
             form._contenedorPadre = nodo;
             dependencias.abrirPanel("Filtros de " + modulo.titulo, form);

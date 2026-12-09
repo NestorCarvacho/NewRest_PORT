@@ -17,6 +17,7 @@ public static class MenuClaves
     public const string ListasMaestras = "listasmaestras";
     public const string UnidadesNegocio = "unidadesnegocio";
     public const string Empresas = "empresas";
+    public const string MatrizEmpresas = "matrizempresas";
     public const string Divisiones = "divisiones";
     public const string Departamentos = "departamentos";
     public const string AreasEmpresa = "areasempresa";
@@ -25,4 +26,13 @@ public static class MenuClaves
     public const string TiposModulo = "tiposmodulo";
     public const string StandardsHabitacion = "standardshabitacion";
     public const string Modulos = "modulos";
+    public const string Turnos = "turnos";
+    public const string Precios = "precios";
+    public const string PlantillasUbicacion = "plantillasubicacion";
+    public const string Activos = "activos";
+    public const string GruposArticulos = "gruposarticulos";
+    public const string Articulos = "articulos";
+    public const string EstadosArticulo = "estadosarticulo";
+    public const string Inventarios = "inventarios";
+    public const string CodigosQr = "codigosQr";
 }

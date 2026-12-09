@@ -39,6 +39,13 @@ public static class ConstruirMenuEscritorio
         MenuClaves.TiposModulo,
         MenuClaves.StandardsHabitacion,
         MenuClaves.Modulos,
+        MenuClaves.Turnos,
+        MenuClaves.Precios,
+        MenuClaves.PlantillasUbicacion,
+        MenuClaves.Activos,
+        MenuClaves.GruposArticulos,
+        MenuClaves.Articulos,
+        MenuClaves.EstadosArticulo,
     };
 
     public static MenuEscritorioVm DesdeFilas(IReadOnlyList<MenuPerfilItem> filas, bool desdeBaseDeDatos)

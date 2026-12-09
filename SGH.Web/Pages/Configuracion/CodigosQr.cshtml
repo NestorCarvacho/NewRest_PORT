@@ -1,0 +1,29 @@
+@page "/Configuracion/CodigosQr"
+@{
+    ViewData["Title"] = "Códigos QR";
+    ViewData["ModuloId"] = "codigosQr";
+}
+<section class="pagina-modulo pagina-modulo-codigos-qr" id="codigos-qr-app">
+    <header class="codigos-qr-cabecera">
+        <p class="codigos-qr-ceja">Configuración</p>
+        <h1>Generación de Códigos QR</h1>
+        <p>Genere etiquetas para habitaciones activas del campamento y previsualícelas antes de imprimir.</p>
+    </header>
+    <div class="codigos-qr-acciones">
+        <button type="button" class="boton-primario" id="codigos-qr-abrir-filtros">Seleccionar habitaciones</button>
+        <button type="button" class="boton-secundario" id="codigos-qr-imprimir" hidden>Imprimir / Guardar como PDF</button>
+    </div>
+    <section class="codigos-qr-resultados" id="codigos-qr-resultados" aria-live="polite">
+        <div class="codigos-qr-vacio" id="codigos-qr-vacio">
+            <h2>Vista previa</h2>
+            <p>Seleccione un módulo para consultar las habitaciones habilitadas.</p>
+        </div>
+        <div class="codigos-qr-grid" id="codigos-qr-grid"></div>
+    </section>
+</section>
+@section Styles {
+    <link rel="stylesheet" href="~/css/codigos-qr.css" asp-append-version="true" />
+}
+@section Scripts {
+    <script type="module" src="~/js/modulos/codigos-qr.js" asp-append-version="true"></script>
+}

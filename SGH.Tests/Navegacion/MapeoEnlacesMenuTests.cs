@@ -62,6 +62,36 @@ public sealed class MapeoEnlacesMenuTests
         Assert.Equal("/Empresas/Datos", mapeo.RutaPagina);
     }
 
+    [Theory]
+    [InlineData("/app/config/grupoarticulos/14/articulos", MenuClaves.Articulos, "/Configuracion/Articulos")]
+    [InlineData("/app/config/grupoarticulos/14/articulos/8/estados", MenuClaves.EstadosArticulo, "/Configuracion/EstadosArticulo")]
+    public void TryMapear_catalogos_anidados(string link, string clave, string ruta)
+    {
+        Assert.True(MapeoEnlacesMenu.TryMapear(link, out var mapeo));
+        Assert.Equal(clave, mapeo.ClaveModulo);
+        Assert.Equal(ruta, mapeo.RutaPagina);
+    }
+
+    [Fact]
+    public void TryMapear_inventario_qr_config_legado()
+    {
+        Assert.True(MapeoEnlacesMenu.TryMapear("/app/config/registroinventario", out var mapeo));
+        Assert.Equal(MenuClaves.Inventarios, mapeo.ClaveModulo);
+        Assert.Equal("/Inventario/Datos", mapeo.RutaPagina);
+        Assert.Equal("GestionarInventarios", mapeo.Politica);
+    }
+
+    [Theory]
+    [InlineData("/app/config/codigoqr")]
+    [InlineData("/app/config/qr")]
+    public void TryMapear_codigos_qr_config_legado(string ruta)
+    {
+        Assert.True(MapeoEnlacesMenu.TryMapear(ruta, out var mapeo));
+        Assert.Equal(MenuClaves.CodigosQr, mapeo.ClaveModulo);
+        Assert.Equal("/Configuracion/CodigosQr", mapeo.RutaPagina);
+        Assert.Equal("GestionarCodigosQr", mapeo.Politica);
+    }
+
     [Fact]
     public void TryMapear_divisiones_config()
     {

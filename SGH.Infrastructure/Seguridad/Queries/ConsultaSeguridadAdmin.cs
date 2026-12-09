@@ -11,7 +11,7 @@ public sealed class ConsultaCampamentosAdmin(IFabricaConexionSql fabrica) : ICon
     {
         using var conexion = fabrica.Crear();
         var filas = await conexion.QueryAsync<CampamentoOpcion>(new CommandDefinition(
-            "dbo.he_sp_campamento_admin_listar",
+            "dbo.he_sp_usuario_campamento_admin_listar",
             new { EmpresaMandanteId = empresaMandanteId },
             commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));

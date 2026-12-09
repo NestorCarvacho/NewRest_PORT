@@ -1,0 +1,40 @@
+@{
+    var moduloId = ViewData["ModuloId"] as string ?? "";
+    var titulos = new Dictionary<string, string>
+    {
+        ["turnos"] = "Turnos",
+        ["precios"] = "Precios",
+        ["plantillasubicacion"] = "Plantillas de ubicación",
+        ["activos"] = "Activos"
+    };
+    var mid = moduloId switch
+    {
+        "turnos" => "/Configuracion/Mid/MidTurnos.cs",
+        "precios" => "/Configuracion/Mid/MidPrecios.cs",
+        "plantillasubicacion" => "/Configuracion/Mid/MidPlantillasUbicacion.cs",
+        "activos" => "/Configuracion/Mid/MidActivos.cs",
+        _ => ""
+    };
+    var nuevo = moduloId switch
+    {
+        "turnos" => "Nuevo turno",
+        "precios" => "Nuevo precio",
+        "plantillasubicacion" => "Nueva plantilla",
+        "activos" => "Nuevo activo",
+        _ => "Nuevo"
+    };
+}
+<section class="modulo modulo-anclado modulo-maestros" data-id="@moduloId"
+         data-maestro-operativo="@moduloId" data-mid="@mid" hidden>
+    <p class="modulo-estado" data-estado hidden role="status" aria-live="polite"></p>
+    <div class="modulo-barra">
+        <button type="button" class="boton-secundario" data-accion="operativo-actualizar">Actualizar</button>
+        @if (moduloId != "precios")
+        {
+            <button type="button" class="boton-secundario" data-accion="operativo-filtros">Filtros</button>
+        }
+        <button type="button" class="boton-primario" data-accion="operativo-nuevo">@nuevo</button>
+    </div>
+    <div class="modulo-tabla-contenedor" data-listado></div>
+    <form hidden>@Html.AntiForgeryToken()</form>
+</section>

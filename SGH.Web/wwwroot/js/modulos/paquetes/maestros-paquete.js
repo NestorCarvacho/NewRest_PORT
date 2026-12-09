@@ -5,6 +5,7 @@ import { crearUnidadesNegocioAdmin } from "../unidades-negocio-admin.js";
 import { crearDivisionesAdmin } from "../divisiones-admin.js";
 import { crearDepartamentosAdmin } from "../departamentos-admin.js";
 import { crearAreasEmpresaAdmin } from "../areas-empresa-admin.js";
+import { crearMatrizEmpresasAdmin } from "../matriz-empresas-admin.js";
 
 function pantalla(titulo, columnas, admin, modo, accionNuevo) {
     return {
@@ -37,6 +38,7 @@ export function instalarMaestros(base) {
     var divisiones = crearDivisionesAdmin(deps);
     var departamentos = crearDepartamentosAdmin(deps);
     var areasEmpresa = crearAreasEmpresaAdmin(deps);
+    var matrizEmpresas = crearMatrizEmpresasAdmin(deps);
 
     var definiciones = {
         empresas: pantalla(
@@ -80,6 +82,13 @@ export function instalarMaestros(base) {
             areasEmpresa,
             "areasempresa",
             { boton: "Nueva área" }
+        ),
+        matrizempresas: pantalla(
+            "Matriz de empresas",
+            encabezadosModulo("matrizEmpresas"),
+            matrizEmpresas,
+            "matrizempresas",
+            { boton: "Nueva relación" }
         )
     };
     definiciones.empresas.ordenInicial = [[1, "asc"]];
@@ -88,6 +97,7 @@ export function instalarMaestros(base) {
     definiciones.divisiones.ordenInicial = [[1, "asc"]];
     definiciones.departamentos.ordenInicial = [[1, "asc"]];
     definiciones.areasempresa.ordenInicial = [[1, "asc"]];
+    definiciones.matrizempresas.ordenInicial = [[1, "asc"]];
 
     return {
         empresas: empresas,
@@ -96,6 +106,7 @@ export function instalarMaestros(base) {
         divisiones: divisiones,
         departamentos: departamentos,
         areasEmpresa: areasEmpresa,
+        matrizEmpresas: matrizEmpresas,
         definiciones: definiciones
     };
 }

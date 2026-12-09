@@ -21,7 +21,7 @@ public sealed class MidPerfilesUsuario(
         Accion("editar", "Editar", "dbo.he_sp_perfiles_usuario_guardar", "Editar asignación."),
         Accion("catalogousuarios", "Catálogo usuarios", "dbo.he_sp_usuario_admin_listar", "Búsqueda de usuarios."),
         Accion("catalogoperfiles", "Catálogo perfiles", "dbo.he_sp_perfil_listar", "Opciones perfil."),
-        Accion("catalogocampamentos", "Catálogo campamentos", "dbo.he_sp_campamento_admin_listar", "Campamentos mandante.")
+        Accion("catalogocampamentos", "Catálogo campamentos", "dbo.he_sp_usuario_campamento_admin_listar", "Campamentos mandante.")
     ];
 
     public async Task<EjecucionMid> EjecutarAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)

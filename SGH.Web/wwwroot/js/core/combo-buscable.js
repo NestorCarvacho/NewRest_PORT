@@ -121,7 +121,7 @@ export function montarCombo(select, opciones) {
     $el.select2(Object.assign({
         width: "100%",
         minimumResultsForSearch: 0,
-        placeholder: extra.placeholder || "Seleccione…",
+        placeholder: textoCombo(extra.placeholder || "Seleccione…"),
         allowClear: extra.allowClear === true,
         dropdownParent: padreDesplegable(select),
         language: {
@@ -149,7 +149,7 @@ export function montarComboAjax(select, config) {
     $el.select2({
         width: "100%",
         allowClear: cfg.allowClear !== false,
-        placeholder: cfg.placeholder || "Buscar…",
+        placeholder: textoCombo(cfg.placeholder || "Buscar…"),
         minimumInputLength: cfg.minimumInputLength != null ? cfg.minimumInputLength : 2,
         dropdownParent: cfg.dropdownParent || padreDesplegable(select),
         language: Object.assign({

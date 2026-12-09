@@ -128,6 +128,16 @@ builder.Services.AddAuthorization(opciones =>
             .AddRequirements(
                 new PerfilAutorizacionRequirement(false),
                 new MenuAccesoRequirement(MenuClaves.Habitaciones, MenuClaves.Banos, MenuClaves.Censo)));
+    opciones.AddPolicy(PoliticasAplicacion.GestionarInventarios, politica =>
+        politica.RequireAuthenticatedUser()
+            .AddRequirements(
+                new PerfilAutorizacionRequirement(false),
+                new MenuAccesoRequirement(MenuClaves.Inventarios)));
+    opciones.AddPolicy(PoliticasAplicacion.GestionarCodigosQr, politica =>
+        politica.RequireAuthenticatedUser()
+            .AddRequirements(
+                new PerfilAutorizacionRequirement(false),
+                new MenuAccesoRequirement(MenuClaves.CodigosQr)));
 });
 builder.Services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(opciones =>
 {
@@ -156,6 +166,15 @@ builder.Services.AddRazorPages(opciones =>
     opciones.Conventions.AuthorizePage("/Configuracion/Pabellones", PoliticasAplicacion.AdministrarUsuarios);
     opciones.Conventions.AuthorizePage("/Configuracion/TiposModulo", PoliticasAplicacion.AdministrarUsuarios);
     opciones.Conventions.AuthorizePage("/Configuracion/StandardsHabitacion", PoliticasAplicacion.AdministrarUsuarios);
+    opciones.Conventions.AuthorizePage("/Configuracion/Turnos", PoliticasAplicacion.AdministrarUsuarios);
+    opciones.Conventions.AuthorizePage("/Configuracion/Precios", PoliticasAplicacion.AdministrarUsuarios);
+    opciones.Conventions.AuthorizePage("/Configuracion/PlantillasUbicacion", PoliticasAplicacion.AdministrarUsuarios);
+    opciones.Conventions.AuthorizePage("/Configuracion/Activos", PoliticasAplicacion.AdministrarUsuarios);
+    opciones.Conventions.AuthorizePage("/Configuracion/GruposArticulos", PoliticasAplicacion.AdministrarUsuarios);
+    opciones.Conventions.AuthorizePage("/Configuracion/Articulos", PoliticasAplicacion.AdministrarUsuarios);
+    opciones.Conventions.AuthorizePage("/Configuracion/EstadosArticulo", PoliticasAplicacion.AdministrarUsuarios);
+    opciones.Conventions.AuthorizePage("/Inventario/Datos", PoliticasAplicacion.GestionarInventarios);
+    opciones.Conventions.AuthorizePage("/Configuracion/CodigosQr", PoliticasAplicacion.GestionarCodigosQr);
     opciones.Conventions.AuthorizePage("/Empresas/Datos", PoliticasAplicacion.AdministrarUsuarios);
     opciones.Conventions.AuthorizePage("/Habitacion/Datos", PoliticasAplicacion.GestionarHabitaciones);
     opciones.Conventions.AuthorizePage("/Habitacion/Banos", PoliticasAplicacion.GestionarHabitaciones);

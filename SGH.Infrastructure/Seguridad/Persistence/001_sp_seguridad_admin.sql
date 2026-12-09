@@ -7,7 +7,7 @@ GO
     --  date: 2026-12-02
     --  description: Campamentos del mandante para combos de administración.
     --======================================================
-CREATE OR ALTER PROCEDURE dbo.he_sp_campamento_admin_listar
+CREATE OR ALTER PROCEDURE dbo.he_sp_usuario_campamento_admin_listar
     @EmpresaMandanteId int
 AS
 BEGIN
