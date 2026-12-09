@@ -29,6 +29,18 @@ Acta que habilita (o condiciona) release de maestros en UAT/producción; trazabi
 
 ---
 
+## Automatización gate (repo)
+
+| Recurso | Uso |
+|---------|-----|
+| `tools/sgh-2.7-gate.sh` | `dotnet test` maestros + menú (ejecutar en build UAT) |
+| `SGH.Tests/Uat/Sgh27MaestrosGateTests` | Alcance 11 pantallas, mapeo menú, opciones Mid CRUD |
+| `Docs/datos/sgh-2.7-gate-hoteldB.sql` | Verificar SP y links menú en HOTELDB |
+| `Docs/datos/sgh-2.7-matriz-uat.tsv` | Seguimiento QA interno / usuario clave |
+| `Docs/actividades/SGH-2.7-paquete-prueba-facilitador.md` | Guiones S1–S4 |
+
+---
+
 ## 2.7.0 — Checklist gate (antes de convocar usuarios)
 
 | # | Ítem | OK | Notas |

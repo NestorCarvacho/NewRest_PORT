@@ -1,0 +1,31 @@
+pantalla	codigo_caso	descripcion	qa_interno_ok	usuario_clave_ok	fecha	incidencia	resultado
+Listas	L01	Elegir catálogo y listar detalle			
+Listas	L02	Editar solo IsEditable=1			
+Listas	L03	IdTabla 5 y 6 visibles en Reserva			
+Listas	L04	IdTabla 1 en Solicitud			
+Listas	L05	Rechazo en catálogo no editable			
+Empresas	E01	Filtros RUT nombre correo			
+Empresas	E02	RUT inválido			
+Empresas	E03	Combo tipo unidad			
+Empresas	E04	CRUD mandante sesión			
+Áreas empresa	A01	Listar filtrar			
+Áreas empresa	A02	Alta por empresa mandante			
+Áreas empresa	A03	Edición campos obligatorios			
+Unidades de negocio	O01	Listar filtros mandante			
+Unidades de negocio	O02	CRUD jerarquía			
+Unidades de negocio	O03	Cascada formulario			
+Divisiones	O01	Listar filtros mandante			
+Divisiones	O02	CRUD jerarquía			
+Divisiones	O03	Cascada formulario			
+Departamentos	O01	Listar filtros mandante			
+Departamentos	O02	CRUD jerarquía			
+Departamentos	O03	Cascada formulario			
+Departamentos	O04	Regresión combos Solicitud			
+Campamentos	2.2	Listar filtros CRUD desactivar			
+Pabellones	2.2	Listar filtros CRUD desactivar			
+Tipos módulo	2.2	Listar IsEditable CRUD			
+Estándares habitación	2.2	Filtros mandante campamento CRUD			
+Módulos	2.2	Cascada campamento pabellón desactivar			
+Menú	T01	Links legado abren NewRest			
+Regresión Solicitud	R01	Combos UN Div Depto tras cambio maestros			
+Regresión Solicitud	R02	Smoke MidHabitaciones			

@@ -49,6 +49,8 @@ Validar con **usuarios clave** que los mantenimientos migrados a NewRest (**SGH 
 
 Plan de ejecución: [`SGH-2.7-plan-actividad.md`](SGH-2.7-plan-actividad.md).
 
+**Gate técnico (repo):** `tools/sgh-2.7-gate.sh` · SQL [`datos/sgh-2.7-gate-hoteldB.sql`](datos/sgh-2.7-gate-hoteldB.sql) · paquete facilitador [`actividades/SGH-2.7-paquete-prueba-facilitador.md`](actividades/SGH-2.7-paquete-prueba-facilitador.md).
+
 ## Criterios de aceptación
 
 - [ ] Gate **2.7.0** completado (scripts `010` / `011`, `MenusPerfil`, build UAT, `dotnet test` verde en esa build).
