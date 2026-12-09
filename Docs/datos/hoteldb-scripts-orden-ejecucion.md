@@ -38,6 +38,7 @@ Convenciones:
 | 20 | `SGH.Infrastructure/Navegacion/Persistence/003_menusperfil_habitacion_bano_por_perfil.sql` | Navegación | `MenusPerfil` por perfil (p. ej. 68); después del **002**. |
 | 21 | `SGH.Infrastructure/Navegacion/Persistence/004_menu_config_tipos_cama.sql` | Navegación | Menú Configuración → Tipos de cama (CU-HAB-02). |
 | 22 | `SGH.Infrastructure/Navegacion/Persistence/005_menusperfil_tipos_cama_por_perfil.sql` | Navegación | `MenusPerfil` tipos de cama por perfil; después del **004**. |
+| 23 | `SGH.Infrastructure/SolicitudEmpresa/Persistence/he_sp_solicitud_empresa_despliegue_sgh-3.1.sql` | Solicitud empresa | **Ticket SGH 3.1** — un solo archivo (equivale a **001–004** del mismo módulo). Requiere SP legados `SOL_*`, `HAB_ObtieneHabitacionesDisponiblesV2` y `he_sp_solicitud_listar_organizacion` (Solicitud alojamiento). |
 
 ### Lote 2026-11-23
 
