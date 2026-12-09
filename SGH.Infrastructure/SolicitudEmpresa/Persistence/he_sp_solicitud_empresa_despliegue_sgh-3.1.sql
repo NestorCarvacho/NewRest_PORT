@@ -1,6 +1,26 @@
+/*
+  SGH 3.1 — Solicitud empresa y pasajeros (despliegue completo en un solo archivo)
+
+  Ejecutar en HOTELDB (misma instancia que ConnectionStrings:Hoteldb).
+  Re-ejecutable: todos los objetos usan CREATE OR ALTER.
+
+  Prerrequisitos en la base legado (no incluidos aquí):
+    - Tablas: SolicitudesEmpresa (columna legado Campamento, no CampamentoId), PasajerosSolicitudEmpresa,
+      Empresas, AreasEmpresa, EmpresasMandanteAreasEmpresaContratista, Campamentos, Listas (IdTabla 17), Turnos.
+    - Procedimientos legados dbo.SOL_* citados en los wrappers.
+    - dbo.HAB_ObtieneHabitacionesDisponiblesV2 (asignación de habitaciones).
+    - dbo.he_sp_solicitud_listar_organizacion (módulo Solicitud alojamiento, ya desplegado).
+
+  Orden interno: cabecera (001) → pasajeros (002) → habitaciones (003) → generar reservas (004).
+
+  Equivalente a ejecutar en secuencia:
+    001_sp_solicitud_empresa.sql
+    002_sp_solicitud_empresa_pasajeros.sql
+    003_sp_solicitud_empresa_habitaciones.sql
+    004_sp_solicitud_empresa_generar_reservas.sql
+*/
 
 /* ========== 001 — Búsqueda, catálogo, obtener, guardar ========== */
-
 CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_empresa_buscar
     @EmpresaMandanteId int,
     @CampamentoId int,
@@ -230,17 +250,21 @@ BEGIN
         WHERE s.Id = @SolicitudId AND s.Campamento = @CampamentoId)
         THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;
 
+    DECLARE @SolicitudEmpresaLegado int = CASE WHEN @PasajeroId = 0 THEN @SolicitudId ELSE 0 END;
+    DECLARE @UsuarioPasajeroLegado int = CASE WHEN @PasajeroId = 0 THEN @UsuarioPasajeroId ELSE 0 END;
+    DECLARE @EstadoLegado varchar(10) = ISNULL(@Estado, N'');
+
     EXEC dbo.SOL_GuardaPasajeroSolicitudEmpresa
         @id = @PasajeroId,
-        @solicitudEmpresaId = CASE WHEN @PasajeroId = 0 THEN @SolicitudId ELSE 0 END,
-        @pasajero = CASE WHEN @PasajeroId = 0 THEN @UsuarioPasajeroId ELSE 0 END,
+        @solicitudEmpresaId = @SolicitudEmpresaLegado,
+        @pasajero = @UsuarioPasajeroLegado,
         @genero = @Genero,
         @turno = @TurnoId,
         @fechaInicioTrabajo = @FechaInicioTrabajo,
         @fechaLlegada = @FechaLlegada,
         @fechaTerminoTrabajo = @FechaTerminoTrabajo,
         @usuario = @UsuarioId,
-        @estado = @Estado,
+        @estado = @EstadoLegado,
         @ret = @Ret OUTPUT;
 END
 GO
@@ -318,8 +342,9 @@ AS
 BEGIN
     SET NOCOUNT ON;
     DECLARE @Grupo int, @Empresa int, @Desde datetime, @Hasta datetime;
-    SELECT @Grupo = s.AreaEmpresaSolicitanteId, @Empresa = s.EmpresaContratistaId
+    SELECT @Grupo = s.AreaEmpresaSolicitanteId, @Empresa = a.EmpresaId
     FROM dbo.SolicitudesEmpresa AS s WITH (NOLOCK)
+    INNER JOIN dbo.AreasEmpresa AS a WITH (NOLOCK) ON a.Id = s.AreaEmpresaSolicitanteId
     WHERE s.Id = @SolicitudId AND s.Campamento = @CampamentoId;
     IF @Grupo IS NULL
         THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;
