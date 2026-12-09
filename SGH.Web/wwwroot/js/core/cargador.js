@@ -112,6 +112,7 @@ export function crearCargador(dependencias) {
         if (modo === "modulos" && dependencias.modulosFisicos) return dependencias.modulosFisicos.buscar(filtro, enviarMid);
         if (modo === "perfilesadmin" && dependencias.perfilesAdmin) return dependencias.perfilesAdmin.buscar(filtro, enviarMid);
         if (modo === "areasempresa" && dependencias.areasEmpresa) return dependencias.areasEmpresa.buscar(filtro, enviarMid);
+        if (modo === "matrizempresas" && dependencias.matrizEmpresas) return dependencias.matrizEmpresas.buscar(filtro, enviarMid);
         return dependencias.reserva.buscar(filtro, enviarMid);
     }
 

@@ -1,13 +1,15 @@
 namespace SGH.Domain.Empresa.Interfaces;
 
-public sealed record MatrizEmpresaFila(
-    int EmpresaMandanteId,
-    string EmpresaMandanteNombre,
-    int AreaEmpresaContratistaId,
-    string AreaNombre,
-    string EmpresaContratatista,
-    DateTime FechaCreacion,
-    int UsuarioCreacionId);
+public sealed class MatrizEmpresaFila
+{
+    public int EmpresaMandanteId { get; set; }
+    public string EmpresaMandanteNombre { get; set; } = string.Empty;
+    public int AreaEmpresaContratistaId { get; set; }
+    public string AreaNombre { get; set; } = string.Empty;
+    public string EmpresaContratatista { get; set; } = string.Empty;
+    public DateTime FechaCreacion { get; set; }
+    public int UsuarioCreacionId { get; set; }
+}
 
 public sealed record MatrizEmpresaGuardar(
     int EmpresaMandanteId,
@@ -29,6 +31,10 @@ public interface IConsultaMatrizEmpresasAdmin
         int areaEmpresaContratistaId,
         int mineraId,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<dynamic>> ListarEmpresasMandanteAsync(int mineraId, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<dynamic>> ListarAreasAsync(int mineraId, CancellationToken cancellationToken = default);
 }
 
 public interface IComandoMatrizEmpresasAdmin
