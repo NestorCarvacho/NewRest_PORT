@@ -1,0 +1,33 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning",
+      "SGH": "Information",
+      "SGH.Web.Mid.EjecutorPeticionMid": "Warning"
+    }
+  },
+  "AllowedHosts": "*",
+  "Sesion": {
+    "MinutosPorDefecto": 60,
+    "MinutosOperaciones": 240
+  },
+  "Contrasena": {
+    "FactorTrabajoBcrypt": 11
+  },
+  "Aplicacion": {
+    "Version": "5.0.2"
+  },
+  "ConnectionStrings": {
+    "Hoteldb": "Server=10.252.80.126,50070;Database=HOTELDB;User Id=nestor.carvacho;Password=Lunes.0175**;TrustServerCertificate=True"
+  },
+  "CorreoSolicitudes": {
+    "Habilitado": false,
+    "Host": "",
+    "Puerto": 587,
+    "Ssl": true,
+    "Remitente": "",
+    "Usuario": "",
+    "Contrasena": ""
+  }
+}
