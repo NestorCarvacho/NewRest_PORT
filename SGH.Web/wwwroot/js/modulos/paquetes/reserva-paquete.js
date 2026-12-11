@@ -28,6 +28,7 @@ export function instalarReserva(base) {
     var movimientosReserva = crearMovimientosReserva({
         elegibleCheckInMasivo: reserva.elegibleCheckInMasivo,
         elegibleCheckOutMasivo: reserva.elegibleCheckOutMasivo,
+        elegibleAnularReserva: reserva.elegibleAnularReserva,
         refrescarFilaReserva: reserva.refrescarFilaEnListado.bind(reserva),
         cerrarPanel: base.cerrarPanel,
         boton: base.boton,

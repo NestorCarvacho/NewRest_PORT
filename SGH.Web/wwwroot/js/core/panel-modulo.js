@@ -130,6 +130,10 @@ export function crearPanelModulo(dependencias) {
                 if (dependencias.perfilesAdmin && dependencias.perfilesAdmin.abrirNuevo) {
                     dependencias.perfilesAdmin.abrirNuevo();
                 }
+            },
+            "anular-masivo": function () {
+                if (!dependencias.movimientosReserva || !dependencias.movimientosReserva.anularMasivo) return;
+                dependencias.movimientosReserva.anularMasivo(nodo);
             }
         };
         Object.keys(acciones).forEach(function (clave) {

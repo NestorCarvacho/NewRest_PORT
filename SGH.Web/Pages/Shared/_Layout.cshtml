@@ -67,6 +67,7 @@
                     <div class="usuario-menu" hidden>
                         <p>@User.Identity.Name</p>
                         <p class="version">versión @Configuracion["Aplicacion:Version"]</p>
+                        @await Component.InvokeAsync("CambioCampamentoGestionTi")
                         <button type="button" data-preferencias-cookies>Preferencias de cookies</button>
                         <form method="post" asp-page="/Cuenta/Salir">
                             <button type="submit">Salir</button>
@@ -118,6 +119,10 @@
     @if (minutosInactividad is not null)
     {
         <script src="~/js/core/sesion-inactividad.js" asp-append-version="true"></script>
+    }
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <script type="module" src="~/js/cuenta-layout.js" asp-append-version="true"></script>
     }
     @await RenderSectionAsync("Scripts", required: false)
 </body>

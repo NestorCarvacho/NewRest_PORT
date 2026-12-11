@@ -75,7 +75,7 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_listar_catalogo
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT a.Id, e.Nombre + ' - ' + a.Nombre AS Nombre, a.TurnoId, e.UnidadNegocioId, e.Contrato
+    SELECT a.Id, a.Nombre + ' - ' + e.Nombre AS Nombre, a.TurnoId, e.UnidadNegocioId, e.Contrato
     FROM dbo.EmpresasMandanteAreasEmpresaContratista AS rel
     INNER JOIN dbo.AreasEmpresa AS a ON a.Id = rel.AreaEmpresaContratistaId
     INNER JOIN dbo.Empresas AS e ON e.Id = a.EmpresaId
