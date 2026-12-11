@@ -32,10 +32,17 @@ BEGIN
 
     IF @DesdeEfectivo IS NULL AND @HastaEfectivo IS NULL AND @FechaReserva IS NULL
        AND @FechaLlegada IS NULL AND @FechaSalida IS NULL AND @CheckIn IS NULL AND @CheckOut IS NULL
+       AND @HabitacionId = 0
     BEGIN
         SET @HastaEfectivo = CAST(GETDATE() AS date);
         SET @DesdeEfectivo = DATEADD(day, -30, @HastaEfectivo);
     END
+
+    DECLARE @SinFiltroFecha bit = CASE
+        WHEN @DesdeEfectivo IS NULL AND @FechaReserva IS NULL
+         AND @FechaLlegada IS NULL AND @FechaSalida IS NULL
+         AND @CheckIn IS NULL AND @CheckOut IS NULL
+        THEN 1 ELSE 0 END;
 
     SELECT TOP (@MaxFilas)
         r.Id,
@@ -76,7 +83,8 @@ BEGIN
             OR (@Estado = 'F' AND r.Estado = 'F')
           )
       AND (
-            (@DesdeEfectivo IS NOT NULL AND r.FechaReserva >= @DesdeEfectivo
+            @SinFiltroFecha = 1
+            OR (@DesdeEfectivo IS NOT NULL AND r.FechaReserva >= @DesdeEfectivo
                 AND (@HastaEfectivo IS NULL OR r.FechaReserva < DATEADD(day, 1, @HastaEfectivo)))
             OR (@DesdeEfectivo IS NULL AND @FechaReserva IS NOT NULL
                 AND r.FechaReserva >= @FechaReserva
@@ -124,14 +132,28 @@ BEGIN
       AND u.IsActive = 1
     ORDER BY Etiqueta;
 
-    SELECT h.Id, h.Nombre AS Etiqueta
+    SELECT h.Id,
+        LTRIM(RTRIM(
+            ISNULL(NULLIF(RTRIM(p.Nombre), N''), N'?')
+            + N' / '
+            + ISNULL(NULLIF(RTRIM(m.Nombre), N''), N'?')
+            + N' / '
+            + ISNULL(NULLIF(RTRIM(h.Nombre), N''), N'?')
+            + CASE
+                WHEN ti.Nombre IS NOT NULL AND LTRIM(RTRIM(ti.Nombre)) <> N''
+                    THEN N' — ' + ti.Nombre
+                ELSE N''
+              END
+            + N' #' + CAST(h.Id AS nvarchar(20))
+        )) AS Etiqueta
     FROM dbo.Habitaciones AS h WITH (NOLOCK)
     INNER JOIN dbo.Modulos AS m WITH (NOLOCK) ON m.Id = h.ModuloId
     INNER JOIN dbo.Pabellones AS p WITH (NOLOCK) ON p.Id = m.PabellonId
+    LEFT JOIN dbo.TiposInstalacion AS ti WITH (NOLOCK) ON ti.Id = h.TipoInstalacionId
     WHERE h.IsActive = 1
-      AND h.IsReservable = 1
       AND (@CampamentoId = 0 OR p.CampamentoId = @CampamentoId)
-    ORDER BY h.Nombre;
+      AND (ti.Id IS NULL OR UPPER(ti.Nombre) NOT LIKE N'%OFICINA%')
+    ORDER BY p.Nombre, m.Nombre, h.Nombre, h.Id;
 
     SELECT Id, Nombre, TipoTurno
     FROM dbo.Turnos WITH (NOLOCK)
@@ -270,22 +292,33 @@ BEGIN
     IF @FechaSalida IS NOT NULL AND @FechaSalida < @FechaLlegada
         THROW 51023, 'La fecha de salida no puede ser anterior a la llegada.', 1;
     IF @HabitacionId IS NOT NULL
-       AND EXISTS (
-           SELECT 1
-           FROM dbo.Habitaciones AS h WITH (NOLOCK)
-           WHERE h.Id = @HabitacionId
-             AND h.CantidadCamas IS NOT NULL
-             AND (
-                 SELECT COUNT_BIG(1)
-                 FROM dbo.Reservas AS r2 WITH (NOLOCK)
-                 WHERE r2.HabitacionId = @HabitacionId
-                   AND r2.Id <> @ReservaId
-                   AND r2.Estado NOT IN ('N', 'F')
-                   AND r2.FechaLlegada <= ISNULL(@FechaSalida, @FechaLlegada)
-                   AND ISNULL(r2.FechaSalida, r2.FechaLlegada) >= @FechaLlegada
-             ) >= h.CantidadCamas
-       )
-        THROW 51024, 'La habitacion no tiene camas disponibles para el periodo indicado.', 1;
+    BEGIN
+        IF OBJECT_ID(N'dbo.he_sp_reserva_validar_cupo_habitacion', N'P') IS NOT NULL
+            EXEC dbo.he_sp_reserva_validar_cupo_habitacion
+                @ReservaId = @ReservaId,
+                @HabitacionId = @HabitacionId,
+                @FechaLlegada = @FechaLlegada,
+                @FechaSalida = @FechaSalida,
+                @TurnoId = @TurnoId,
+                @EmpresaMandanteId = @EmpresaMandanteId,
+                @CampamentoId = @CampamentoId;
+        ELSE IF EXISTS (
+            SELECT 1
+            FROM dbo.Habitaciones AS h WITH (NOLOCK)
+            WHERE h.Id = @HabitacionId
+              AND h.CantidadCamas IS NOT NULL
+              AND (
+                  SELECT COUNT_BIG(1)
+                  FROM dbo.Reservas AS r2 WITH (NOLOCK)
+                  WHERE r2.HabitacionId = @HabitacionId
+                    AND r2.Id <> @ReservaId
+                    AND r2.Estado NOT IN ('N', 'F')
+                    AND r2.FechaLlegada <= ISNULL(@FechaSalida, @FechaLlegada)
+                    AND ISNULL(r2.FechaSalida, r2.FechaLlegada) >= @FechaLlegada
+              ) >= h.CantidadCamas
+        )
+            THROW 51024, 'La habitacion no tiene camas disponibles para el periodo indicado.', 1;
+    END
 
     UPDATE dbo.Reservas
     SET EmpresaMandanteId = @EmpresaMandanteId,

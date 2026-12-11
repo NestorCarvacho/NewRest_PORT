@@ -59,7 +59,18 @@ export function crearFormularios(dependencias) {
 
     function aOpcion(lista) {
         return (lista || []).map(function (opcion) {
-            return { value: opcion.id, text: opcion.etiqueta, padre: opcion.padreId };
+            if (opcion && (opcion.value !== undefined || opcion.text !== undefined)) {
+                return {
+                    value: opcion.value,
+                    text: opcion.text,
+                    padre: opcion.padre == null ? opcion.padreId : opcion.padre
+                };
+            }
+            var id = opcion.id != null ? opcion.id : opcion.Id;
+            var texto = opcion.etiqueta || opcion.nombre || opcion.Nombre || opcion.text;
+            if (texto == null || texto === "") texto = id != null ? String(id) : "";
+            var padre = opcion.padreId != null ? opcion.padreId : opcion.padre;
+            return { value: id, text: texto, padre: padre };
         });
     }
 
@@ -204,8 +215,11 @@ export function crearFormularios(dependencias) {
         limpiarContenedorSelect2(select);
         if (select._sghSelect2Mousedown) {
             select.removeEventListener("mousedown", select._sghSelect2Mousedown, true);
+            select.removeEventListener("click", select._sghSelect2Mousedown, true);
+            select.removeEventListener("pointerdown", select._sghSelect2Mousedown, true);
             select._sghSelect2Mousedown = null;
         }
+        select.removeAttribute("aria-hidden");
     }
 
     function destruirSelectores(form) {
@@ -214,6 +228,10 @@ export function crearFormularios(dependencias) {
     }
 
     function padreDesplegableSelect2(select) {
+        var panel = document.getElementById("panel-lateral");
+        if (panel && panel.contains(select)) {
+            return window.jQuery(panel);
+        }
         var padre = window.jQuery(select).closest(".campo");
         if (!padre.length) padre = window.jQuery(select).closest("form");
         if (!padre.length) padre = window.jQuery("#panel-cuerpo");
@@ -223,11 +241,16 @@ export function crearFormularios(dependencias) {
 
     function enlazarBloqueosSelectNativo(select) {
         if (select._sghSelect2Mousedown) return;
-        select._sghSelect2Mousedown = function (evento) {
+        function bloquear(evento) {
             evento.preventDefault();
-        };
-        select.addEventListener("mousedown", select._sghSelect2Mousedown, true);
+            evento.stopPropagation();
+        }
+        select._sghSelect2Mousedown = bloquear;
+        select.addEventListener("mousedown", bloquear, true);
+        select.addEventListener("click", bloquear, true);
+        select.addEventListener("pointerdown", bloquear, true);
         select.setAttribute("tabindex", "-1");
+        select.setAttribute("aria-hidden", "true");
     }
 
     function iniciarSelect2En(select) {
@@ -255,7 +278,11 @@ export function crearFormularios(dependencias) {
                 var instancia = elemento.data("select2");
                 if (!instancia || !instancia.$dropdown) return;
                 var busqueda = instancia.$dropdown.find(".select2-search__field");
-                if (busqueda.length) busqueda.trigger("focus");
+                if (!busqueda.length) return;
+                busqueda.attr("autocomplete", "off");
+                busqueda.val("");
+                busqueda.trigger("keyup");
+                busqueda.trigger("focus");
             }, 0);
         });
         enlazarBloqueosSelectNativo(select);
@@ -330,12 +357,14 @@ export function crearFormularios(dependencias) {
         form.addEventListener("change", actualizarEstado);
         actualizarEstado();
         window.setTimeout(actualizarEstado, 0);
+        var enviando = false;
         form.addEventListener("submit", function (evento) {
             evento.preventDefault();
             if (soloConsulta) {
                 dependencias.cerrarPanel();
                 return;
             }
+            if (enviando) return;
             form.classList.add("validar");
             actualizarEstado();
             if (guardar.disabled) return;
@@ -344,8 +373,13 @@ export function crearFormularios(dependencias) {
                 dependencias.cerrarPanel();
                 return;
             }
+            enviando = true;
+            guardar.disabled = true;
             promesa.then(function () { dependencias.cerrarPanel(); }).catch(function (fallo) {
                 dependencias.mostrarAviso(fallo.message, "error");
+            }).finally(function () {
+                enviando = false;
+                if (guardar && form.isConnected) actualizarEstado();
             });
         });
         return form;
@@ -367,6 +401,7 @@ export function crearFormularios(dependencias) {
         aOpcion: aOpcion,
         inicializarSelectores: inicializarSelectores,
         destruirSelectores: destruirSelectores,
+        destruirSelector: destruirUnSelect,
         actualizarSelector: actualizarSelector,
         leer: leer
     };

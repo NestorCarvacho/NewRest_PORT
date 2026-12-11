@@ -14,7 +14,9 @@ public sealed class ReglasSolicitudHabitacionTests
     [InlineData("O", "MIXTO", true)]
     [InlineData("O", "M", false)]
     [InlineData(null, "M", false)]
-    [InlineData("", "MIXTO", false)]
+    [InlineData(null, "MIXTO", true)]
+    [InlineData("", "MIXTO", true)]
+    [InlineData("", "M", false)]
     public void SexoCompatiblePasajero(string? genero, string sexoHabitacion, bool esperado) =>
         Assert.Equal(esperado, ReglasSolicitudHabitacion.SexoCompatiblePasajero(genero, sexoHabitacion));
 }

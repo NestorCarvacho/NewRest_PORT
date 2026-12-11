@@ -1,20 +1,17 @@
 <section class="modulo modulo-anclado modulo-reserva" data-id="reserva" hidden>
     <p class="modulo-estado" hidden></p>
     <div class="modulo-barra">
+        <button type="button" class="boton-peligro" data-accion="anular-masivo" disabled title="Marque reservas anulables en la tabla">Anular reserva</button>
         <button type="button" class="boton-secundario" data-accion="actualizar" data-etiqueta="Actualizar">Actualizar</button>
         <partial name="Modulos/_ExportarDesplegable" />
         <button type="button" class="boton-secundario" data-accion="filtros">Filtros</button>
-        <button type="button" class="boton-primario" data-accion="movimiento-masivo" disabled>Check-in masivo</button>
+        <button type="button" class="boton-primario" data-accion="movimiento-masivo" disabled title="Marque reservas en la tabla para check-in, check-out o finalizar">Check-in masivo</button>
     </div>
     <partial name="_TablaModulo" />
     <form class="formulario formulario-filtros-modulo" data-modulo="reserva" hidden aria-hidden="true">
         <h3 class="formulario-titulo">Criterios</h3>
         <div class="formulario-grilla">
-            @{
-                ViewData["FiltroPrefijoFecha"] = "reserva";
-                ViewData["FiltroEtiquetaPeriodo"] = "Período (fecha reserva)";
-            }
-            <partial name="Modulos/_FiltrosPeriodo" />
+            <partial name="Modulos/_FiltrosPeriodoReserva" />
             <label class="campo">
                 <span>Grupo Empresa</span>
                 <select name="grupo" class="selector-buscable" data-catalogo="grupos"></select>
@@ -63,8 +60,8 @@
                 <select name="pasajero" class="selector-buscable" data-catalogo="pasajeros"></select>
             </label>
             <label class="campo">
-                <span>Habitación</span>
-                <select name="habitacion" class="selector-buscable" data-catalogo="habitaciones"></select>
+                <span>Habitación (historial por habitación)</span>
+                <select name="habitacion" class="selector-buscable" data-catalogo="habitaciones" title="Filtra todas las reservas asociadas a la habitación seleccionada"></select>
             </label>
             <label class="campo">
                 <span>Tiene Agua?</span>

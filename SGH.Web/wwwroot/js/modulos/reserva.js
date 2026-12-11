@@ -29,7 +29,16 @@ export function crearReserva(dependencias) {
         var catalogo = dependencias.obtenerCatalogo() || { grupos: [], origenes: [], pasajeros: [], habitaciones: [], turnos: [] };
         return dependencias.camposPeriodoFiltro(dependencias.campo, {
             etiquetaPeriodo: "Período (fecha reserva)",
-            reservaNombres: true
+            reservaNombres: true,
+            periodoDefault: "0",
+            presetsPeriodo: [
+                { value: "0", text: "Hoy" },
+                { value: "7", text: "Últimos 7 días" },
+                { value: "15", text: "Últimos 15 días" },
+                { value: "30", text: "Últimos 30 días" },
+                { value: "60", text: "Últimos 60 días" },
+                { value: "90", text: "Últimos 90 días" }
+            ]
         }).concat([
             dependencias.campo("grupo", "Grupo Empresa", "select", dependencias.aOpcion(catalogo.grupos)),
             dependencias.campo("origen", "Origen reserva", "select", dependencias.aOpcion(catalogo.origenes)),
@@ -47,13 +56,18 @@ export function crearReserva(dependencias) {
             dependencias.campo("checkin", "Check In", "date"),
             dependencias.campo("checkout", "Check Out", "date"),
             dependencias.campo("pasajero", "Pasajero", "select", dependencias.aOpcion(catalogo.pasajeros)),
-            dependencias.campo("habitacion", "Habitación", "select", dependencias.aOpcion(catalogo.habitaciones)),
+            dependencias.campo("habitacion", "Habitación (historial)", "select", dependencias.aOpcion(catalogo.habitaciones)),
             dependencias.campo("agua", "Tiene Agua?", "select", [{ value: "1", text: "SI" }, { value: "2", text: "NO" }])
         ]);
     }
 
     function filtroInicial(modo) {
-        if (modo === "reserva") return dependencias.filtroInicialPeriodo({ reservaNombres: true });
+        if (modo === "reserva") {
+            return dependencias.filtroInicialPeriodo({
+                reservaNombres: true,
+                periodoDefault: "0"
+            });
+        }
         return null;
     }
 
@@ -102,8 +116,8 @@ export function crearReserva(dependencias) {
             ], { deshabilitado: true, valor: fila.estadoNumero || "P" }),
             dependencias.campo("fechaReserva", "Fecha Reserva", "date", [], {
                 valor: fechaReservaInicial,
-                deshabilitado: bloqueada,
-                soloLectura: bloqueada
+                deshabilitado: true,
+                soloLectura: true
             }),
             dependencias.campo("fechaLlegada", "Fecha Llegada", "date", [], {
                 valor: fechaLlegadaInicial,
@@ -137,9 +151,18 @@ export function crearReserva(dependencias) {
         var form = dependencias.formulario([
             dependencias.seccion("Asignación", [
                 dependencias.campo("areaId", "Grupo Empresa", "select", dependencias.aOpcion(catalogo.grupos), { sinVacio: false, deshabilitado: true, valor: fila.areaId }),
-                dependencias.campo("pasajeroId", "Nombre", "select", dependencias.aOpcion(catalogo.pasajeros), { requerido: !soloConsulta, deshabilitado: bloqueada, valor: fila.pasajeroId || "" }),
-                dependencias.campo("habitacionId", "Habitación", "select", habitaciones, {
-                    deshabilitado: soloConsulta || (fila.estadoNumero !== "P" && catalogo.habitaciones.length > 0),
+                dependencias.campo("habitacionUtilizada", "Habitación utilizada", "text", [], {
+                    soloLectura: true,
+                    deshabilitado: true,
+                    valor: fila.habitacion || ""
+                }),
+                dependencias.campo("pasajeroId", "Nombre", "select", dependencias.aOpcion(catalogo.pasajeros), {
+                    requerido: !soloConsulta,
+                    deshabilitado: soloConsulta || fila.estadoNumero === "N",
+                    valor: fila.pasajeroId || ""
+                }),
+                dependencias.campo("habitacionId", "Cambiar habitación", "select", habitaciones, {
+                    deshabilitado: soloConsulta || fila.estadoNumero === "N",
                     valor: fila.habitacionId || ""
                 }),
                 dependencias.campo("turnoId", "Turno", "select", dependencias.aOpcion(catalogo.turnos), { deshabilitado: true, valor: fila.turnoId || "" })
@@ -151,7 +174,7 @@ export function crearReserva(dependencias) {
                 reservaId: fila.id,
                 areaId: dependencias.numero(form.querySelector("[name='areaId']").value),
                 turnoId: dependencias.numero(datos.turnoId) || fila.turnoId,
-                fechaReserva: datos.fechaReserva || fechaReservaInicial,
+                fechaReserva: fechaReservaInicial,
                 fechaLlegada: datos.fechaLlegada || fechaLlegadaInicial,
                 fechaSalida: datos.fechaSalida || fechaSalidaInicial || null,
                 observacion: datos.observacion,
@@ -371,10 +394,21 @@ export function crearReserva(dependencias) {
         return !!(fila && fila.estadoNumero === "A" && textoMovimiento(fila.checkIn) && textoMovimiento(fila.checkOut));
     }
 
-    function tipoSeleccionFila(fila) {
+    function elegibleAnularReserva(fila) {
+        if (!fila || fila.estadoNumero === "N") return false;
+        if (fila.estadoNumero === "F") return true;
+        var sinMovimiento = !textoMovimiento(fila.checkIn) && !textoMovimiento(fila.checkOut);
+        return sinMovimiento && (fila.estadoNumero === "A" || fila.estadoNumero === "P");
+    }
+
+    function tipoSeleccionFila(fila, modulo) {
+        if (modulo && modulo._modoSeleccionMasiva === "N") {
+            return elegibleAnularReserva(fila) ? "N" : null;
+        }
         if (elegibleCheckInMasivo(fila)) return "I";
         if (elegibleCheckOutMasivo(fila)) return "O";
         if (elegibleFinalizarMasivo(fila)) return "F";
+        if (elegibleAnularReserva(fila)) return "N";
         return null;
     }
 
@@ -394,7 +428,7 @@ export function crearReserva(dependencias) {
             var filas = modulo._filas || [];
             for (var i = 0; i < filas.length; i++) {
                 if (Number(filas[i].id) !== Number(id)) continue;
-                elegido = tipoSeleccionFila(filas[i]);
+                elegido = tipoSeleccionFila(filas[i], modulo);
                 break;
             }
         });
@@ -408,13 +442,13 @@ export function crearReserva(dependencias) {
         if (typeof modulo._actualizarEncabezadoSeleccionMasiva === "function") modulo._actualizarEncabezadoSeleccionMasiva();
     }
 
-    function filasElegiblesMasivo(api, modo) {
+    function filasElegiblesMasivo(api, modo, modulo) {
         var filas = [];
         if (!api) return filas;
         api.rows({ search: "applied" }).every(function () {
             var registro = registroDesdeMapeada(this.data());
             if (!registro) return;
-            var tipo = tipoSeleccionFila(registro);
+            var tipo = tipoSeleccionFila(registro, modulo);
             if (!tipo) return;
             if (modo && tipo !== modo) return;
             filas.push(registro);
@@ -428,7 +462,7 @@ export function crearReserva(dependencias) {
         var hayFinalizar = false;
         api.rows({ search: "applied" }).every(function () {
             var registro = registroDesdeMapeada(this.data());
-            var tipo = tipoSeleccionFila(registro);
+            var tipo = tipoSeleccionFila(registro, null);
             if (tipo === "I") hayCheckIn = true;
             if (tipo === "O") hayCheckOut = true;
             if (tipo === "F") hayFinalizar = true;
@@ -456,7 +490,7 @@ export function crearReserva(dependencias) {
         checkbox.type = "checkbox";
         checkbox.className = "seleccion-reserva seleccion-reserva-todo";
         checkbox.setAttribute("aria-label", "Seleccionar todas las reservas elegibles para check masivo");
-        checkbox.title = "Seleccionar todas las elegibles (check-in, check-out o finalizar masivo)";
+        checkbox.title = "Seleccionar todas las elegibles (check-in, check-out, finalizar o anular)";
         checkbox.addEventListener("change", function () {
             if (!nodo._seleccionReserva) nodo._seleccionReserva = new Set();
             if (checkbox.checked) {
@@ -466,7 +500,7 @@ export function crearReserva(dependencias) {
                     return;
                 }
                 nodo._modoSeleccionMasiva = modo;
-                filasElegiblesMasivo(api, modo).forEach(function (registro) {
+                filasElegiblesMasivo(api, modo, nodo).forEach(function (registro) {
                     nodo._seleccionReserva.add(registro.id);
                 });
             } else {
@@ -482,7 +516,7 @@ export function crearReserva(dependencias) {
             var cb = nodo._checkboxSeleccionMasivaTodo;
             if (!cb || !api) return;
             var modo = nodo._modoSeleccionMasiva || modoMasivoPorDefecto(api);
-            var elegibles = filasElegiblesMasivo(api, modo);
+            var elegibles = filasElegiblesMasivo(api, modo, nodo);
             if (!elegibles.length) {
                 cb.checked = false;
                 cb.indeterminate = false;
@@ -500,10 +534,10 @@ export function crearReserva(dependencias) {
     function pintarSeleccionMasiva(td, mapeada, celda) {
         td.replaceChildren();
         var fila = registroDesdeMapeada(mapeada, celda);
-        var tipo = tipoSeleccionFila(fila);
-        if (!tipo) return;
         var modulo = moduloReservaDesde(td);
         if (!modulo) return;
+        var tipo = tipoSeleccionFila(fila, modulo);
+        if (!tipo) return;
         if (!modulo._seleccionReserva) modulo._seleccionReserva = new Set();
         var modo = modulo._modoSeleccionMasiva;
         if (modo && tipo !== modo) {
@@ -513,9 +547,13 @@ export function crearReserva(dependencias) {
             bloqueado.disabled = true;
             bloqueado.setAttribute("tabindex", "-1");
             bloqueado.setAttribute("aria-hidden", "true");
-            bloqueado.title = modo === "I"
-                ? "Solo se pueden seleccionar reservas sin check-in."
-                : "Solo se pueden seleccionar reservas con check-in y sin check-out.";
+            bloqueado.title = modo === "N"
+                ? "Solo se pueden seleccionar reservas anulables."
+                : (modo === "I"
+                    ? "Solo se pueden seleccionar reservas sin check-in."
+                    : (modo === "F"
+                        ? "Solo se pueden seleccionar reservas listas para finalizar."
+                        : "Solo se pueden seleccionar reservas con check-in y sin check-out."));
             td.append(bloqueado);
             return;
         }
@@ -694,6 +732,7 @@ export function crearReserva(dependencias) {
         enlazarTablaDraw: enlazarTablaDraw,
         configurarOpcionesTabla: configurarOpcionesTabla,
         elegibleCheckInMasivo: elegibleCheckInMasivo,
-        elegibleCheckOutMasivo: elegibleCheckOutMasivo
+        elegibleCheckOutMasivo: elegibleCheckOutMasivo,
+        elegibleAnularReserva: elegibleAnularReserva
     };
 }

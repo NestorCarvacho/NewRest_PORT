@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/cookies.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/tema.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" />
     <script>
         (function () {
             try {
@@ -104,6 +105,15 @@
 
             var reloj = window.setInterval(pintar, 1000);
             pintar();
+        });
+    </script>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            var sel = document.querySelector("select.selector-buscable.login-select");
+            if (!sel || !window.jQuery || !jQuery.fn.select2) return;
+            jQuery(sel).select2({ width: "100%", minimumResultsForSearch: 0, dropdownParent: jQuery(".login-card") });
         });
     </script>
     <script src="~/js/transicion-tarjeta.js" asp-append-version="true"></script>

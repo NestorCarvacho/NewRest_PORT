@@ -37,6 +37,12 @@ public static class ReglasCuenta
     public static bool UsaSesionOperaciones(int perfilId) =>
         perfilId is PerfilOperacionesA or PerfilOperacionesB;
 
+    public static bool PuedeCambiarCampamentoEnSesion(int perfilId) =>
+        perfilId == MatrizPerfiles.GestionTi;
+
+    public const string CambioCampamentoNoPermitido =
+        "Solo el perfil Gestión TI puede cambiar de campamento sin cerrar sesión.";
+
     /// <summary>
     /// Omite la elección en el combo cuando hay una sola asignación, un único campamento real (&gt; 0),
     /// o varias filas sin campamento (CampamentoId 0) que obligan a elegir perfil.

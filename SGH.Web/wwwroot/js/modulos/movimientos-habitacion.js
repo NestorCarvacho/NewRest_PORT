@@ -7,8 +7,13 @@ export function crearMovimientosHabitacion(dependencias) {
         return dato._fila != null ? dato._fila : dato;
     }
 
-    function estaActivo(registro) {
+    function estaActivo(registro, modo) {
         if (!registro) return false;
+        if (modo === "habitaciones") {
+            if (registro.isActive === false || registro.isActive === 0) return false;
+            if (registro.isActive === true || registro.isActive === 1) return true;
+            return true;
+        }
         var estadoActivo = String(registro.estado || "").toUpperCase() === "ACTIVO";
         if (registro.isActive === true || registro.isActive === 1) return true;
         if (registro.isActive === false || registro.isActive === 0) return estadoActivo;
@@ -26,16 +31,22 @@ export function crearMovimientosHabitacion(dependencias) {
                 }).catch(function (error) { dependencias.mostrarAviso(error.message, "error"); });
             }]);
             items.push(["Camas", function () { dependencias.habitacion.abrirCamasHabitacion(fila); }]);
-            if (estaActivo(fila)) {
+            if (estaActivo(fila, modo)) {
                 items.push(["Inactivar", function () {
                     dependencias.habitacion.inactivarHabitacion(fila.id).catch(function (error) {
+                        dependencias.mostrarAviso(error.message, "error");
+                    });
+                }]);
+            } else {
+                items.push(["Activar", function () {
+                    dependencias.habitacion.activarHabitacion(fila.id).catch(function (error) {
                         dependencias.mostrarAviso(error.message, "error");
                     });
                 }]);
             }
         }
         if (modo === "banos") {
-            var activo = estaActivo(fila);
+            var activo = estaActivo(fila, modo);
             items.push(["Editar", function () {
                 dependencias.prepararCatalogo("banos").then(function () {
                     dependencias.habitacion.abrirEdicionBano(fila);

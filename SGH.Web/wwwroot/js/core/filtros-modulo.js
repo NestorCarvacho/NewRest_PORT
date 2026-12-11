@@ -93,6 +93,9 @@ export function crearFiltrosModulo(dependencias) {
             if (modulo.modo === "censo" && dependencias.enlazarFiltrosCenso) {
                 dependencias.enlazarFiltrosCenso(form);
             }
+            if (modulo.modo === "solicitud" && dependencias.enlazarFiltrosSolicitud) {
+                dependencias.enlazarFiltrosSolicitud(form);
+            }
             if (modulo.modo === "censo" && dependencias.enlazarPeriodoCenso) {
                 dependencias.enlazarPeriodoCenso(form);
             }
@@ -105,9 +108,16 @@ export function crearFiltrosModulo(dependencias) {
             if (modulo.modo === "censo") {
                 if (dependencias.sincronizarPeriodoCenso) dependencias.sincronizarPeriodoCenso(form);
             }
-            enlazarSubmit(form, nodo, id, modulo);
-            form._contenedorPadre = nodo;
-            dependencias.abrirPanel("Filtros de " + modulo.titulo, form);
+            var sincSolicitud = modulo.modo === "solicitud" && dependencias.sincronizarFiltrosSolicitud
+                ? dependencias.sincronizarFiltrosSolicitud(form, nodo._filtro)
+                : Promise.resolve();
+            sincSolicitud.then(function () {
+                enlazarSubmit(form, nodo, id, modulo);
+                form._contenedorPadre = nodo;
+                dependencias.abrirPanel("Filtros de " + modulo.titulo, form);
+            }).catch(function (error) {
+                dependencias.mostrarEstado(nodo, error.message);
+            });
         }).catch(function (error) {
             dependencias.mostrarEstado(nodo, error.message);
         });
