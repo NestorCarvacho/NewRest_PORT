@@ -22,13 +22,14 @@ rem    set SYNC_WORK_DIR=...             rem obsoleto: usa SYNC_DEST_DIR=%SYNC_W
 rem    set SYNC_SKIP_PUSH=1              rem solo commit local, sin push
 rem    set SYNC_RUN_BUILD=1              rem dotnet build al final
 rem    set SYNC_RUN_PUBLISH=1            rem dotnet publish (implica build)
+rem    set SYNC_COMMIT_PIN=3d82ff2       rem fijar commit; omitir = ultimo de la rama fuente
 rem ============================================================================
 
 set "SOURCE_BRANCH=fix/observaciones-qa-2026-12-10"
 set "DEST_BRANCH=FIX/observaciones-qa-2026-12-11"
 set "DEST_REMOTE=https://github.com/francisco-palacios-newrest/SGH_new.git"
-set "COMMIT_PIN=15d6d25"
-set "COMMIT_MSG=fix(qa): observaciones checklist 2026-12-10 (desde NewRest_PORT 15d6d25)"
+rem Opcional: set SYNC_COMMIT_PIN=3d82ff2 para fijar un commit; si no, usa la punta de SOURCE_BRANCH
+set "COMMIT_MSG_PREFIX=fix(qa): sync desde NewRest_PORT"
 
 if not defined SYNC_SOURCE_DIR set "SYNC_SOURCE_DIR=%USERPROFILE%\source\repos\NewRest_PORT"
 if not defined SYNC_DEST_DIR (
@@ -72,16 +73,29 @@ git fetch origin %SOURCE_BRANCH% 2>nul
 if errorlevel 1 (
     echo [AVISO] git fetch origin fallo; se usa el commit local.
 )
+git checkout %SOURCE_BRANCH% 2>nul
+git pull origin %SOURCE_BRANCH% 2>nul
 
 set "COMMIT_SHA="
-for /f "delims=" %%H in ('git rev-parse --verify %COMMIT_PIN% 2^>nul') do set "COMMIT_SHA=%%H"
+if defined SYNC_COMMIT_PIN (
+    for /f "delims=" %%H in ('git rev-parse --verify %SYNC_COMMIT_PIN% 2^>nul') do set "COMMIT_SHA=%%H"
+)
 if not defined COMMIT_SHA (
     for /f "delims=" %%H in ('git rev-parse --verify origin/%SOURCE_BRANCH% 2^>nul') do set "COMMIT_SHA=%%H"
 )
 if not defined COMMIT_SHA (
+    for /f "delims=" %%H in ('git rev-parse --verify %SOURCE_BRANCH% 2^>nul') do set "COMMIT_SHA=%%H"
+)
+if not defined COMMIT_SHA (
     for /f "delims=" %%H in ('git rev-parse --verify HEAD') do set "COMMIT_SHA=%%H"
 )
-echo       Commit a volcar: !COMMIT_SHA!
+set "COMMIT_SHORT="
+set "COMMIT_SUBJECT="
+for /f "delims=" %%H in ('git rev-parse --short !COMMIT_SHA! 2^>nul') do set "COMMIT_SHORT=%%H"
+for /f "delims=" %%H in ('git log -1 --format^=%%s !COMMIT_SHA! 2^>nul') do set "COMMIT_SUBJECT=%%H"
+set "COMMIT_MSG=!COMMIT_MSG_PREFIX! !COMMIT_SHORT!: !COMMIT_SUBJECT!"
+echo       Commit a volcar: !COMMIT_SHA! ^(!COMMIT_SHORT!^)
+echo       !COMMIT_SUBJECT!
 popd
 
 set "DEST_DIR=!SYNC_DEST_DIR!"
@@ -146,7 +160,7 @@ if not errorlevel 1 (
     echo       Sin cambios respecto al indice; nada que commitear.
     goto :after_commit
 )
-git commit -m "%COMMIT_MSG%"
+git commit -m "!COMMIT_MSG!"
 if errorlevel 1 (
     popd
     echo [ERROR] git commit fallo.
