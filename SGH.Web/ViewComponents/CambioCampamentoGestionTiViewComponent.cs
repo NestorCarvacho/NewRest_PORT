@@ -46,6 +46,8 @@ public sealed class CambioCampamentoGestionTiViewComponent(IConsultaAutenticacio
         if (opciones.Count < 2)
             return Content(string.Empty);
 
-        return View(new Modelo(asignacionActual, opciones));
+        return View(
+            "~/Pages/Shared/Components/CambioCampamentoGestionTi/Default.cshtml",
+            new Modelo(asignacionActual, opciones));
     }
 }
