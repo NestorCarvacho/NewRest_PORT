@@ -75,4 +75,13 @@ public static class ReglasCenso
     }
 
     public static bool EsErrorDeFila(int resultado) => resultado > 0;
+
+    public static bool EsHabitacionBloqueadaParaCenso(string? estadoHabitacion)
+    {
+        if (string.IsNullOrWhiteSpace(estadoHabitacion))
+            return false;
+
+        var texto = estadoHabitacion.Trim().ToUpperInvariant();
+        return texto.Contains("BLOQ", StringComparison.Ordinal) || texto is "B" or "BL";
+    }
 }

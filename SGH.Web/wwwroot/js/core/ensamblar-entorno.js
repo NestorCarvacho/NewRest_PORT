@@ -68,6 +68,8 @@ export function ensamblarEntorno(idsPantalla) {
         obtenerCatalogoSolicitud: base.catalogos.obtenerSolicitud,
         enlazarFiltrosCenso: instancia.censo ? instancia.censo.enlazar.bind(instancia.censo) : null,
         sincronizarFiltrosCenso: instancia.censo ? instancia.censo.sincronizarFiltros.bind(instancia.censo) : null,
+        enlazarFiltrosSolicitud: instancia.solicitud ? instancia.solicitud.enlazarFiltros.bind(instancia.solicitud) : null,
+        sincronizarFiltrosSolicitud: instancia.solicitud ? instancia.solicitud.sincronizarFiltros.bind(instancia.solicitud) : null,
         enlazarPeriodoCenso: instancia.censo ? instancia.censo.enlazarPeriodoCenso.bind(instancia.censo) : null,
         sincronizarPeriodoCenso: instancia.censo ? instancia.censo.sincronizarPeriodoCenso.bind(instancia.censo) : null,
         actualizarBotonGuardarCenso: instancia.censo ? instancia.censo.actualizarBotonGuardar.bind(instancia.censo) : null,

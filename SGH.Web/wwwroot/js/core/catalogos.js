@@ -55,7 +55,7 @@ export function crearCatalogos(enviar) {
     function preparar(modo) {
         if (modo === "solicitud") {
             if (solicitud && vigente(solicitudObtenidaEn)) return Promise.resolve(solicitud);
-            return enviar("/Solicitud/Mid/MidSolicitudes.cs", { opcion: "catalogo" }).then(function (datos) {
+            return enviar("/Solicitud/Mid/MidSolicitudes.cs", { opcion: "catalogo", grupoId: 0 }).then(function (datos) {
                 solicitud = datos;
                 solicitudObtenidaEn = Date.now();
                 return datos;

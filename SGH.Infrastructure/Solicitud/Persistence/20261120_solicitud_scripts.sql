@@ -99,7 +99,7 @@ BEGIN
 
     SET NOCOUNT ON;
 
-SELECT a.Id, e.Nombre + ' - ' + a.Nombre AS Nombre, a.TurnoId, e.UnidadNegocioId, e.Contrato
+SELECT a.Id, a.Nombre + ' - ' + e.Nombre AS Nombre, a.TurnoId, e.UnidadNegocioId, e.Contrato
     FROM dbo.EmpresasMandanteAreasEmpresaContratista AS rel WITH (NOLOCK)
     INNER JOIN dbo.AreasEmpresa AS a WITH (NOLOCK) ON a.Id = rel.AreaEmpresaContratistaId
     INNER JOIN dbo.Empresas AS e WITH (NOLOCK) ON e.Id = a.EmpresaId

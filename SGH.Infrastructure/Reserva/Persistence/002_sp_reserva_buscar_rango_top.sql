@@ -31,10 +31,17 @@ BEGIN
 
     IF @DesdeEfectivo IS NULL AND @HastaEfectivo IS NULL AND @FechaReserva IS NULL
        AND @FechaLlegada IS NULL AND @FechaSalida IS NULL AND @CheckIn IS NULL AND @CheckOut IS NULL
+       AND @HabitacionId = 0
     BEGIN
         SET @HastaEfectivo = CAST(GETDATE() AS date);
         SET @DesdeEfectivo = DATEADD(day, -30, @HastaEfectivo);
     END
+
+    DECLARE @SinFiltroFecha bit = CASE
+        WHEN @DesdeEfectivo IS NULL AND @FechaReserva IS NULL
+         AND @FechaLlegada IS NULL AND @FechaSalida IS NULL
+         AND @CheckIn IS NULL AND @CheckOut IS NULL
+        THEN 1 ELSE 0 END;
 
     SELECT TOP (@MaxFilas)
         r.Id,
@@ -75,7 +82,8 @@ BEGIN
             OR (@Estado = 'F' AND r.Estado = 'F')
           )
       AND (
-            (@DesdeEfectivo IS NOT NULL AND r.FechaReserva >= @DesdeEfectivo
+            @SinFiltroFecha = 1
+            OR (@DesdeEfectivo IS NOT NULL AND r.FechaReserva >= @DesdeEfectivo
                 AND (@HastaEfectivo IS NULL OR r.FechaReserva < DATEADD(day, 1, @HastaEfectivo)))
             OR (@DesdeEfectivo IS NULL AND @FechaReserva IS NOT NULL
                 AND r.FechaReserva >= @FechaReserva

@@ -45,7 +45,7 @@
     {
         <div class="login-field">
             <label class="login-label" for="AsignacionPerfilId">Seleccione Campamento/Perfil</label>
-            <select class="login-select" asp-for="AsignacionPerfilId">
+            <select class="login-select selector-buscable" asp-for="AsignacionPerfilId">
                 <option value="0">Seleccione Campamento/Perfil</option>
                 @foreach (var perfil in Model.Perfiles)
                 {

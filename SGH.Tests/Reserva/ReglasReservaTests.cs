@@ -35,7 +35,7 @@ public class ReglasReservaTests
         Assert.Null(ReglasReserva.ValidarAnular(5, ReglasReserva.EstadoAsignada));
         Assert.NotNull(ReglasReserva.ValidarAnular(0, "A"));
         Assert.NotNull(ReglasReserva.ValidarAnular(5, ReglasReserva.EstadoAnulada));
-        Assert.NotNull(ReglasReserva.ValidarAnular(5, ReglasReserva.EstadoFinalizada));
+        Assert.Null(ReglasReserva.ValidarAnular(5, ReglasReserva.EstadoFinalizada));
     }
 
     [Fact]

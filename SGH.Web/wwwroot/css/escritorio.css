@@ -847,6 +847,41 @@ body.menu-lateral-abierto {
   color: var(--burgundy);
 }
 
+.boton-peligro {
+  height: 2.3rem;
+  padding: 0 0.95rem;
+  border-radius: 0.7rem;
+  border: 0;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
+  cursor: pointer;
+  background: #b71c1c;
+  color: var(--white);
+}
+
+.boton-peligro:disabled {
+  background: var(--blizzard);
+  color: var(--gray);
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+.modulo-reserva .accion-anular-reserva {
+  background: #b71c1c;
+  border-color: #b71c1c;
+  color: #fff;
+}
+
+.modulo-reserva .accion-anular-reserva:hover {
+  background: #c62828;
+}
+
+.cama-ocupada.censo-ocupacion-inconsistente {
+  background: #fff3e0;
+  border-color: #ef6c00;
+}
+
 .tabla {
   width: 100%;
 }
@@ -957,11 +992,14 @@ div.dt-container table.dataTable tbody > tr > td {
 .modulo-reserva .acciones-fila {
   display: flex;
   flex-direction: row;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 0.35rem;
-  width: auto;
+  gap: 0.3rem;
+  width: max-content;
   max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
 }
 
 .modulo-reserva .acciones-fila > .accion-fila {
@@ -970,16 +1008,19 @@ div.dt-container table.dataTable tbody > tr > td {
   justify-content: center;
   flex: 0 0 auto;
   margin: 0;
+  font-size: 0.78rem;
+  padding: 0 0.55rem;
+  white-space: nowrap;
 }
 
 .modulo-reserva div.dt-container table.dataTable th.col-acciones-reserva,
 .modulo-reserva div.dt-container table.dataTable td.col-acciones-reserva {
-  min-width: 15rem;
-  width: 16.5rem;
-  max-width: 16.5rem;
-  white-space: normal;
+  min-width: 17rem;
+  width: 20rem;
+  max-width: 20rem;
+  white-space: nowrap;
   vertical-align: middle;
-  overflow: visible;
+  overflow: hidden;
   text-overflow: clip;
 }
 
@@ -1170,10 +1211,74 @@ div.dt-container table.dataTable tbody > tr > td {
 .modulo-habitaciones div.dt-container table.dataTable tbody > tr > td:first-child,
 .modulo-banos div.dt-container table.dataTable tbody > tr > td:first-child,
 .modulo-tiposcama div.dt-container table.dataTable tbody > tr > td:first-child {
-  white-space: normal;
+  white-space: nowrap;
   text-overflow: clip;
-  overflow: visible;
+  overflow: hidden;
   vertical-align: middle;
+}
+
+.usuario-menu-cambio-campamento {
+  border-top: 1px solid var(--blizzard);
+  margin-top: 0.35rem;
+  padding-top: 0.35rem;
+}
+
+.usuario-menu-cambio-dispara,
+.usuario-menu-cambio-aplicar {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--burgundy);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.usuario-menu-cambio-dispara:hover,
+.usuario-menu-cambio-aplicar:hover {
+  background: color-mix(in srgb, var(--burgundy) 8%, var(--white));
+}
+
+.usuario-menu-cambio-form {
+  padding: 0.35rem 0.5rem 0.55rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.usuario-menu-cambio-form[hidden] {
+  display: none !important;
+}
+
+.usuario-menu-cambio-etiqueta {
+  font-size: 0.72rem;
+  color: var(--gray);
+}
+
+.usuario-menu-cambio-form .select2-container {
+  width: 100% !important;
+}
+
+.usuario-menu-cambio-aplicar {
+  text-align: center;
+  border: 1px solid var(--burgundy);
+  background: var(--white);
+}
+
+html:not([data-tema="claro"]) .usuario-menu-cambio-dispara,
+html:not([data-tema="claro"]) .usuario-menu-cambio-aplicar {
+  color: #fff;
+}
+
+html:not([data-tema="claro"]) .usuario-menu-cambio-dispara:hover,
+html:not([data-tema="claro"]) .usuario-menu-cambio-aplicar:hover {
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .celda-truncada {
@@ -1219,11 +1324,9 @@ div.dt-container table.dataTable tbody > tr > td:has(.celda-truncada[data-toolti
 }
 
 .acciones-desplegable-panel {
-  position: absolute;
-  top: calc(100% + 0.35rem);
-  left: 0;
-  z-index: 20;
-  display: none;
+  position: fixed;
+  z-index: 10040;
+  display: flex;
   flex-direction: column;
   gap: 0.25rem;
   min-width: 9.5rem;
@@ -1234,8 +1337,8 @@ div.dt-container table.dataTable tbody > tr > td:has(.celda-truncada[data-toolti
   box-shadow: 0 10px 28px rgb(5 5 3 / 12%);
 }
 
-.acciones-desplegable.abierto .acciones-desplegable-panel {
-  display: flex;
+.acciones-desplegable-panel[hidden] {
+  display: none !important;
 }
 
 .acciones-desplegable-opcion {
@@ -1577,6 +1680,21 @@ html:not([data-tema="claro"]) .tabla-vacia {
   .formulario-solicitud > .boton-primario {
     grid-column: 1 / -1;
   }
+
+  .formulario-solicitud-numero-fecha {
+    min-width: 0;
+  }
+}
+
+.formulario-solicitud-numero-fecha {
+  display: grid;
+  grid-template-columns: minmax(4.25rem, 0.38fr) minmax(0, 1fr);
+  gap: 0.65rem 0.75rem;
+  align-items: end;
+}
+
+.formulario-solicitud-numero-fecha .campo {
+  min-width: 0;
 }
 
 .solicitud-asignacion [data-error]:empty,
@@ -1658,7 +1776,8 @@ html:not([data-tema="claro"]) .tabla-vacia {
   cursor: not-allowed;
 }
 
-.modulo-reserva .modulo-barra [data-accion="movimiento-masivo"]:disabled {
+.modulo-reserva .modulo-barra [data-accion="movimiento-masivo"]:disabled,
+.modulo-reserva .modulo-barra [data-accion="anular-masivo"]:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
@@ -2159,11 +2278,13 @@ html:not([data-tema="claro"]) .campo.campo-interruptor input[type="checkbox"]:ch
   background: #d98532;
 }
 
-.campo > select.select2-hidden-accessible {
+.campo > select.select2-hidden-accessible,
+#panel-lateral select.select2-hidden-accessible {
   position: absolute !important;
   width: 1px !important;
   height: 1px !important;
   min-height: 0 !important;
+  max-height: 1px !important;
   padding: 0 !important;
   margin: -1px !important;
   overflow: hidden !important;
@@ -2173,6 +2294,8 @@ html:not([data-tema="claro"]) .campo.campo-interruptor input[type="checkbox"]:ch
   border: 0 !important;
   opacity: 0 !important;
   pointer-events: none !important;
+  visibility: hidden !important;
+  display: block !important;
 }
 
 .campo .select2-container {
@@ -2812,8 +2935,8 @@ html:not([data-tema="claro"]) .campo.campo-interruptor input[type="checkbox"]:ch
   }
 
   .modulo-reserva .acciones-fila {
-    flex-wrap: wrap;
-    width: auto;
+    flex-wrap: nowrap;
+    width: max-content;
     max-width: 100%;
   }
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using SGH.Application.Reserva.DTOs;
 using SGH.Application.Reserva.Interfaces;
 using SGH.Application.Sesion;
@@ -80,7 +81,10 @@ public sealed class ObtenerCatalogoReserva : IObtenerCatalogoReserva
             catalogo.Origenes.Select(opcion => new OpcionTextoDto(opcion.Id, opcion.Etiqueta)).ToList(),
             catalogo.Pasajeros.Select(opcion => new OpcionDto(opcion.Id, opcion.Etiqueta)).ToList(),
             catalogo.Habitaciones.Select(opcion => new OpcionDto(opcion.Id, opcion.Etiqueta)).ToList(),
-            catalogo.Turnos.Select(turno => new TurnoDto(turno.Id, turno.Nombre, turno.TipoTurno)).ToList()));
+            catalogo.Turnos.Select(turno => new TurnoDto(
+                turno.Id,
+                ReglasTurno.EtiquetaLista(turno.Nombre, turno.TipoTurno),
+                turno.TipoTurno)).ToList()));
     }
 }
 
@@ -205,6 +209,15 @@ public sealed class RegistrarMovimientoReserva : IRegistrarMovimientoReserva
             if (bloqueoEdicion is not null)
                 return new ResultadoActualizacionReserva.Rechazada(bloqueoEdicion);
 
+            var habitacionId = solicitud.HabitacionId ?? fila.HabitacionId;
+            var mensajeAlargar = ReglasReserva.ValidarAlargarEstadia(
+                FechaDesdeListado(fila.Salida),
+                solicitud.FechaSalida,
+                solicitud.FechaLlegada,
+                habitacionId);
+            if (mensajeAlargar is not null)
+                return new ResultadoActualizacionReserva.Rechazada(mensajeAlargar);
+
             await _comando.ActualizarAsync(
                 solicitud.ReservaId, solicitud.EmpresaMandanteId, solicitud.CampamentoId, solicitud.AreaId,
                 solicitud.FechaReserva, solicitud.FechaLlegada, solicitud.FechaSalida,
@@ -218,6 +231,18 @@ public sealed class RegistrarMovimientoReserva : IRegistrarMovimientoReserva
             var filas = await _consulta.BuscarAsync(new FiltroReserva(
                 campamentoId, reservaId, 0, "0", 0, "0", null, null, null, null, null, null, null, 0, 0, "0"), cancellationToken);
             return filas.FirstOrDefault(f => f.Id == reservaId);
+        }
+
+        private static DateTime? FechaDesdeListado(string? texto)
+        {
+            if (string.IsNullOrWhiteSpace(texto))
+                return null;
+
+            var cultura = CultureInfo.GetCultureInfo("es-CL");
+            if (DateTime.TryParseExact(texto.Trim(), ["dd/MM/yyyy HH:mm", "dd/MM/yyyy"], cultura, DateTimeStyles.None, out var fecha))
+                return fecha;
+
+            return DateTime.TryParse(texto, cultura, DateTimeStyles.None, out fecha) ? fecha : null;
         }
     }
 }

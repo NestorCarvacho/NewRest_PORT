@@ -199,6 +199,17 @@ export function crearCenso(dependencias) {
             : "Para guardar, filtre un solo día (active «Solo hoy» o iguale desde y hasta).";
     }
 
+    function actualizarBotonAplicarFiltroCenso(form) {
+        var boton = form.querySelector('button[type="submit"]');
+        if (!boton) return;
+        var modulo = form.querySelector("[name='modulo']");
+        var piso = form.querySelector("[name='piso']");
+        var ok = modulo && piso
+            && String(modulo.value || "").trim() !== ""
+            && String(piso.value || "").trim() !== "";
+        boton.disabled = !ok;
+    }
+
     function enlazar(form) {
         if (form.dataset.enlazadoCenso === "1") return;
         form.dataset.enlazadoCenso = "1";
@@ -206,13 +217,20 @@ export function crearCenso(dependencias) {
         var piso = form.querySelector("[name='piso']");
         var habitacion = form.querySelector("[name='habitacion']");
         if (!modulo || !piso || !habitacion) return;
+        function refrescarAplicar() {
+            actualizarBotonAplicarFiltroCenso(form);
+        }
         modulo.addEventListener("change", function () {
             llenarSelectDependiente(piso, opcionesFiltradas(piso, modulo.value));
             llenarSelectDependiente(habitacion, []);
+            refrescarAplicar();
         });
         piso.addEventListener("change", function () {
             llenarSelectDependiente(habitacion, opcionesFiltradas(habitacion, piso.value));
+            refrescarAplicar();
         });
+        habitacion.addEventListener("change", refrescarAplicar);
+        refrescarAplicar();
     }
 
     function filtroInicial(modo) {
@@ -289,13 +307,40 @@ export function crearCenso(dependencias) {
                         className: "col-ocupadas-censo",
                         responsivePriority: prioridadColumnaCenso(clave),
                         createdCell: function (td, valor, row) {
+                            var fila = row._fila;
+                            var total = camasComoEntero(fila.numeroCamas);
+                            var checkIn = camasComoEntero(fila.camasCheckIn);
                             var input = document.createElement("input");
                             input.type = "number";
                             input.min = "0";
+                            if (Number.isFinite(total) && total >= 0) input.max = String(total);
                             input.className = "cama-ocupada";
                             input.inputMode = "numeric";
-                            input.value = row._fila.camasOcupadas || "0";
-                            input.addEventListener("input", function () { row._fila.camasOcupadas = input.value; });
+                            input.value = fila.camasOcupadas || "0";
+                            function actualizarEstilo() {
+                                var ocupadas = camasComoEntero(fila.camasOcupadas);
+                                var inconsistente = Number.isFinite(checkIn) && Number.isFinite(ocupadas) && ocupadas !== checkIn;
+                                input.classList.toggle("censo-ocupacion-inconsistente", inconsistente);
+                            }
+                            function validarInput() {
+                                var ocupadas = camasComoEntero(input.value);
+                                if (!Number.isFinite(ocupadas) || ocupadas < 0) {
+                                    input.setCustomValidity("Ingrese un número válido de camas.");
+                                    return;
+                                }
+                                if (Number.isFinite(total) && ocupadas > total) {
+                                    input.setCustomValidity("No puede superar las camas disponibles (" + total + ").");
+                                    input.value = String(total);
+                                    fila.camasOcupadas = input.value;
+                                } else {
+                                    input.setCustomValidity("");
+                                    fila.camasOcupadas = input.value;
+                                }
+                                actualizarEstilo();
+                            }
+                            input.addEventListener("input", validarInput);
+                            input.addEventListener("change", validarInput);
+                            validarInput();
                             td.replaceChildren(input);
                         }
                     };
