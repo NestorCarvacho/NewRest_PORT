@@ -1095,6 +1095,11 @@ SET NOCOUNT ON;
 
     IF OBJECT_ID(N'dbo.HAB_GuardaHabitacion', N'P') IS NULL
         SET @UsarNativo = 1;
+    ELSE IF @Id > 0
+        SET @UsarNativo = 0;
+
+    IF @Id = 0
+        SET @UsarNativo = 1;
 
     IF @UsarNativo = 0 AND EXISTS (
         SELECT 1

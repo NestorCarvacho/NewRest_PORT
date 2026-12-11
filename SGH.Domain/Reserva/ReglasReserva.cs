@@ -49,8 +49,31 @@ public static class ReglasReserva
         if (reservaId <= 0)
             return "Seleccione una reserva.";
 
-        if (estado is EstadoAnulada or EstadoFinalizada)
-            return "La reserva ya está anulada o finalizada.";
+        if (estado is EstadoAnulada)
+            return "La reserva ya está anulada.";
+
+        return null;
+    }
+
+    public static string? ValidarAlargarEstadia(
+        DateTime? fechaSalidaAnterior,
+        DateTime? fechaSalidaNueva,
+        DateTime fechaLlegada,
+        int? habitacionId)
+    {
+        if (!fechaSalidaNueva.HasValue)
+            return null;
+
+        var nueva = fechaSalidaNueva.Value;
+        if (nueva.Date < fechaLlegada.Date)
+            return "Fecha Salida debe ser mayor o igual a la fecha de Llegada";
+
+        var extiende = !fechaSalidaAnterior.HasValue || nueva > fechaSalidaAnterior.Value;
+        if (!extiende)
+            return null;
+
+        if (!habitacionId.HasValue || habitacionId.Value <= 0)
+            return "Seleccione habitación para validar disponibilidad al alargar la estadía.";
 
         return null;
     }

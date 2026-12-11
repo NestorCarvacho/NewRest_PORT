@@ -22,6 +22,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<IVerificacionClaveUsuario, VerificacionClaveUsuario>();
         services.AddScoped<IPreautenticarUsuario, PreautenticarUsuario>();
         services.AddScoped<ICompletarSesion, CompletarSesion>();
+        services.AddScoped<ICambiarCampamentoSesion, CambiarCampamentoSesion>();
         services.AddScoped<ICambiarContrasena, CambiarContrasena>();
         services.AddScoped<IBuscarReservas, BuscarReservas>();
         services.AddScoped<IObtenerCatalogoReserva, ObtenerCatalogoReserva>();

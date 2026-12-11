@@ -40,6 +40,8 @@ export function crearApi() {
             return leer(respuesta);
         }).catch(function (error) {
             if (error && error.name === "AbortError") throw error;
+            var metodo = opciones && opciones.method ? String(opciones.method).toUpperCase() : "GET";
+            if (metodo === "POST") throw error;
             if (intento < reintentosRed && esFalloRed(error) && (!opciones.signal || !opciones.signal.aborted)) {
                 var espera = esperaBaseMs * (intento + 1);
                 return new Promise(function (resolver) {

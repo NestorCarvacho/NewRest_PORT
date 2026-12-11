@@ -17,6 +17,7 @@ public sealed class MidHabitaciones(IGestionHabitaciones gestion, IPlanillaCamas
         Accion("crear", "Crear", "dbo.HAB_GuardaHabitacion", "Alta de habitación."),
         Accion("editar", "Editar", "dbo.HAB_GuardaHabitacion", "Actualización de habitación."),
         Accion("inactivar", "Inactivar", "dbo.HAB_GuardaHabitacion", "Baja lógica (IsActive=0)."),
+        Accion("activar", "Activar", "dbo.HAB_GuardaHabitacion", "Reactivación (IsActive=1)."),
         Accion("listarbanos", "Listar baños", "dbo.he_sp_bano_listar", "Baños del campamento."),
         Accion("crearbano", "Crear baño", "dbo.he_sp_bano_guardar", "Alta de baño."),
         Accion("editarbano", "Editar baño", "dbo.he_sp_bano_guardar", "Actualización de baño."),
@@ -47,6 +48,7 @@ public sealed class MidHabitaciones(IGestionHabitaciones gestion, IPlanillaCamas
             "crear" => await GuardarAsync(filtro, sesion, esAlta: true, cancellationToken),
             "editar" => await GuardarAsync(filtro, sesion, esAlta: false, cancellationToken),
             "inactivar" => await InactivarAsync(filtro, sesion, cancellationToken),
+            "activar" => await ActivarAsync(filtro, sesion, cancellationToken),
             "listarbanos" => await ListarBanosAsync(filtro, sesion, cancellationToken),
             "crearbano" => await GuardarBanoAsync(filtro, sesion, esAlta: true, cancellationToken),
             "editarbano" => await GuardarBanoAsync(filtro, sesion, esAlta: false, cancellationToken),
@@ -181,6 +183,47 @@ public sealed class MidHabitaciones(IGestionHabitaciones gestion, IPlanillaCamas
         if (!resultado.Exito)
             return EjecucionMid.Fallo(400, resultado.Mensaje);
         return EjecucionMid.Ok(new { resultado = true, mensaje = "Habitación inactivada." });
+    }
+
+    /// <summary>Reactiva una habitación inactiva del campamento.</summary>
+    private async Task<EjecucionMid> ActivarAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
+    {
+        var id = LecturaPeticion.Entero(filtro, "id");
+        if (id <= 0)
+            return EjecucionMid.Fallo(400, "Seleccione una habitación.");
+        var actual = await gestion.ObtenerAsync(id, sesion.CampamentoId, cancellationToken);
+        if (actual is null)
+            return EjecucionMid.Fallo(404, "La habitación no existe en el campamento.");
+
+        var datos = new DatosGuardarHabitacion(
+            actual.Id,
+            actual.ModuloId,
+            actual.Nombre,
+            true,
+            actual.CantidadCamas,
+            actual.Sexo ?? "M",
+            actual.TipoInstalacionId,
+            actual.StandardHabitacionId,
+            actual.Estado,
+            actual.ObservacionBloqueo,
+            actual.M2,
+            actual.IsReservable,
+            actual.PersonasCantidadMin,
+            actual.PersonasCantidadMax,
+            actual.MinutosMin,
+            actual.MinutosMax,
+            actual.TieneServiciosAlimentacion,
+            actual.PermiteUsoPorTurnos,
+            actual.PermiteUsoExclusivo,
+            actual.BanoId,
+            actual.TiempoHigienizacionMin,
+            sesion.UsuarioId);
+
+        var resultado = await gestion.GuardarAsync(
+            datos, sesion.CampamentoId, sesion.EmpresaMandanteId, cancellationToken);
+        if (!resultado.Exito)
+            return EjecucionMid.Fallo(400, resultado.Mensaje);
+        return EjecucionMid.Ok(new { resultado = true, mensaje = "Habitación activada." });
     }
 
     /// <summary>

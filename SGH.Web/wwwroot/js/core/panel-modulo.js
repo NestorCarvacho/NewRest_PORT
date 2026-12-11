@@ -85,6 +85,10 @@ export function crearPanelModulo(dependencias) {
             "movimiento-masivo": function () {
                 if (!dependencias.movimientosReserva || !dependencias.movimientosReserva.movimientoMasivo) return;
                 dependencias.movimientosReserva.movimientoMasivo(nodo);
+            },
+            "anular-masivo": function () {
+                if (!dependencias.movimientosReserva || !dependencias.movimientosReserva.anularMasivo) return;
+                dependencias.movimientosReserva.anularMasivo(nodo);
             }
         };
         Object.keys(acciones).forEach(function (clave) {

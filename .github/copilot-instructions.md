@@ -4,6 +4,8 @@
 
 Toda la arquitectura y el prompt compartible viven en **[`Docs/prompt-proyecto/`](Docs/prompt-proyecto/README.md)**.
 
+**Observaciones QA (2026-12-10):** prompt con checklist y comparación legacy ([SGH_OLD_RESPALDO](https://github.com/NestorCarvacho/SGH_OLD_RESPALDO)) vs actual en **[`.github/prompts/PROMPT-OBSERVACIONES-QA-2026-12-10.md`](prompts/PROMPT-OBSERVACIONES-QA-2026-12-10.md)**.
+
 1. Leé primero [`Docs/prompt-proyecto/PROMPT-PRINCIPAL.md`](Docs/prompt-proyecto/PROMPT-PRINCIPAL.md).
 2. Migrar pantallas: [`Docs/prompt-proyecto/flujo-mvc-mid.md`](Docs/prompt-proyecto/flujo-mvc-mid.md) (y regla Cursor en `Docs/prompt-proyecto/cursor/`).
 3. Capas y checklists: [`Docs/prompt-proyecto/arquitectura-base.md`](Docs/prompt-proyecto/arquitectura-base.md).

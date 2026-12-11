@@ -8,7 +8,9 @@ BEGIN
     --======================================================
     --  author: Nestor Carvacho
     --  date: 2026-11-23
-    --  description: Anula una reserva.
+    --  description: Anula una reserva (incluye estado F finalizada; QA R4).
+    --  Versiones QA antiguas rechazaban Estado IN ('N','F') con 51025
+    --  «La reserva ya está anulada o finalizada.» — redeployar este procedimiento.
     --======================================================
     SET NOCOUNT ON;
 
@@ -19,8 +21,8 @@ BEGIN
 
     IF EXISTS (
         SELECT 1 FROM dbo.Reservas
-        WHERE Id = @ReservaId AND Estado IN ('N', 'F'))
-        THROW 51025, 'La reserva ya está anulada o finalizada.', 1;
+        WHERE Id = @ReservaId AND Estado = 'N')
+        THROW 51025, 'La reserva ya está anulada.', 1;
 
     UPDATE dbo.Reservas
     SET Estado = 'N',

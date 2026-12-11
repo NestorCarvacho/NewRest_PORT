@@ -47,6 +47,8 @@ public sealed class BuscarCensos : IBuscarCensos
             solicitud.Fecha!.Value,
             solicitud.Turno!), cancellationToken);
 
+        filas = filas.Where(f => !ReglasCenso.EsHabitacionBloqueadaParaCenso(f.EstadoHabitacion)).ToList();
+
         return new ResultadoBusquedaCenso.Lista(filas.Select(fila => new CensoFilaDto(
             fila.Id,
             fila.Fecha,

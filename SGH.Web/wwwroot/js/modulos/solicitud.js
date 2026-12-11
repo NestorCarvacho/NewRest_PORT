@@ -16,7 +16,7 @@ export function crearSolicitud(d) {
         ]);
     }
     function filtroInicial() {
-        return d.filtroInicialPeriodo();
+        return d.filtroInicialPeriodo({ periodoDefault: "0" });
     }
     function buscar(filtro, enviarMid) {
         var payload = d.normalizarFiltroPeriodo
@@ -38,7 +38,7 @@ export function crearSolicitud(d) {
         label.className = tipo === "checkbox" && (form.classList.contains("formulario-solicitud") || form.classList.contains("formulario-pasajero"))
             ? "campo-interruptor" : "campo";
         var texto = document.createElement("span");
-        texto.textContent = etiqueta;
+        texto.textContent = requerido ? etiqueta + " *" : etiqueta;
         var input = document.createElement(tipo === "select" ? "select" : tipo === "textarea" ? "textarea" : "input");
         if (tipo === "select") input.className = "selector-buscable";
         if (input.tagName === "INPUT") input.type = tipo;
@@ -54,6 +54,7 @@ export function crearSolicitud(d) {
         return input;
     }
     function llenar(select, lista, seleccionado) {
+        if (d.destruirSelector) d.destruirSelector(select);
         select.replaceChildren(new Option("Seleccione", ""));
         (lista || []).forEach(function (item) { select.add(new Option(item.nombre, item.id)); });
         select.value = seleccionado == null || seleccionado === 0 || seleccionado === "0" ? "" : String(seleccionado);
@@ -72,8 +73,14 @@ export function crearSolicitud(d) {
         var form = document.createElement("form");
         form.className = "formulario formulario-solicitud";
         var edicion = !!detalle;
-        var numero = campo(form, "Número", "numero", "text", detalle ? detalle.id : "0");
+        var filaNumeroFecha = document.createElement("div");
+        filaNumeroFecha.className = "formulario-solicitud-numero-fecha";
+        form.append(filaNumeroFecha);
+        var numero = campo(filaNumeroFecha, "Número", "numero", "text", detalle ? detalle.id : "0");
         numero.readOnly = true;
+        var fechaSolicitud = campo(filaNumeroFecha, "Fecha solicitud", "fechaSolicitud", "date",
+            edicion ? fecha(detalle.fechaSolicitud) : d.fechaActual(), true);
+        if (!edicion) fechaSolicitud.min = d.fechaActual();
         var estado = campo(form, "Estado", "estado", "text", detalle ? (detalle.estadoNombre || detalle.estado) : "En ingreso");
         estado.readOnly = true;
         var grupo = campo(form, "Grupo empresa", "grupoId", "select", null, true);
@@ -81,15 +88,21 @@ export function crearSolicitud(d) {
         grupo.disabled = edicion;
         var solicitante = campo(form, "Solicitante", "solicitanteId", "select");
         llenar(solicitante, catalogo.solicitantes, detalle && detalle.usuarioSolicitanteId);
-        solicitante.disabled = edicion;
-        var fechaSolicitud = campo(form, "Fecha solicitud", "fechaSolicitud", "date", edicion ? fecha(detalle.fechaSolicitud) : "", true);
-        if (!edicion) fechaSolicitud.min = d.fechaActual();
-        var checkIn = campo(form, "Check-in", "fechaCheckIn", "date", edicion ? fecha(detalle.fechaCheckIn) : "");
-        var checkOut = campo(form, "Check-out", "fechaCheckOut", "date", edicion ? fecha(detalle.fechaCheckOut) : "");
+        solicitante.disabled = edicion || (!edicion && !(detalle && detalle.areaEmpresaSolicitanteId));
+        var checkIn = campo(form, "Check In", "fechaCheckIn", "date", edicion ? fecha(detalle.fechaCheckIn) : "", true);
+        var checkOut = campo(form, "Check Out", "fechaCheckOut", "date", edicion ? fecha(detalle.fechaCheckOut) : "", true);
         var conTurno = campo(form, "Sistema de turno", "conSistemaTurno", "checkbox", edicion && detalle.conSistemaTurno);
         var turno = campo(form, "Turno", "turnoId", "select", null, true);
-        var rotacion = campo(form, "Turno rotación", "turnoRotacionId", "select");
         llenar(turno, catalogo.turnos, detalle && detalle.turno);
+        function correoSugerido(cat) {
+            if (!cat) return "";
+            if (cat.emailEmpresa) return cat.emailEmpresa;
+            if (cat.emailCampamento) return cat.emailCampamento;
+            return "";
+        }
+        var email = campo(form, "Correo de contacto", "emailContactoCampamento", "email",
+            edicion ? (detalle.emailContactoCampamento || "") : correoSugerido(catalogo), true);
+        var rotacion = campo(form, "Turno rotación", "turnoRotacionId", "select");
         llenar(rotacion, catalogo.turnos, detalle && detalle.turnoRotacion);
         [fechaSolicitud, checkIn, checkOut, conTurno, turno, rotacion].forEach(function (el) { el.disabled = edicion; });
         function actualizarTurnos() {
@@ -98,14 +111,6 @@ export function crearSolicitud(d) {
         }
         conTurno.addEventListener("change", actualizarTurnos);
         actualizarTurnos();
-        function correoSugerido(cat) {
-            if (!cat) return "";
-            if (cat.emailEmpresa) return cat.emailEmpresa;
-            if (cat.emailCampamento) return cat.emailCampamento;
-            return "";
-        }
-        var email = campo(form, "Correo de contacto", "emailContactoCampamento", "email",
-            edicion ? (detalle.emailContactoCampamento || "") : correoSugerido(catalogo));
         var telefono = campo(form, "Teléfono", "numeroContactoCampamento", "text", detalle && detalle.numeroContactoCampamento);
         var adc = campo(form, "ADC", "adc", "text", detalle && detalle.adc);
         var unidad = campo(form, "Unidad de negocio", "unidadNegocioId", "select");
@@ -114,6 +119,9 @@ export function crearSolicitud(d) {
         llenar(unidad, organizacion.unidadesNegocio, detalle && detalle.unidadNegocioId);
         llenar(division, organizacion.divisiones, detalle && detalle.divisionId);
         llenar(departamento, organizacion.departamentos, detalle && detalle.departamentoId);
+        if (!edicion) {
+            [unidad, division, departamento].forEach(function (el) { el.disabled = true; });
+        }
         var contrato = campo(form, "Contrato", "numeroContrato", "text", detalle && detalle.numeroContrato);
         var visita = campo(form, "Reserva visita", "reservaVisita", "checkbox", detalle && detalle.reservaVisita);
         var observacion = campo(form, "Observación", "observacion", "textarea", detalle && detalle.observacion);
@@ -128,19 +136,44 @@ export function crearSolicitud(d) {
                     llenar(unidad, datos.unidadesNegocio, unidadId);
                     llenar(division, datos.divisiones, divisionId);
                     llenar(departamento, datos.departamentos, deptoId);
+                    if (!edicion) {
+                        unidad.disabled = !!(unidadId && Number(unidadId) > 0);
+                        division.disabled = false;
+                        departamento.disabled = false;
+                    }
                 }).catch(function (ex) { if (version === versionOrganizacion) errorEn(ex); });
         }
-        grupo.addEventListener("change", function () {
+        function cargarSolicitantesPorGrupo(grupoId, seleccionado) {
             var version = ++versionGrupo;
+            if (!grupoId) {
+                llenar(solicitante, [], null);
+                solicitante.disabled = !edicion;
+                return Promise.resolve();
+            }
+            solicitante.disabled = edicion;
+            return mid("catalogo", { grupoId: grupoId })
+                .then(function (datos) {
+                    if (version !== versionGrupo) return;
+                    llenar(solicitante, datos.solicitantes, seleccionado);
+                    if (!edicion) solicitante.disabled = false;
+                }).catch(function (ex) { if (version === versionGrupo) errorEn(ex); });
+        }
+        grupo.addEventListener("change", function () {
             var seleccionado = catalogo.grupos.find(function (g) { return String(g.id) === grupo.value; });
             turno.value = seleccionado && seleccionado.turnoId ? String(seleccionado.turnoId) : "";
             d.actualizarSelector(turno);
             contrato.value = seleccionado && seleccionado.contrato || "";
+            if (!edicion && !grupo.value) {
+                [unidad, division, departamento].forEach(function (el) { el.disabled = true; });
+                llenar(unidad, [], null);
+                llenar(division, [], null);
+                llenar(departamento, [], null);
+                cargarSolicitantesPorGrupo(0, null);
+                return;
+            }
             unidad.disabled = !!(seleccionado && seleccionado.unidadNegocioId);
             cargarOrganizacion(seleccionado && seleccionado.unidadNegocioId, 0, null);
-            mid("catalogo", { grupoId: grupo.value || 0 })
-                .then(function (datos) { if (version === versionGrupo) llenar(solicitante, datos.solicitantes); })
-                .catch(function (ex) { if (version === versionGrupo) errorEn(ex); });
+            cargarSolicitantesPorGrupo(Number(grupo.value) || 0, null);
         });
         unidad.addEventListener("change", function () { cargarOrganizacion(unidad.value, 0, null); });
         division.addEventListener("change", function () { cargarOrganizacion(unidad.value, division.value, null); });
@@ -174,16 +207,60 @@ export function crearSolicitud(d) {
         return form;
     }
     function abrirFormulario(detalle) {
-        var grupoId = detalle ? detalle.areaEmpresaSolicitanteId : 0;
-        var unidadId = detalle ? detalle.unidadNegocioId || 0 : 0;
-        var divisionId = detalle ? detalle.divisionId || 0 : 0;
+        if (!detalle) {
+            mid("catalogo", { grupoId: 0 }).then(function (catalogo) {
+                d.abrirPanel("Nueva solicitud", crearFormulario(null, catalogo, {
+                    unidadesNegocio: [], divisiones: [], departamentos: []
+                }));
+            }).catch(function (ex) { d.mostrarAviso(ex.message, "error"); });
+            return;
+        }
+        var grupoId = detalle.areaEmpresaSolicitanteId;
+        var unidadId = detalle.unidadNegocioId || 0;
+        var divisionId = detalle.divisionId || 0;
         Promise.all([
             mid("catalogo", { grupoId: grupoId }),
             mid("organizacion", { unidadId: unidadId, divisionId: divisionId })
         ]).then(function (resultados) {
-            d.abrirPanel(detalle ? "Editar solicitud " + detalle.id : "Nueva solicitud",
-                crearFormulario(detalle, resultados[0], resultados[1]));
+            d.abrirPanel("Editar solicitud " + detalle.id, crearFormulario(detalle, resultados[0], resultados[1]));
         }).catch(function (ex) { d.mostrarAviso(ex.message, "error"); });
+    }
+    function llenarSelectFiltro(select, lista, valor) {
+        if (d.destruirSelector) d.destruirSelector(select);
+        select.replaceChildren(new Option("Todos", ""));
+        (lista || []).forEach(function (item) {
+            select.add(new Option(item.nombre, item.id));
+        });
+        select.value = valor == null || valor === 0 || valor === "0" ? "" : String(valor);
+        d.actualizarSelector(select);
+    }
+    function cargarSolicitantesEnFiltro(form, grupoId, solicitanteId) {
+        var solicitante = form.querySelector("[name='solicitanteId']");
+        if (!solicitante) return Promise.resolve();
+        if (!grupoId) {
+            llenarSelectFiltro(solicitante, [], "");
+            return Promise.resolve();
+        }
+        return mid("catalogo", { grupoId: grupoId }).then(function (cat) {
+            llenarSelectFiltro(solicitante, cat.solicitantes, solicitanteId);
+        });
+    }
+    function enlazarFiltros(form) {
+        if (form.dataset.enlazadoSolicitud === "1") return;
+        form.dataset.enlazadoSolicitud = "1";
+        var grupo = form.querySelector("[name='grupoId']");
+        if (!grupo) return;
+        grupo.addEventListener("change", function () {
+            var solicitante = form.querySelector("[name='solicitanteId']");
+            if (solicitante) solicitante.value = "";
+            cargarSolicitantesEnFiltro(form, Number(grupo.value) || 0, null).catch(errorEn);
+        });
+    }
+    function sincronizarFiltros(form, filtro) {
+        var grupo = form.querySelector("[name='grupoId']");
+        if (!grupo || !grupo.value) return Promise.resolve();
+        var sid = filtro && filtro.solicitanteId;
+        return cargarSolicitantesEnFiltro(form, Number(grupo.value) || 0, sid).catch(errorEn);
     }
     function ejecutar(botonAccion, url, cuerpo, alTerminar) {
         botonAccion.disabled = true;
@@ -577,8 +654,8 @@ export function crearSolicitud(d) {
             }
             function sexoCompatiblePasajero(generoPasajero, sexoHabitacion) {
                 var p = normalizarCodigoSexo(generoPasajero);
-                if (!p) return false;
                 var h = normalizarCodigoSexo(sexoHabitacion) || "MIXTO";
+                if (!p) return h === "MIXTO";
                 if (p === "O" || p === "MIXTO") return h === "MIXTO";
                 if (h === "MIXTO") return p === "M" || p === "F";
                 return h === p;
@@ -586,50 +663,13 @@ export function crearSolicitud(d) {
             function prioridadHabitacionParaPasajero(habitacion, generoPasajero) {
                 var g = normalizarCodigoSexo(generoPasajero);
                 var s = normalizarCodigoSexo(habitacion.sexo) || "MIXTO";
+                if (!g) return s === "MIXTO" ? 0 : 3;
                 if (g && s === g) return 0;
                 if (s === "MIXTO") return 1;
                 return 2;
             }
             function referenciaPasajero(pasajero) {
                 return pasajero.nombrePasajero || pasajero.rut || ("cupo " + pasajero.id);
-            }
-            function asignarAutomaticamente() {
-                var propuesta = seleccionadas.slice();
-                var ocupacion = calcularOcupacion(propuesta);
-                while (propuesta.length < pasajeros.length) {
-                    var pasajero = pasajeros[propuesta.length];
-                    if (!pasajero.genero) {
-                        d.mostrarAviso(ReglasSolicitudHabitacionSinGenero(pasajero), "error");
-                        return;
-                    }
-                    var visibles = Array.from(controlesHabitacion.keys()).sort(function (a, b) {
-                        var ha = habitacionesPorId.get(a);
-                        var hb = habitacionesPorId.get(b);
-                        return prioridadHabitacionParaPasajero(ha, pasajero.genero) -
-                            prioridadHabitacionParaPasajero(hb, pasajero.genero);
-                    });
-                    var asignado = false;
-                    for (var indice = 0; indice < visibles.length; indice++) {
-                        var id = visibles[indice];
-                        if (aplicarOcupacion(ocupacion, id, pasajero)) {
-                            propuesta.push(id);
-                            asignado = true;
-                            break;
-                        }
-                    }
-                    if (!asignado) {
-                        d.mostrarAviso("No hay habitación compatible con el género del pasajero " +
-                            referenciaPasajero(pasajero) + ".", "error");
-                        return;
-                    }
-                }
-                seleccionadas = propuesta;
-                actualizarResumen();
-                guardarAsignaciones();
-            }
-            function ReglasSolicitudHabitacionSinGenero(pasajero) {
-                return "El pasajero " + referenciaPasajero(pasajero) +
-                    " no tiene género registrado; no se puede asignar automáticamente.";
             }
             function actualizarResumen() {
                 contador.textContent = "Pasajeros con habitación seleccionada: " + seleccionadas.length + " de " + pasajeros.length;
@@ -729,7 +769,7 @@ export function crearSolicitud(d) {
             contador.setAttribute("aria-live", "polite");
             var instruccion = document.createElement("p");
             instruccion.className = "habitaciones-instruccion";
-            instruccion.textContent = "Indique la cantidad de camas por habitación. Las camas se asignan a los pasajeros en el orden seleccionado.";
+            instruccion.textContent = "Indique la cantidad de camas por habitación. Las camas se asignan en el orden de la lista. Pasajeros sin género solo pueden ir a habitaciones mixtas.";
             var siguientePasajero = document.createElement("p");
             siguientePasajero.className = "habitaciones-contador";
             var siguienteEtiqueta = document.createElement("span");
@@ -740,10 +780,9 @@ export function crearSolicitud(d) {
             asignar.type = "submit";
             asignar.className = "boton-primario";
             asignar.textContent = "Asignar";
-            var automatico = boton("Asignar automático", asignarAutomaticamente);
             var acciones = document.createElement("div");
             acciones.className = "solicitud-acciones";
-            acciones.append(boton("Cancelar", function () { abrirDetalle(detalle.id); }), asignar, automatico);
+            acciones.append(boton("Cancelar", function () { abrirDetalle(detalle.id); }), asignar);
             var tituloAsignados = document.createElement("h3");
             tituloAsignados.textContent = "Pasajeros asignados";
             var cuerpoAsignacion = document.createElement("div");
@@ -873,5 +912,6 @@ export function crearSolicitud(d) {
         });
     }
     return { filtros: filtros, filtroInicial: filtroInicial, buscar: buscar,
-        fila: fila, columnas: columnas, abrirNueva: function () { abrirFormulario(null); } };
+        fila: fila, columnas: columnas, enlazarFiltros: enlazarFiltros, sincronizarFiltros: sincronizarFiltros,
+        abrirNueva: function () { abrirFormulario(null); } };
 }

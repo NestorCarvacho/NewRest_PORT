@@ -2,6 +2,7 @@ using System.Data;
 using Dapper;
 using SGH.Application.Solicitud.DTOs;
 using SGH.Application.Solicitud.Interfaces;
+using SGH.Domain.Reserva;
 using SGH.Infrastructure.Persistence;
 
 namespace SGH.Infrastructure.Solicitud.Queries;
@@ -177,24 +178,35 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
             commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
         var grupos = (await multi.ReadAsync<GrupoSolicitudDto>()).AsList();
         var estados = (await multi.ReadAsync<EstadoSolicitudDto>()).AsList();
-        var turnos = (await multi.ReadAsync<TurnoSolicitudDto>()).AsList();
+        var turnos = (await multi.ReadAsync<TurnoSolicitudDto>()).AsList()
+            .Select(turno => turno with
+            {
+                Nombre = ReglasTurno.EtiquetaLista(turno.Nombre, turno.TipoTurno)
+            })
+            .ToList();
         multi.Dispose();
         if (grupoId != 0 && !grupos.Any(grupo => grupo.Id == grupoId))
             throw new ArgumentException("El grupo no corresponde a la empresa de la sesión.");
-        var usuarios = await conexion.QueryAsync<UsuarioSolicitante>(new CommandDefinition(
-            "dbo.USU_ObtieneUsuarios",
-            new { perfil = 2, empresaMandante = empresaMandanteId, empresaContratista = grupoId,
-                rut = "", nombre = "", apellidos = "", cargo = "", activo = 1, origen = "standard" },
-            commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+        IReadOnlyList<OpcionSolicitudDto> solicitantes = Array.Empty<OpcionSolicitudDto>();
+        if (grupoId > 0)
+        {
+            var usuarios = await conexion.QueryAsync<UsuarioSolicitante>(new CommandDefinition(
+                "dbo.USU_ObtieneUsuarios",
+                new
+                {
+                    perfil = 2, empresaMandante = empresaMandanteId, empresaContratista = grupoId,
+                    rut = "", nombre = "", apellidos = "", cargo = "", activo = 1, origen = "standard"
+                },
+                commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+            solicitantes = usuarios.Select(u => new OpcionSolicitudDto(u.Id, $"{u.Nombre} {u.Apellidos}".Trim())).ToList();
+        }
         using var correos = await conexion.QueryMultipleAsync(new CommandDefinition(
             "dbo.he_sp_solicitud_contacto_correo",
             new { EmpresaMandanteId = empresaMandanteId, CampamentoId = campamentoId },
             commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
         var emailEmpresa = (await correos.ReadAsync<EmailEmpresaFila>()).FirstOrDefault()?.EmailEmpresa;
         var emailCampamento = (await correos.ReadAsync<EmailCampamentoFila>()).FirstOrDefault()?.EmailCampamento;
-        return new CatalogoSolicitudDto(grupos, estados,
-            usuarios.Select(u => new OpcionSolicitudDto(u.Id, $"{u.Nombre} {u.Apellidos}".Trim())).ToList(), turnos,
-            emailEmpresa, emailCampamento);
+        return new CatalogoSolicitudDto(grupos, estados, solicitantes, turnos, emailEmpresa, emailCampamento);
     }
 
     private sealed class EmailEmpresaFila

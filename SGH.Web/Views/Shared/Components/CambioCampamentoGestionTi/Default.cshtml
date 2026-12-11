@@ -1,0 +1,23 @@
+@model SGH.Web.ViewComponents.CambioCampamentoGestionTiViewComponent.Modelo
+<div class="usuario-menu-cambio-campamento">
+    <button type="button" class="usuario-menu-cambio-dispara" aria-expanded="false">
+        Cambiar campamento
+    </button>
+    <form method="post" asp-page="/Cuenta/CambiarCampamento" class="usuario-menu-cambio-form" hidden>
+        <label class="usuario-menu-cambio-etiqueta" for="campamento-sesion">Campamento y perfil</label>
+        <select id="campamento-sesion" name="AsignacionPerfilId" class="selector-buscable cambio-campamento-select" required>
+            @foreach (var opcion in Model.Opciones)
+            {
+                if (opcion.Id == Model.AsignacionActualId)
+                {
+                    <option value="@opcion.Id" selected="selected">@opcion.Etiqueta</option>
+                }
+                else
+                {
+                    <option value="@opcion.Id">@opcion.Etiqueta</option>
+                }
+            }
+        </select>
+        <button type="submit" class="usuario-menu-cambio-aplicar">Aplicar</button>
+    </form>
+</div>

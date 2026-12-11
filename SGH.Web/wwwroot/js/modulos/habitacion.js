@@ -222,9 +222,8 @@ export function crearHabitacion(dependencias) {
             modulo: fila.moduloNombre || "",
             camas: fila.cantidadCamas,
             habilitadas: (fila.camasHabilitadas || 0) + " / " + (fila.cantidadCamas || 0),
-            turnos: siNo(fila.permiteUsoPorTurnos),
-            exclusivo: siNo(fila.permiteUsoExclusivo),
-            estado: fila.estado || "",
+            estadoHab: fila.estado || "",
+            activo: fila.isActive === false || fila.isActive === 0 ? "Inactivo" : "Activo",
             _fila: fila
         };
     }
@@ -289,7 +288,7 @@ export function crearHabitacion(dependencias) {
                 return columnaAcciones(crearAcciones, modo);
             });
         }
-        return ["acciones", "codigo", "sexo", "bano", "pabellon", "modulo", "camas", "habilitadas", "turnos", "exclusivo", "estado"].map(function (clave) {
+        return ["acciones", "codigo", "sexo", "bano", "pabellon", "modulo", "camas", "habilitadas", "estadoHab", "activo"].map(function (clave) {
             if (clave !== "acciones") return columnaDatos(clave);
             return columnaAcciones(crearAcciones, modo);
         });
@@ -398,24 +397,17 @@ export function crearHabitacion(dependencias) {
                 dependencias.campo("estado", "Estado", "select", estados, {
                     sinVacio: estados.length > 0,
                     valor: estadoDefecto
-                }),
-                dependencias.campo("minutosMin", "Minutos higienización", "number", [], { valor: 0 })
-            ]),
-            dependencias.seccion("Opciones", [
-                dependencias.campo("isReservable", "Reservable", "select", [
-                    { value: "1", text: "Sí" },
-                    { value: "0", text: "No" }
-                ], { valor: fila && fila.isReservable === false ? "0" : "1" }),
-                dependencias.campo("usoPorTurnos", "Uso por turnos", "select", [
-                    { value: "0", text: "No" },
-                    { value: "1", text: "Sí" }
-                ], { valor: fila && fila.permiteUsoPorTurnos ? "1" : "0" }),
-                dependencias.campo("usoExclusivo", "Uso exclusivo", "select", [
-                    { value: "0", text: "No" },
-                    { value: "1", text: "Sí" }
-                ], { valor: fila && fila.permiteUsoExclusivo ? "1" : "0" })
+                })
             ])
         ], "Guardar", true, function (datos) {
+            var reservable = fila && fila.isReservable === false ? false : true;
+            var usoTurnos = fila && fila.permiteUsoPorTurnos ? true : false;
+            var usoExclusivo = fila && fila.permiteUsoExclusivo ? true : false;
+            if (esAlta) {
+                reservable = true;
+                usoTurnos = false;
+                usoExclusivo = false;
+            }
             var payload = {
                 opcion: opcion,
                 id: fila ? fila.id : 0,
@@ -426,11 +418,11 @@ export function crearHabitacion(dependencias) {
                 banoId: dependencias.numero(datos.banoId) || null,
                 cantidadCamas: dependencias.numero(datos.cantidadCamas) || 1,
                 estado: datos.estado,
-                isReservable: datos.isReservable === "1",
-                usoPorTurnos: datos.usoPorTurnos === "1",
-                usoExclusivo: datos.usoExclusivo === "1",
-                minutosMin: dependencias.numero(datos.minutosMin) || 0,
-                tiempoHigienizacionMin: dependencias.numero(datos.minutosMin) || 0
+                isReservable: reservable,
+                usoPorTurnos: usoTurnos,
+                usoExclusivo: usoExclusivo,
+                minutosMin: 0,
+                tiempoHigienizacionMin: 0
             };
             return mid(opcion, payload).then(function (resultado) {
                 if (dependencias.invalidarCatalogoHabitacion) dependencias.invalidarCatalogoHabitacion();
@@ -459,8 +451,6 @@ export function crearHabitacion(dependencias) {
         });
         if (!esAlta && fila) {
             mid("obtener", { id: fila.id }).then(function (det) {
-                var min = form.querySelector("[name='minutosMin']");
-                if (min) min.value = String(det.tiempoHigienizacionMin || det.minutosMin || 0);
                 if (det.banoId) {
                     sincronizarBanosCompatibles(det.banoId).catch(function () { });
                 }
@@ -516,9 +506,19 @@ export function crearHabitacion(dependencias) {
 
     function inactivarHabitacion(id) {
         return mid("inactivar", { id: id }).then(function () {
+            if (dependencias.invalidarCatalogoHabitacion) dependencias.invalidarCatalogoHabitacion();
             return refrescarFilaEnListado(id, "habitaciones");
         }).then(function () {
             dependencias.mostrarAviso("Habitación inactivada.", "success");
+        });
+    }
+
+    function activarHabitacion(id) {
+        return mid("activar", { id: id }).then(function () {
+            if (dependencias.invalidarCatalogoHabitacion) dependencias.invalidarCatalogoHabitacion();
+            return refrescarFilaEnListado(id, "habitaciones");
+        }).then(function () {
+            dependencias.mostrarAviso("Habitación activada.", "success");
         });
     }
 
@@ -845,6 +845,7 @@ export function crearHabitacion(dependencias) {
         abrirEdicionHabitacion: abrirEdicionHabitacion,
         abrirEdicionBano: abrirEdicionBano,
         inactivarHabitacion: inactivarHabitacion,
+        activarHabitacion: activarHabitacion,
         inactivarBano: inactivarBano,
         activarBano: activarBano,
         alternarEstadoBano: alternarEstadoBano,

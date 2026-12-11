@@ -25,11 +25,21 @@ export function crearFechas() {
         return partes[3] + "-" + partes[2] + "-" + partes[1];
     }
 
+    function rangoHoy() {
+        var h = fechaActual();
+        return { desde: h, hasta: h, reservaDesde: h, reservaHasta: h };
+    }
+
     function rangoDesdeDias(dias) {
+        if (dias === 0 || dias === "0" || dias === "hoy") {
+            return rangoHoy();
+        }
         var hoy = new Date();
         var hasta = fechaActual();
         var inicio = new Date(hoy);
-        inicio.setDate(inicio.getDate() - (dias || 30));
+        var diasAtras = parseInt(String(dias), 10);
+        if (!diasAtras || diasAtras < 0) diasAtras = 30;
+        inicio.setDate(inicio.getDate() - diasAtras);
         var desde = inicio.getFullYear() + "-" + String(inicio.getMonth() + 1).padStart(2, "0") + "-" + String(inicio.getDate()).padStart(2, "0");
         return { desde: desde, hasta: hasta, reservaDesde: desde, reservaHasta: hasta };
     }
@@ -103,6 +113,16 @@ export function crearFechas() {
 
     function aplicarPresetPeriodo(datos, dias) {
         if (!datos || dias === "custom") return datos;
+        if (dias === "0" || dias === "hoy") {
+            var soloHoy = rangoHoy();
+            return Object.assign({}, datos, {
+                periodo: "0",
+                desde: soloHoy.desde,
+                hasta: soloHoy.hasta,
+                reservaDesde: soloHoy.reservaDesde,
+                reservaHasta: soloHoy.reservaHasta
+            });
+        }
         var n = parseInt(dias, 10);
         if (!n) return datos;
         var rango = rangoDesdeDias(n);
@@ -118,6 +138,7 @@ export function crearFechas() {
     return {
         fechaActual: fechaActual,
         momentoLocal: momentoLocal,
+        rangoHoy: rangoHoy,
         rangoReservaInicial: rangoReservaInicial,
         rangoDesdeDias: rangoDesdeDias,
         periodoDefault: periodoDefault,

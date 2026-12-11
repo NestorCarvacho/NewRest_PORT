@@ -133,14 +133,28 @@ BEGIN
       AND u.IsActive = 1
     ORDER BY Etiqueta;
 
-    SELECT h.Id, h.Nombre AS Etiqueta
+    SELECT h.Id,
+        LTRIM(RTRIM(
+            ISNULL(NULLIF(RTRIM(p.Nombre), N''), N'?')
+            + N' / '
+            + ISNULL(NULLIF(RTRIM(m.Nombre), N''), N'?')
+            + N' / '
+            + ISNULL(NULLIF(RTRIM(h.Nombre), N''), N'?')
+            + CASE
+                WHEN ti.Nombre IS NOT NULL AND LTRIM(RTRIM(ti.Nombre)) <> N''
+                    THEN N' — ' + ti.Nombre
+                ELSE N''
+              END
+            + N' #' + CAST(h.Id AS nvarchar(20))
+        )) AS Etiqueta
     FROM dbo.Habitaciones AS h WITH (NOLOCK)
     INNER JOIN dbo.Modulos AS m WITH (NOLOCK) ON m.Id = h.ModuloId
     INNER JOIN dbo.Pabellones AS p WITH (NOLOCK) ON p.Id = m.PabellonId
+    LEFT JOIN dbo.TiposInstalacion AS ti WITH (NOLOCK) ON ti.Id = h.TipoInstalacionId
     WHERE h.IsActive = 1
-      AND h.IsReservable = 1
       AND (@CampamentoId = 0 OR p.CampamentoId = @CampamentoId)
-    ORDER BY h.Nombre;
+      AND (ti.Id IS NULL OR UPPER(ti.Nombre) NOT LIKE N'%OFICINA%')
+    ORDER BY p.Nombre, m.Nombre, h.Nombre, h.Id;
 
     SELECT Id, Nombre, TipoTurno
     FROM dbo.Turnos WITH (NOLOCK)

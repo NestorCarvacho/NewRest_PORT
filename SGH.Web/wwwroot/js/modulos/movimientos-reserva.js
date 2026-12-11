@@ -15,21 +15,21 @@ export function crearMovimientosReserva(dependencias) {
         if (fila.estadoNumero === "A" && fila.checkIn && !fila.checkOut) acciones.append(crearBotonMovimiento(fila.id, "O", "Check Out"));
         if (fila.estadoNumero === "A" && (fila.checkIn || fila.checkOut)) {
             var quitaCheckOut = !!fila.checkOut;
-            acciones.append(crearBotonAccion(fila.id, "reversar", "Anular", function (id) {
+            var etiquetaReversa = quitaCheckOut ? "Revertir check-out" : "Revertir check-in";
+            acciones.append(crearBotonAccion(fila.id, "reversar", etiquetaReversa, function (id) {
                 return dependencias.enviar("/Reserva/Mid/MidReservas.cs", { opcion: "reversar", reservaId: id });
-            }, quitaCheckOut ? "Check-out anulado." : "Check-in anulado.",
+            }, quitaCheckOut ? "Check-out revertido." : "Check-in revertido.",
                 quitaCheckOut
-                    ? "¿Anular el check-out y volver a estado con check-in?"
-                    : "¿Anular el check-in y dejar la reserva sin ingreso?"));
+                    ? "¿Revertir el check-out y volver a estado con check-in?"
+                    : "¿Revertir el check-in y dejar la reserva sin ingreso?"));
         }
         if (fila.estadoNumero === "A" && fila.checkOut) {
             acciones.append(crearBotonAccion(fila.id, "finalizar", "Finalizar", function (id) {
                 return dependencias.enviar("/Reserva/Mid/MidReservas.cs", { opcion: "finalizar", reservaId: id });
             }, "Reserva finalizada y habitación liberada.", "¿Finalizar la reserva y liberar la habitación?"));
         }
-        var sinMovimiento = !fila.checkIn && !fila.checkOut;
-        if (sinMovimiento && (fila.estadoNumero === "A" || fila.estadoNumero === "P")) {
-            acciones.append(crearBotonAccion(fila.id, "anular-reserva", "Anular", function (id) {
+        if (dependencias.elegibleAnularReserva && dependencias.elegibleAnularReserva(fila)) {
+            acciones.append(crearBotonAccion(fila.id, "anular-reserva", "Anular reserva", function (id) {
                 return dependencias.enviar("/Reserva/Mid/MidReservas.cs", { opcion: "anular", reservaId: id });
             }, "Reserva anulada.", "¿Anular esta reserva por completo?"));
         }
@@ -142,32 +142,54 @@ export function crearMovimientosReserva(dependencias) {
         return nodo.querySelector(".modulo-barra [data-accion='movimiento-masivo']");
     }
 
+    function botonAnularMasivo(nodo) {
+        if (!nodo) return null;
+        return nodo.querySelector(".modulo-barra [data-accion='anular-masivo']");
+    }
+
     function actualizarBotonMovimientoMasivo(nodo) {
         var boton = botonMovimientoMasivo(nodo);
         if (!boton) return;
         var ids = seleccionReserva(nodo);
         var modo = nodo._modoSeleccionMasiva;
-        if (!ids.length || !modo) {
+        if (!ids.length || !modo || modo === "N") {
             boton.disabled = true;
             boton.textContent = "Check-in masivo";
             boton.dataset.operacionMasiva = "";
             boton.setAttribute("aria-disabled", "true");
-            return;
+        } else {
+            if (modo === "O") {
+                boton.textContent = "Check-out masivo";
+                boton.dataset.operacionMasiva = "O";
+            }
+            else if (modo === "F") {
+                boton.textContent = "Finalizar masivo";
+                boton.dataset.operacionMasiva = "F";
+            }
+            else {
+                boton.textContent = "Check-in masivo";
+                boton.dataset.operacionMasiva = "I";
+            }
+            boton.disabled = false;
+            boton.removeAttribute("aria-disabled");
         }
-        if (modo === "O") {
-            boton.textContent = "Check-out masivo";
-            boton.dataset.operacionMasiva = "O";
-        } 
-        else if (modo === "F") {
-            boton.textContent = "Finalizar masivo";
-            boton.dataset.operacionMasiva = "F";
+        actualizarBotonAnularMasivo(nodo);
+    }
+
+    function actualizarBotonAnularMasivo(nodo) {
+        var boton = botonAnularMasivo(nodo);
+        if (!boton) return;
+        var modo = nodo._modoSeleccionMasiva;
+        var ids = idsSeleccionElegibles(nodo, dependencias.elegibleAnularReserva || function () { return false; });
+        var activo = modo === "N" && ids.length > 0;
+        boton.disabled = !activo;
+        if (activo) {
+            boton.removeAttribute("aria-disabled");
+            boton.textContent = ids.length > 1 ? "Anular reserva (" + ids.length + ")" : "Anular reserva";
+        } else {
+            boton.setAttribute("aria-disabled", "true");
+            boton.textContent = "Anular reserva";
         }
-        else {
-            boton.textContent = "Check-in masivo";
-            boton.dataset.operacionMasiva = "I";
-        }
-        boton.disabled = false;
-        boton.removeAttribute("aria-disabled");
     }
 
     function enlazarBotonMovimientoMasivo(nodo) {
@@ -192,7 +214,29 @@ export function crearMovimientosReserva(dependencias) {
         var modo = nodo._modoSeleccionMasiva;
         if (modo === "O") checkOutMasivo(nodo);
         else if (modo === "F") finalizarMasivo(nodo);
-        else checkInMasivo(nodo);
+        else if (modo !== "N") checkInMasivo(nodo);
+    }
+
+    function anularMasivo(nodo) {
+        var esElegible = dependencias.elegibleAnularReserva || function () { return false; };
+        var ids = idsSeleccionElegibles(nodo, esElegible);
+        if (nodo._modoSeleccionMasiva !== "N" || !ids.length) {
+            dependencias.mostrarAviso("Seleccione en la tabla una o más reservas anulables.", "warning");
+            return;
+        }
+        if (!window.confirm("¿Anular " + ids.length + " reserva(s) seleccionada(s)?")) return;
+        dependencias.enviar("/Reserva/Mid/MidReservas.cs", {
+            opcion: "anularmasivo",
+            reservaIds: ids
+        }).then(function (resultado) {
+            var exitos = (resultado && resultado.exitos) ? resultado.exitos.length : 0;
+            var fallos = (resultado && resultado.fallos) ? resultado.fallos.length : 0;
+            var texto = "Reservas anuladas: " + exitos + ".";
+            if (fallos) texto += " Sin cambio en " + fallos + ".";
+            dependencias.mostrarAviso(texto, fallos ? "warning" : "success");
+            limpiarSeleccionMasiva(nodo);
+            if (dependencias.cargar) return dependencias.cargar("reserva", { bloquearPantalla: false, avisarConteoFilas: false });
+        }).catch(function (error) { dependencias.mostrarAviso(error.message, "error"); });
     }
 
     function checkInMasivo(nodo) {
@@ -308,6 +352,7 @@ export function crearMovimientosReserva(dependencias) {
         checkInMasivo: checkInMasivo,
         checkOutMasivo: checkOutMasivo,
         movimientoMasivo: movimientoMasivo,
+        anularMasivo: anularMasivo,
         enlazarBotonMovimientoMasivo: enlazarBotonMovimientoMasivo,
         actualizarBotonMovimientoMasivo: actualizarBotonMovimientoMasivo,
         finalizarMasivo: finalizarMasivo

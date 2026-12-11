@@ -28,12 +28,12 @@ public sealed class MidReservas(
         Accion("movimiento", "Movimiento", "dbo.he_sp_reserva_registrar_movimiento", "Registra check-in o check-out."),
         Accion("movimientosmasivo", "Movimiento masivo", "dbo.he_sp_reserva_registrar_movimiento", "Registra check-in masivo."),
         Accion("anular", "Anular", "dbo.he_sp_reserva_anular", "Anula una reserva."),
+        Accion("anularmasivo", "Anular masivo", "dbo.he_sp_reserva_anular", "Anula las reservas seleccionadas."),
         Accion("finalizar", "Finalizar", "dbo.he_sp_reserva_finalizar_checkout", "Finaliza la reserva tras check-out."),
         Accion("reversar", "Anular movimiento", "dbo.he_sp_reserva_reversar_movimiento", "Anula (revierte) check-out o check-in según el último movimiento."),
         Accion("importar", "Importar", "dbo.he_sp_reserva_crear", "Crea reservas desde una planilla."),
         Accion("plantilla", "Plantilla", "planilla", "Devuelve la planilla de importación."),
-        Accion("finalizarmasivo", "Finalizar masivo", "dbo.he_sp_reserva_finalizar_checkout", "Finaliza las reservas seleccionadas."
-        )    
+        Accion("finalizarmasivo", "Finalizar masivo", "dbo.he_sp_reserva_finalizar_checkout", "Finaliza las reservas seleccionadas.")
     ];
 
     public async Task<EjecucionMid> EjecutarAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
@@ -58,6 +58,8 @@ public sealed class MidReservas(
                 return await MovimientosMasivoAsync(filtro, sesion, cancellationToken);
             case "anular":
                 return await AnularAsync(filtro, sesion, cancellationToken);
+            case "anularmasivo":
+                return await AnularMasivoAsync(filtro, sesion, cancellationToken);
             case "finalizar":
                 return await FinalizarAsync(filtro, sesion, cancellationToken);
             case "reversar":
@@ -99,8 +101,16 @@ public sealed class MidReservas(
         var checkIn = FechaDia(LecturaPeticion.Texto(filtro, "checkIn"));
         var checkOut = FechaDia(LecturaPeticion.Texto(filtro, "checkOut"));
 
-        if (ReglasConsultaListado.RangoReservaVacío(
-                fechaReserva, fechaReservaDesde, fechaReservaHasta, fechaLlegada, fechaSalida, checkIn, checkOut)
+        var habitacionId = LecturaPeticion.Entero(filtro, "habitacionId");
+        var sinFechasListado = ReglasConsultaListado.RangoReservaVacío(
+            fechaReserva, fechaReservaDesde, fechaReservaHasta, fechaLlegada, fechaSalida, checkIn, checkOut);
+
+        if (habitacionId > 0 && sinFechasListado)
+        {
+            fechaReservaDesde = null;
+            fechaReservaHasta = null;
+        }
+        else if (sinFechasListado
             || (fechaReservaDesde is null && fechaReservaHasta is null && fechaReserva is null))
         {
             var rango = ReglasConsultaListado.NormalizarRango(null, null);
@@ -374,6 +384,30 @@ public sealed class MidReservas(
         fallos
     });
 }
+
+    private async Task<EjecucionMid> AnularMasivoAsync(
+        FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
+    {
+        var ids = LecturaPeticion.Enteros(filtro, "reservaIds").Where(id => id > 0).Distinct().ToList();
+        if (ids.Count == 0)
+            return EjecucionMid.Fallo(400, "Seleccione al menos una reserva.");
+
+        var exitos = new List<int>();
+        var fallos = new List<object>();
+        foreach (var reservaId in ids)
+        {
+            var resultado = await anular.EjecutarAsync(new SolicitudAnularReserva(
+                reservaId, sesion.EmpresaMandanteId, sesion.CampamentoId, sesion.UsuarioId), cancellationToken);
+            if (resultado is ResultadoAnularReserva.Anulada)
+                exitos.Add(reservaId);
+            else if (resultado is ResultadoAnularReserva.Rechazada rechazada)
+                fallos.Add(new { reservaId, mensaje = rechazada.Mensaje });
+            else
+                fallos.Add(new { reservaId, mensaje = "No se pudo anular la reserva." });
+        }
+
+        return EjecucionMid.Ok(new { exitos, fallos });
+    }
 
     /// <summary>
     /// Crea una acción de API con los parámetros proporcionados.

@@ -261,6 +261,12 @@ BEGIN
 
     IF OBJECT_ID(N'dbo.HAB_GuardaHabitacion', N'P') IS NULL
         SET @UsarNativo = 1;
+    ELSE IF @Id > 0
+        SET @UsarNativo = 0;
+
+    /* Alta: solo INSERT nativo; el legado no debe ejecutarse con @Id = 0 (evita doble insert). */
+    IF @Id = 0
+        SET @UsarNativo = 1;
 
     IF @UsarNativo = 0 AND EXISTS (
         SELECT 1

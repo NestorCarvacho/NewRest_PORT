@@ -21,7 +21,8 @@ export function crearPeriodoFiltro(fechas) {
         var reserva = !!opciones.reservaNombres;
         var nombreDesde = reserva ? "reservaDesde" : "desde";
         var nombreHasta = reserva ? "reservaHasta" : "hasta";
-        var defecto = fechas.periodoDefault || "30";
+        var defecto = opciones.periodoDefault || fechas.periodoDefault || "30";
+        if (opciones.presetsPeriodo) presets = opciones.presetsPeriodo;
         return [
             campo("periodoPorRango", "Filtrar por rango", "checkbox", [], { interruptor: true, valor: true }),
             campo("periodo", opciones.etiquetaPeriodo || "Período", "select", presets, { sinVacio: true, valor: defecto }),
@@ -32,8 +33,10 @@ export function crearPeriodoFiltro(fechas) {
 
     function filtroInicialPeriodo(opciones) {
         opciones = opciones || {};
-        var defecto = fechas.periodoDefault || "30";
-        var rango = fechas.rangoDesdeDias(parseInt(defecto, 10));
+        var defecto = opciones.periodoDefault || fechas.periodoDefault || "30";
+        var rango = (defecto === "0" || defecto === "hoy")
+            ? fechas.rangoHoy()
+            : fechas.rangoDesdeDias(parseInt(defecto, 10));
         var base = { periodoPorRango: true, periodo: defecto };
         if (opciones.reservaNombres) {
             return Object.assign(base, { reservaDesde: rango.reservaDesde, reservaHasta: rango.reservaHasta });
@@ -101,11 +104,17 @@ export function crearPeriodoFiltro(fechas) {
 
         sincronizarSelectHabilitado(controles.periodo, true);
         var periodo = controles.periodo ? controles.periodo.value : (fechas.periodoDefault || "30");
-        var dias = parseInt(periodo, 10);
-        if (dias > 0) {
-            var rango = fechas.rangoDesdeDias(dias);
-            if (controles.desde) controles.desde.value = rango.desde;
-            if (controles.hasta) controles.hasta.value = rango.hasta;
+        if (periodo === "0" || periodo === "hoy") {
+            var hoy = fechas.rangoHoy();
+            if (controles.desde) controles.desde.value = hoy.desde;
+            if (controles.hasta) controles.hasta.value = hoy.hasta;
+        } else {
+            var dias = parseInt(periodo, 10);
+            if (dias > 0) {
+                var rango = fechas.rangoDesdeDias(dias);
+                if (controles.desde) controles.desde.value = rango.desde;
+                if (controles.hasta) controles.hasta.value = rango.hasta;
+            }
         }
         marcarCampoSoloLectura(controles.desde, true);
         marcarCampoSoloLectura(controles.hasta, true);
