@@ -79,3 +79,10 @@ slqs/
 Docs/
 Docs/**/bin/
 Docs/**/obj/
+
+#tools
+tools/
+.tools/
+
+*.py
+*.bat
