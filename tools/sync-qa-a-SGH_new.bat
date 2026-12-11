@@ -11,12 +11,17 @@ rem  Uso:
 rem    cd ruta\a\NewRest_PORT
 rem    tools\sync-qa-a-SGH_new.bat
 rem
+rem  Rutas por defecto (misma carpeta Visual Studio source\repos):
+rem    Origen:  ...\source\repos\NewRest_PORT
+rem    Destino: ...\source\repos\SGH_new
+rem
 rem  Variables opcionales (antes de ejecutar):
-rem    set SYNC_WORK_DIR=D:\qa-sync
-rem    set SYNC_SOURCE_DIR=D:\otra\ruta\NewRest_PORT
-rem    set SYNC_SKIP_PUSH=1          rem solo commit local, sin push
-rem    set SYNC_RUN_BUILD=1          rem dotnet build al final
-rem    set SYNC_RUN_PUBLISH=1        rem dotnet publish (implica build)
+rem    set SYNC_DEST_DIR=D:\ruta\SGH_new
+rem    set SYNC_SOURCE_DIR=D:\ruta\NewRest_PORT
+rem    set SYNC_WORK_DIR=...             rem obsoleto: usa SYNC_DEST_DIR=%SYNC_WORK_DIR%\SGH_new
+rem    set SYNC_SKIP_PUSH=1              rem solo commit local, sin push
+rem    set SYNC_RUN_BUILD=1              rem dotnet build al final
+rem    set SYNC_RUN_PUBLISH=1            rem dotnet publish (implica build)
 rem ============================================================================
 
 set "SOURCE_BRANCH=fix/observaciones-qa-2026-12-10"
@@ -25,16 +30,24 @@ set "DEST_REMOTE=https://github.com/francisco-palacios-newrest/SGH_new.git"
 set "COMMIT_PIN=15d6d25"
 set "COMMIT_MSG=fix(qa): observaciones checklist 2026-12-10 (desde NewRest_PORT 15d6d25)"
 
-if not defined SYNC_WORK_DIR set "SYNC_WORK_DIR=%USERPROFILE%\qa-sync-sgh-new"
 if not defined SYNC_SOURCE_DIR set "SYNC_SOURCE_DIR=%~dp0.."
-
 call :normalize_path SYNC_SOURCE_DIR
-call :normalize_path SYNC_WORK_DIR
+
+if not defined SYNC_DEST_DIR (
+    if defined SYNC_WORK_DIR (
+        set "SYNC_DEST_DIR=!SYNC_WORK_DIR!\SGH_new"
+    ) else (
+        set "SYNC_DEST_DIR=!SYNC_SOURCE_DIR!\..\SGH_new"
+    )
+)
+call :normalize_path SYNC_DEST_DIR
+
+set "SYNC_TEMP_DIR=!SYNC_DEST_DIR!\.qa-sync-temp"
 
 echo.
 echo === Sync QA: NewRest_PORT -^> SGH_new ===
 echo Origen:  "!SYNC_SOURCE_DIR!"  rama %SOURCE_BRANCH%
-echo Destino: "!SYNC_WORK_DIR!\SGH_new"  rama %DEST_BRANCH%
+echo Destino: "!SYNC_DEST_DIR!"  rama %DEST_BRANCH%
 echo.
 
 where git >nul 2>&1
@@ -72,9 +85,7 @@ if not defined COMMIT_SHA (
 echo       Commit a volcar: !COMMIT_SHA!
 popd
 
-if not exist "!SYNC_WORK_DIR!" mkdir "!SYNC_WORK_DIR!"
-
-set "DEST_DIR=!SYNC_WORK_DIR!\SGH_new"
+set "DEST_DIR=!SYNC_DEST_DIR!"
 if exist "!DEST_DIR!\.git" (
     echo [2/7] Actualizando clon destino...
     pushd "!DEST_DIR!"
@@ -89,7 +100,7 @@ if exist "!DEST_DIR!\.git" (
 )
 
 echo [3/7] Respaldando appsettings del destino si existen...
-set "BACKUP_DIR=!SYNC_WORK_DIR!\backup-appsettings"
+set "BACKUP_DIR=!SYNC_TEMP_DIR!\backup-appsettings"
 if not exist "!BACKUP_DIR!" mkdir "!BACKUP_DIR!"
 if exist "!DEST_DIR!\SGH.Web\appsettings.Development.json" (
     copy /Y "!DEST_DIR!\SGH.Web\appsettings.Development.json" "!BACKUP_DIR!\" >nul
@@ -99,7 +110,8 @@ if exist "!DEST_DIR!\SGH.Web\appsettings.json" (
 )
 
 echo [4/7] Volcando arbol git archive desde origen...
-set "ARCHIVE=!SYNC_WORK_DIR!\qa-archive.tar"
+if not exist "!SYNC_TEMP_DIR!" mkdir "!SYNC_TEMP_DIR!"
+set "ARCHIVE=!SYNC_TEMP_DIR!\qa-archive.tar"
 if exist "!ARCHIVE!" del /f /q "!ARCHIVE!"
 
 pushd "!SYNC_SOURCE_DIR!"
