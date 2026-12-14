@@ -132,7 +132,13 @@ builder.Services.AddAuthorization(opciones =>
         politica.RequireAuthenticatedUser()
             .AddRequirements(
                 new PerfilAutorizacionRequirement(false),
-                new MenuAccesoRequirement(MenuClaves.Inventarios)));
+                new MenuAccesoRequirement(
+                    MenuClaves.Inventarios,
+                    MenuClaves.InventarioCaptura,
+                    MenuClaves.InventarioHistorial,
+                    MenuClaves.InventarioMis,
+                    MenuClaves.InventarioExportacion,
+                    MenuClaves.InventarioCatalogo)));
     opciones.AddPolicy(PoliticasAplicacion.GestionarCodigosQr, politica =>
         politica.RequireAuthenticatedUser()
             .AddRequirements(

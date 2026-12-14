@@ -4,6 +4,14 @@ import { crearAvisos } from "../core/avisos.js";
 import { crearPanelLateral } from "../core/panel-lateral.js";
 import { crearTablas } from "../core/tablas.js";
 
+export const configuracionesInventario = {
+    inventariocaptura: { titulo: "Captura QR", vista: "captura" },
+    inventariohistorial: { titulo: "Historial", vista: "historial", listar: "listar" },
+    inventariomis: { titulo: "Mis inventarios", vista: "historial", listar: "miscinventarios" },
+    inventarioexportacion: { titulo: "Exportación", vista: "exportacion" },
+    inventariocatalogo: { titulo: "Ítems de inventario", vista: "catalogo" }
+};
+
 const endpoint = "/Inventario/Mid/MidInventarios.cs";
 const colaKey = "sgh.inventario.pendientes.v1";
 const el = (id) => document.getElementById(id);
@@ -17,9 +25,6 @@ let fechaInventario = "";
 let inventarioEnEdicion = null;
 let escaner = null;
 let almacenamientoDisponible = true;
-let listadoActual = "listar";
-let tablaInventarios;
-let historialCargado = false;
 
 function pendientes() {
     const raw = localStorage.getItem(colaKey);
@@ -31,7 +36,9 @@ function pendientes() {
 
 function guardarCola(filas) {
     localStorage.setItem(colaKey, JSON.stringify(filas));
-    el("inventario-pendientes").textContent = String(filas.length);
+    document.querySelectorAll("[data-inventario-pendientes]").forEach(function (nodo) {
+        nodo.textContent = String(filas.length);
+    });
 }
 
 function mensaje(texto, error = false) {
@@ -408,10 +415,11 @@ async function guardar() {
     }
 }
 
-function inicializarTabla() {
-    const contenedor = el("inventario-tabla");
+function inicializarTabla(raiz) {
+    const contenedor = raiz.querySelector("[data-inventario-tabla]");
+    if (!contenedor || contenedor.dataset.inventarioTablaLista) return;
     contenedor.append(tablas.crear(null, "inventario"));
-    tablaInventarios = tablas.inicializar(contenedor, [
+    const tablaInventarios = tablas.inicializar(contenedor, [
         { data: "fecha", responsivePriority: 1 },
         { data: "habitacion", responsivePriority: 2 },
         { data: "usuario", responsivePriority: 3 },
@@ -425,34 +433,41 @@ function inicializarTabla() {
         }
     ], [[0, "desc"]]);
     contenedor._tabla = tablaInventarios;
+    contenedor.dataset.inventarioTablaLista = "1";
     contenedor.addEventListener("click", evento => {
         const control = evento.target.closest("button[data-accion]");
         if (!control) return;
         const id = Number(control.dataset.id);
         const accion = control.dataset.accion;
+        const moduloRaiz = contenedor.closest(".modulo-inventario");
         if (accion === "editar") editarInventario(id).catch(e => mensaje(e.message, true));
         if (accion === "detalle") detalle(id).catch(e => mensaje(e.message, true));
-        if (accion === "eliminar") eliminarInventario(id).catch(e => mensaje(e.message, true));
+        if (accion === "eliminar") eliminarInventario(id, moduloRaiz).catch(e => mensaje(e.message, true));
     });
+    raiz._inventarioTabla = contenedor;
 }
 
-async function listar(opcion) {
-    listadoActual = opcion;
+async function listar(opcion, raiz) {
+    if (!raiz) return;
+    raiz._inventarioListadoActual = opcion;
+    const contenedor = raiz._inventarioTabla || raiz.querySelector("[data-inventario-tabla]");
+    if (!contenedor) return;
     const filas = await post({ opcion });
-    tablas.pintar(el("inventario-tabla"), filas, fila => ({
+    tablas.pintar(contenedor, filas, fila => ({
         id: fila.id,
         fecha: fila.fecha,
         habitacion: fila.habitacion,
         usuario: fila.usuario,
         acciones: fila
     }));
-    historialCargado = true;
+    raiz.dataset.inventarioHistorialCargado = "1";
 }
 
-async function eliminarInventario(id) {
+async function eliminarInventario(id, raiz) {
     if (!confirm("¿Eliminar este inventario?")) return;
     await post({ opcion: "eliminar", id });
-    await listar(listadoActual);
+    const opcion = raiz?._inventarioListadoActual || raiz?.dataset?.inventarioListar || "listar";
+    await listar(opcion, raiz);
     mensaje("Inventario eliminado.");
 }
 
@@ -726,45 +741,53 @@ function prepararInformeImpresion(filas, standard, fecha) {
     window.addEventListener("afterprint", () => { destino.hidden = true; }, { once: true });
 }
 
-function activarSolapa(nombre) {
-    document.querySelectorAll("[data-inventario-tab]").forEach(botonTab => {
-        const activo = botonTab.dataset.inventarioTab === nombre;
-        botonTab.setAttribute("aria-selected", String(activo));
-        botonTab.tabIndex = activo ? 0 : -1;
-    });
-    document.querySelectorAll("[data-inventario-seccion]").forEach(seccion => {
-        seccion.hidden = seccion.dataset.inventarioSeccion !== nombre;
-    });
-    if (nombre === "historial" && !historialCargado) {
-        listar("listar").catch(e => mensaje(e.message, true));
-    }
-}
-
-function iniciar() {
-    inicializarTabla();
+export function inicializarModuloInventario(raiz) {
+    if (!raiz || raiz.dataset.inventarioListo === "1") return;
+    const vista = raiz.dataset.inventarioVista || "captura";
     try { guardarCola(pendientes()); }
     catch (e) { almacenamientoDisponible = false; mensaje(e.message, true); }
 
-    document.querySelectorAll("[data-inventario-tab]").forEach(botonTab => {
-        botonTab.addEventListener("click", () => activarSolapa(botonTab.dataset.inventarioTab));
-        botonTab.addEventListener("keydown", evento => {
-            if (evento.key !== "ArrowLeft" && evento.key !== "ArrowRight") return;
-            const botones = Array.from(document.querySelectorAll("[data-inventario-tab]"));
-            const indice = botones.indexOf(botonTab);
-            const siguiente = botones[(indice + (evento.key === "ArrowRight" ? 1 : botones.length - 1)) % botones.length];
-            siguiente.focus();
-            siguiente.click();
-        });
-    });
-    el("inventario-abrir-captura").addEventListener("click", () => abrirCaptura().catch(e => mensaje(e.message, true)));
-    el("inventario-listar").addEventListener("click", () => listar("listar").catch(e => mensaje(e.message, true)));
-    el("inventario-mios").addEventListener("click", () => listar("miscinventarios").catch(e => mensaje(e.message, true)));
-    el("inventario-sincronizar").addEventListener("click", () => sincronizar().catch(e => mensaje(e.message, true)));
-    el("inventario-abrir-catalogo").addEventListener("click", () => abrirCatalogoItems().catch(e => mensaje(e.message, true)));
-    el("inventario-abrir-informe").addEventListener("click", () => abrirInforme().catch(e => mensaje(e.message, true)));
-    el("panel-cerrar").addEventListener("click", cerrarPanel);
-    panel.velo.addEventListener("click", cerrarPanel);
-    window.addEventListener("beforeunload", () => detenerEscaner(escaner));
+    if (vista === "captura") {
+        raiz.querySelector("[data-inventario-abrir-captura]")
+            ?.addEventListener("click", () => abrirCaptura().catch(e => mensaje(e.message, true)));
+    } else if (vista === "historial") {
+        inicializarTabla(raiz);
+        const listarDefecto = raiz.dataset.inventarioListar || "listar";
+        raiz.querySelector("[data-inventario-listar]")
+            ?.addEventListener("click", () => listar("listar", raiz).catch(e => mensaje(e.message, true)));
+        raiz.querySelector("[data-inventario-mios]")
+            ?.addEventListener("click", () => listar("miscinventarios", raiz).catch(e => mensaje(e.message, true)));
+        raiz.querySelector("[data-inventario-sincronizar]")
+            ?.addEventListener("click", () => sincronizar().catch(e => mensaje(e.message, true)));
+        listar(listarDefecto, raiz).catch(e => mensaje(e.message, true));
+    } else if (vista === "exportacion") {
+        raiz.querySelector("[data-inventario-abrir-informe]")
+            ?.addEventListener("click", () => abrirInforme().catch(e => mensaje(e.message, true)));
+    } else if (vista === "catalogo") {
+        raiz.querySelector("[data-inventario-abrir-catalogo]")
+            ?.addEventListener("click", () => abrirCatalogoItems().catch(e => mensaje(e.message, true)));
+    }
+
+    raiz.dataset.inventarioListo = "1";
+    raiz._destruirInventario = function () {
+        detenerEscaner(escaner);
+        escaner = null;
+        const contenedor = raiz._inventarioTabla;
+        if (contenedor && contenedor._tabla) {
+            contenedor._tabla.destroy();
+            contenedor._tabla = null;
+        }
+        delete raiz.dataset.inventarioListo;
+        delete raiz.dataset.inventarioHistorialCargado;
+        delete raiz._inventarioTabla;
+        delete raiz._destruirInventario;
+    };
 }
 
-iniciar();
+export function destruirModuloInventario(raiz) {
+    if (raiz && typeof raiz._destruirInventario === "function") raiz._destruirInventario();
+}
+
+if (!document.getElementById("solapas")) {
+    window.addEventListener("beforeunload", () => detenerEscaner(escaner));
+}

@@ -34,5 +34,10 @@ public static class MenuClaves
     public const string Articulos = "articulos";
     public const string EstadosArticulo = "estadosarticulo";
     public const string Inventarios = "inventarios";
+    public const string InventarioCaptura = "inventariocaptura";
+    public const string InventarioHistorial = "inventariohistorial";
+    public const string InventarioMis = "inventariomis";
+    public const string InventarioExportacion = "inventarioexportacion";
+    public const string InventarioCatalogo = "inventariocatalogo";
     public const string CodigosQr = "codigosQr";
 }
