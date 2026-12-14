@@ -656,8 +656,8 @@ export function crearSolicitud(d) {
                 var p = normalizarCodigoSexo(generoPasajero);
                 var h = normalizarCodigoSexo(sexoHabitacion) || "MIXTO";
                 if (!p) return h === "MIXTO";
-                if (p === "O" || p === "MIXTO") return h === "MIXTO";
-                if (h === "MIXTO") return p === "M" || p === "F";
+                if (p === "O" || p === "MIXTO") return h === "MIXTO" || h === "O";
+                if (h === "MIXTO" || h === "O") return p === "M" || p === "F" || p === "O" || p === "MIXTO";
                 return h === p;
             }
             function prioridadHabitacionParaPasajero(habitacion, generoPasajero) {

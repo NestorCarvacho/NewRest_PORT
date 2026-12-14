@@ -31,7 +31,17 @@ BEGIN
         h.BanoId,
         b.CodigoNombre AS BanoNombre,
         CAST(ISNULL(h.PermiteUsoPorTurnos, CASE WHEN h.MinutosMin > 0 OR h.MinutosMax > 0 THEN 1 ELSE 0 END) AS bit) AS PermiteUsoPorTurnos,
-        CAST(ISNULL(h.PermiteUsoExclusivo, CASE WHEN h.PersonasCantidadMax >= h.CantidadCamas AND h.CantidadCamas > 0 THEN 1 ELSE 0 END) AS bit) AS PermiteUsoExclusivo
+        CAST(ISNULL(h.PermiteUsoExclusivo, CASE WHEN h.PersonasCantidadMax >= h.CantidadCamas AND h.CantidadCamas > 0 THEN 1 ELSE 0 END) AS bit) AS PermiteUsoExclusivo,
+        (
+            SELECT TOP 1 RTRIM(ISNULL(e.Nombre, N'')) + N' - ' + RTRIM(ISNULL(a.Nombre, N''))
+            FROM dbo.Reservas AS r WITH (NOLOCK)
+            INNER JOIN dbo.AreasEmpresa AS a WITH (NOLOCK) ON a.Id = r.AreaEmpresaContratistaId
+            INNER JOIN dbo.Empresas AS e WITH (NOLOCK) ON e.Id = a.EmpresaId
+            WHERE r.HabitacionId = h.Id
+              AND r.CampamentoId = @CampamentoId
+              AND r.Estado IN (N'A', N'P')
+            ORDER BY r.FechaLlegada DESC, r.Id DESC
+        ) AS GrupoEmpresa
     FROM dbo.Habitaciones AS h WITH (NOLOCK)
     INNER JOIN dbo.Modulos AS m WITH (NOLOCK) ON m.Id = h.ModuloId
     INNER JOIN dbo.Pabellones AS p WITH (NOLOCK) ON p.Id = m.PabellonId
@@ -196,9 +206,10 @@ BEGIN
             SELECT 1 FROM dbo.Banos AS b
             WHERE b.Id = @BanoId
               AND NOT (
-                    b.TipoSexo IN ('MIXTO', 'M', 'F')
-                    OR (b.TipoSexo IN ('HOMBRE', 'M') AND @Sexo IN ('M', 'MIXTO', 'HOMBRE'))
-                    OR (b.TipoSexo IN ('MUJER', 'F') AND @Sexo IN ('F', 'MIXTO', 'MUJER'))
+                    (UPPER(b.TipoSexo) = N'MIXTO' AND UPPER(@Sexo) IN (N'M', N'F', N'MIXTO', N'O', N'HOMBRE', N'MUJER', N'OTROS'))
+                    OR (UPPER(@Sexo) IN (N'O', N'MIXTO', N'OTROS') AND UPPER(b.TipoSexo) = N'MIXTO')
+                    OR (UPPER(b.TipoSexo) IN (N'HOMBRE', N'M') AND UPPER(@Sexo) IN (N'M', N'MIXTO', N'HOMBRE'))
+                    OR (UPPER(b.TipoSexo) IN (N'MUJER', N'F') AND UPPER(@Sexo) IN (N'F', N'MIXTO', N'MUJER'))
                   ))
         BEGIN
             SET @Mensaje = N'RN-02: El sexo de la habitación no es compatible con el baño.';

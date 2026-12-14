@@ -30,6 +30,45 @@ public class ReglasReservaTests
     }
 
     [Fact]
+    public void MovimientoRespetaFechasDeEstadia()
+    {
+        var salida = "18/12/2026";
+        var checkIn = "14/12/2026 08:00";
+
+        Assert.Null(ReglasReserva.ValidarFechaMovimientoConEstadia(
+            new DateTime(2026, 12, 14, 10, 0, 0),
+            ReglasReserva.CheckIn,
+            "14/12/2026",
+            salida,
+            null));
+
+        Assert.Equal(
+            "La fecha de check-in no puede ser posterior a la fecha de salida.",
+            ReglasReserva.ValidarFechaMovimientoConEstadia(
+                new DateTime(2026, 12, 19, 10, 0, 0),
+                ReglasReserva.CheckIn,
+                "14/12/2026",
+                salida,
+                null));
+
+        Assert.Null(ReglasReserva.ValidarFechaMovimientoConEstadia(
+            new DateTime(2026, 12, 17, 10, 0, 0),
+            ReglasReserva.CheckOut,
+            "14/12/2026",
+            salida,
+            checkIn));
+
+        Assert.Equal(
+            "La fecha de check-out no puede ser anterior al check-in.",
+            ReglasReserva.ValidarFechaMovimientoConEstadia(
+                new DateTime(2026, 12, 13, 10, 0, 0),
+                ReglasReserva.CheckOut,
+                "14/12/2026",
+                salida,
+                checkIn));
+    }
+
+    [Fact]
     public void AnularRechazaReservasCerradas()
     {
         Assert.Null(ReglasReserva.ValidarAnular(5, ReglasReserva.EstadoAsignada));
