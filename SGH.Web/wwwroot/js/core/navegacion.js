@@ -68,6 +68,18 @@ export function crearNavegacion(dependencias) {
                 }
                 return;
             }
+            if (dependencias.modulos[id].modo === "inventario") {
+                if (!nodo.dataset.lista) {
+                    nodo.dataset.lista = "1";
+                    try {
+                        dependencias.inicializarInventario(nodo);
+                    } catch (error) {
+                        delete nodo.dataset.lista;
+                        dependencias.mostrarEstado(nodo, error.message);
+                    }
+                }
+                return;
+            }
             if (!window.DataTable) {
                 if (dependencias.mostrarEstado) dependencias.mostrarEstado(nodo, "No se cargó la tabla (DataTables). Compruebe la conexión e recargue la página.");
                 return;
@@ -107,6 +119,9 @@ export function crearNavegacion(dependencias) {
         if (dependencias.cancelarCargaNodo) dependencias.cancelarCargaNodo(nodo);
         if (dependencias.modulos[id].modo === "maestrosOperativos" && dependencias.destruirMaestroOperativo) {
             dependencias.destruirMaestroOperativo(nodo);
+        }
+        if (dependencias.modulos[id].modo === "inventario" && dependencias.destruirInventario) {
+            dependencias.destruirInventario(nodo);
         }
         dependencias.mostrarEstado(nodo, "");
         dependencias.destruirTabla(nodo);

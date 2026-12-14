@@ -1,7 +1,7 @@
-.pagina-modulo-inventario {
+.modulo-inventario.pagina-modulo-inventario {
   max-width: 100rem;
   margin: 0 auto;
-  padding: 1.4rem clamp(1rem, 2vw, 2rem) 2.5rem;
+  padding: 0.5rem 0 1.5rem;
 }
 
 .inventario-cabecera {
