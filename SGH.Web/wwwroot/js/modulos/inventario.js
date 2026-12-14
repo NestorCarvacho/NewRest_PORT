@@ -429,7 +429,7 @@ function inicializarTabla(raiz) {
             searchable: false,
             responsivePriority: 4,
             render: (_valor, tipo, fila) => tipo !== "display" ? "" :
-                `<div class="inventario-acciones-tabla"><button type="button" class="boton-secundario" data-accion="editar" data-id="${Number(fila.id)}">Editar</button><button type="button" class="boton-secundario" data-accion="detalle" data-id="${Number(fila.id)}">Detalle</button><button type="button" class="inventario-boton-peligro" data-accion="eliminar" data-id="${Number(fila.id)}">Eliminar</button></div>`
+                `<div class="inventario-acciones-tabla"><button type="button" class="boton-secundario" data-accion="editar" data-id="${Number(fila.id)}">Editar</button><button type="button" class="boton-secundario" data-accion="detalle" data-id="${Number(fila.id)}">Detalle</button><button type="button" class="boton-peligro" data-accion="eliminar" data-id="${Number(fila.id)}">Eliminar</button></div>`
         }
     ], [[0, "desc"]]);
     contenedor._tabla = tablaInventarios;
