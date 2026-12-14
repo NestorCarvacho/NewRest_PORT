@@ -3,7 +3,9 @@ setlocal EnableExtensions EnableDelayedExpansion
 
 rem ============================================================================
 rem  Sincroniza NewRest_PORT (rama fix/observaciones-qa-2026-12-10) hacia
-rem  francisco-palacios-newrest/SGH_new (rama FIX/observaciones-qa-2026-12-11).
+rem  francisco-palacios-newrest/SGH_new (rama fix/observaciones-qa-2026-12-11).
+rem  Usar solo minusculas en DEST_BRANCH: en Windows dos ramas que solo difieren
+rem  en mayusculas rompen fetch/pull (origin/FIX/... vs origin/fix/...).
 rem
 rem  Requisitos: Git para Windows (git + tar en PATH), acceso push al repo destino.
 rem
@@ -26,7 +28,7 @@ rem    set SYNC_COMMIT_PIN=3d82ff2       rem fijar commit; omitir = ultimo de la
 rem ============================================================================
 
 set "SOURCE_BRANCH=fix/observaciones-qa-2026-12-10"
-set "DEST_BRANCH=FIX/observaciones-qa-2026-12-11"
+set "DEST_BRANCH=fix/observaciones-qa-2026-12-11"
 set "DEST_REMOTE=https://github.com/francisco-palacios-newrest/SGH_new.git"
 rem Opcional: set SYNC_COMMIT_PIN=3d82ff2 para fijar un commit; si no, usa la punta de SOURCE_BRANCH
 set "COMMIT_MSG_PREFIX=fix(qa): sync desde NewRest_PORT"
