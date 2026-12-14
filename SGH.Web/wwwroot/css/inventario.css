@@ -12,8 +12,10 @@
 }
 
 .inventario-acciones-tabla .boton-secundario,
+.inventario-acciones-tabla .boton-peligro,
 .inventario-acciones-tabla .inventario-boton-peligro {
   min-height: 2rem;
+  height: auto;
   padding: 0 0.6rem;
   font-size: 0.78rem;
 }
