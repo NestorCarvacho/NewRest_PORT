@@ -9,76 +9,43 @@
         _ => "captura"
     };
     var listarOpcion = moduloId == "inventariomis" ? "miscinventarios" : "listar";
-    var titulos = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-    {
-        ["inventariocaptura"] = "Captura QR",
-        ["inventariohistorial"] = "Historial de inventarios",
-        ["inventariomis"] = "Mis inventarios",
-        ["inventarioexportacion"] = "Exportación",
-        ["inventariocatalogo"] = "Ítems de inventario"
-    };
-    var titulo = titulos.TryGetValue(moduloId, out var t) ? t : "Inventario de habitación";
 }
-<section class="modulo modulo-anclado modulo-inventario pagina-modulo-inventario"
+<section class="modulo modulo-anclado modulo-inventario modulo-inventario-@vista"
          data-id="@moduloId"
          data-inventario-vista="@vista"
          data-inventario-listar="@listarOpcion"
          hidden>
     <p class="modulo-estado" data-estado hidden role="status" aria-live="polite"></p>
 
-    @if (vista == "captura")
+    @if (vista == "historial")
     {
-        <div class="inventario-tarjeta">
-            <div>
-                <p class="inventario-ceja">Operaciones</p>
-                <h2>@titulo</h2>
-                <p>Escanee el QR o seleccione una habitación habilitada para el campamento.</p>
-            </div>
-            <button type="button" class="boton-primario" data-inventario-abrir-captura>Iniciar captura QR</button>
+        <div class="modulo-barra">
+            <button type="button" class="boton-secundario" data-inventario-listar data-etiqueta="Actualizar">Actualizar</button>
+            @if (moduloId == "inventariohistorial")
+            {
+                <button type="button" class="boton-secundario" data-inventario-mios data-etiqueta="Mis inventarios">Mis inventarios</button>
+            }
+            <button type="button" class="boton-secundario inventario-boton-pendientes" data-inventario-sincronizar>
+                Sincronizar pendientes (<span data-inventario-pendientes>0</span>)
+            </button>
         </div>
-    }
-    else if (vista == "historial")
-    {
-        <div class="inventario-tarjeta inventario-historial">
-            <div class="inventario-seccion-cabecera">
-                <div>
-                    <p class="inventario-ceja">Operaciones</p>
-                    <h2>@titulo</h2>
-                </div>
-                <div class="inventario-acciones">
-                    <button type="button" class="boton-secundario" data-inventario-listar>Actualizar listado</button>
-                    @if (moduloId == "inventariohistorial")
-                    {
-                        <button type="button" class="boton-secundario" data-inventario-mios>Mis inventarios</button>
-                    }
-                    <button type="button" class="boton-secundario inventario-boton-pendientes" data-inventario-sincronizar>
-                        Sincronizar pendientes (<span data-inventario-pendientes>0</span>)
-                    </button>
-                </div>
-            </div>
-            <div class="inventario-tabla-contenedor modulo-tabla-contenedor" data-inventario-tabla></div>
-        </div>
-    }
-    else if (vista == "exportacion")
-    {
-        <div class="inventario-tarjeta">
-            <div>
-                <p class="inventario-ceja">Operaciones</p>
-                <h2>@titulo</h2>
-                <p>Seleccione el estándar de habitación y la fecha, como en el informe legacy.</p>
-            </div>
-            <button type="button" class="boton-primario" data-inventario-abrir-informe>Abrir filtros del informe</button>
-        </div>
+        <div class="modulo-tabla-contenedor" data-inventario-tabla></div>
     }
     else
     {
-        <div class="inventario-tarjeta">
-            <div>
-                <p class="inventario-ceja">Operaciones</p>
-                <h2>@titulo</h2>
-                <p>Administre los ítems asociados a un estándar de habitación.</p>
-            </div>
-            <button type="button" class="boton-primario" data-inventario-abrir-catalogo>Administrar catálogo de ítems</button>
+        <div class="modulo-barra">
+            @if (vista == "captura")
+            {
+                <button type="button" class="boton-primario" data-inventario-abrir-captura>Iniciar captura QR</button>
+            }
+            else if (vista == "exportacion")
+            {
+                <button type="button" class="boton-primario" data-inventario-abrir-informe>Abrir filtros del informe</button>
+            }
+            else
+            {
+                <button type="button" class="boton-primario" data-inventario-abrir-catalogo>Administrar catálogo de ítems</button>
+            }
         </div>
     }
     <form hidden>@Html.AntiForgeryToken()</form>
