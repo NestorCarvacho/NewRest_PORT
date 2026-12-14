@@ -12,6 +12,7 @@ public sealed class ReglasSolicitudHabitacionTests
     [InlineData("M", "MIXTO", true)]
     [InlineData("F", "MIXTO", true)]
     [InlineData("O", "MIXTO", true)]
+    [InlineData("O", "O", true)]
     [InlineData("O", "M", false)]
     [InlineData(null, "M", false)]
     [InlineData(null, "MIXTO", true)]

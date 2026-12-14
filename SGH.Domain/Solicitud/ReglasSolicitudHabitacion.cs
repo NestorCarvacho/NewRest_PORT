@@ -18,9 +18,9 @@ public static class ReglasSolicitudHabitacion
         if (pasajero is null)
             return habitacion == "MIXTO";
         if (pasajero is "O" or "MIXTO")
-            return habitacion == "MIXTO";
-        if (habitacion == "MIXTO")
-            return pasajero is "M" or "F";
+            return habitacion is "MIXTO" or "O";
+        if (habitacion is "MIXTO" or "O")
+            return pasajero is "M" or "F" or "O" or "MIXTO";
         return habitacion == pasajero;
     }
 
@@ -30,7 +30,7 @@ public static class ReglasSolicitudHabitacion
         var habitacion = ReglasHabitacion.NormalizarCodigoSexo(sexoHabitacion);
         if (NormalizarGeneroPasajero(generoPasajero) is null)
         {
-            if (habitacion == "MIXTO")
+            if (habitacion is "MIXTO" or "O")
                 return null;
             return SinGeneroSoloMixto;
         }

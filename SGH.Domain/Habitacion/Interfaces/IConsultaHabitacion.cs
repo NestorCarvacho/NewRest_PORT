@@ -27,7 +27,8 @@ public sealed record HabitacionListada(
     int? BanoId,
     string? BanoNombre,
     bool PermiteUsoPorTurnos,
-    bool PermiteUsoExclusivo);
+    bool PermiteUsoExclusivo,
+    string? GrupoEmpresa);
 
 public sealed record HabitacionDetalle(
     int Id,

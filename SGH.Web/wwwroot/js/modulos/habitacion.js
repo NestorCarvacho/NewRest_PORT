@@ -27,6 +27,33 @@ function opcionesTipoSexoBano() {
     ];
 }
 
+function mapaEtiquetasSexoDesdeCatalogo(catalogo) {
+    var mapa = {};
+    (catalogo && catalogo.sexos ? catalogo.sexos : []).forEach(function (item) {
+        var codigo = String(item.codigo != null ? item.codigo : item.id || "").trim().toUpperCase();
+        var texto = item.etiqueta || item.text || codigo;
+        if (!codigo) return;
+        mapa[codigo] = texto;
+    });
+    return mapa;
+}
+
+function etiquetaGeneroDesdeCodigo(codigo, catalogo) {
+    if (codigo == null || String(codigo).trim() === "") return "";
+    var mapa = mapaEtiquetasSexoDesdeCatalogo(catalogo);
+    var u = String(codigo).trim().toUpperCase();
+    if (mapa[u]) return mapa[u];
+    if (u === "M" || u === "HOMBRE" || u === "MASCULINO") return mapa.M || mapa.HOMBRE || "Hombre";
+    if (u === "F" || u === "MUJER" || u === "FEMENINO") return mapa.F || mapa.MUJER || "Mujer";
+    if (u === "O" || u === "OTROS") return mapa.O || mapa.OTROS || "Otros";
+    if (u === "MIXTO") return mapa.MIXTO || "Mixto";
+    return String(codigo);
+}
+
+function etiquetaGeneroBano(tipoSexo, catalogo) {
+    return etiquetaGeneroDesdeCodigo(tipoSexo, catalogo);
+}
+
 
 export function crearHabitacion(dependencias) {
     function mid(opcion, datos, enviarMid) {
@@ -213,10 +240,12 @@ export function crearHabitacion(dependencias) {
     }
 
     function filaHabitacion(fila) {
+        var catalogo = obtenerCatalogo();
         return {
             acciones: fila,
             codigo: fila.nombre || "",
-            sexo: fila.sexo || "",
+            grupoEmpresa: (fila.grupoEmpresa && String(fila.grupoEmpresa).trim()) ? fila.grupoEmpresa : "—",
+            sexo: etiquetaGeneroDesdeCodigo(fila.sexo, catalogo),
             bano: fila.banoNombre || "—",
             pabellon: fila.pabellonNombre || "",
             modulo: fila.moduloNombre || "",
@@ -234,7 +263,7 @@ export function crearHabitacion(dependencias) {
             id: fila.id,
             nombreFantasia: fila.codigoNombre || "",
             piso: fila.ubicacion || "",
-            genero: fila.tipoSexo || "",
+            genero: etiquetaGeneroBano(fila.tipoSexo, obtenerCatalogo()),
             estado: fila.estado || "",
             habitaciones: fila.habitacionesVinculadas || 0,
             _fila: fila
@@ -289,7 +318,7 @@ export function crearHabitacion(dependencias) {
                 return columnaAcciones(crearAcciones, modo);
             });
         }
-        return ["acciones", "codigo", "sexo", "bano", "pabellon", "modulo", "camas", "habilitadas", "estadoHab", "activo"].map(function (clave) {
+        return ["acciones", "codigo", "grupoEmpresa", "sexo", "bano", "pabellon", "modulo", "camas", "habilitadas", "estadoHab", "activo"].map(function (clave) {
             if (clave !== "acciones") return columnaDatos(clave);
             return columnaAcciones(crearAcciones, modo);
         });
