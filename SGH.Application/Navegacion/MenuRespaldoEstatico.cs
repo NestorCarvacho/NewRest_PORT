@@ -24,6 +24,7 @@ internal static class MenuRespaldoEstatico
             gestion.Add(Item("Historial inventarios", MenuClaves.InventarioHistorial, null));
             gestion.Add(Item("Mis inventarios", MenuClaves.InventarioMis, null));
             gestion.Add(Item("Ítems de inventario", MenuClaves.InventarioCatalogo, null));
+            gestion.Add(Item("Exportar inventario", MenuClaves.InventarioExportacion, null));
         }
 
         var grupos = new List<MenuGrupoVm>
