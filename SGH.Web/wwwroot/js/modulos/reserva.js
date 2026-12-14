@@ -148,8 +148,10 @@ export function crearReserva(dependencias) {
             deshabilitado: bloqueada,
             soloLectura: bloqueada
         }));
-        var form = dependencias.formulario([
-            dependencias.seccion("Asignación", [
+        var camposAsignacion = [];
+        var campoIdReserva = dependencias.campoIdCreacion ? dependencias.campoIdCreacion(fila.id) : null;
+        if (campoIdReserva) camposAsignacion.push(campoIdReserva);
+        camposAsignacion.push(
                 dependencias.campo("areaId", "Grupo Empresa", "select", dependencias.aOpcion(catalogo.grupos), { sinVacio: false, deshabilitado: true, valor: fila.areaId }),
                 dependencias.campo("habitacionUtilizada", "Habitación utilizada", "text", [], {
                     soloLectura: true,
@@ -166,7 +168,9 @@ export function crearReserva(dependencias) {
                     valor: fila.habitacionId || ""
                 }),
                 dependencias.campo("turnoId", "Turno", "select", dependencias.aOpcion(catalogo.turnos), { deshabilitado: true, valor: fila.turnoId || "" })
-            ]),
+        );
+        var form = dependencias.formulario([
+            dependencias.seccion("Asignación", camposAsignacion),
             dependencias.seccion("Estado", camposEstado)
         ], soloConsulta ? "Cerrar" : "Guardar", true, soloConsulta ? null : function (datos) {
             return dependencias.enviar("/Reserva/Mid/MidReservas.cs", {
@@ -375,8 +379,17 @@ export function crearReserva(dependencias) {
         return valor != null && String(valor).trim() !== "";
     }
 
+    function idReservaSeleccion(id) {
+        var numero = Number(id);
+        return Number.isFinite(numero) ? numero : id;
+    }
+
     function registroDesdeMapeada(mapeada, celda) {
         if (mapeada && mapeada._fila) return mapeada._fila;
+        if (mapeada && mapeada.seleccionMasiva && mapeada.seleccionMasiva.estadoNumero !== undefined) {
+            return mapeada.seleccionMasiva;
+        }
+        if (mapeada && mapeada.acciones && mapeada.acciones.estadoNumero !== undefined) return mapeada.acciones;
         if (mapeada && mapeada.estadoNumero !== undefined) return mapeada;
         if (celda && celda.estadoNumero !== undefined) return celda;
         return null;
@@ -442,10 +455,14 @@ export function crearReserva(dependencias) {
         if (typeof modulo._actualizarEncabezadoSeleccionMasiva === "function") modulo._actualizarEncabezadoSeleccionMasiva();
     }
 
-    function filasElegiblesMasivo(api, modo, modulo) {
+    function opcionesFilasTabla(soloPaginaActual) {
+        return soloPaginaActual ? { page: "current", search: "applied" } : { search: "applied" };
+    }
+
+    function filasElegiblesMasivo(api, modo, modulo, soloPaginaActual) {
         var filas = [];
         if (!api) return filas;
-        api.rows({ search: "applied" }).every(function () {
+        api.rows(opcionesFilasTabla(soloPaginaActual === true)).every(function () {
             var registro = registroDesdeMapeada(this.data());
             if (!registro) return;
             var tipo = tipoSeleccionFila(registro, modulo);
@@ -456,21 +473,39 @@ export function crearReserva(dependencias) {
         return filas;
     }
 
-    function modoMasivoPorDefecto(api) {
-        var hayCheckIn = false;
-        var hayCheckOut = false;
-        var hayFinalizar = false;
-        api.rows({ search: "applied" }).every(function () {
+    function modoMasivoPorDefecto(api, soloPaginaActual) {
+        var conteos = { I: 0, O: 0, F: 0, N: 0 };
+        api.rows(opcionesFilasTabla(soloPaginaActual === true)).every(function () {
             var registro = registroDesdeMapeada(this.data());
+            if (!registro) return;
             var tipo = tipoSeleccionFila(registro, null);
-            if (tipo === "I") hayCheckIn = true;
-            if (tipo === "O") hayCheckOut = true;
-            if (tipo === "F") hayFinalizar = true;
+            if (tipo) conteos[tipo]++;
         });
-        if (hayCheckIn && !hayCheckOut) return "I";
-        if (!hayCheckIn && hayCheckOut) return "O";
-        if (hayFinalizar) return "F";
+        if (conteos.I > 0) return "I";
+        if (conteos.O > 0) return "O";
+        if (conteos.F > 0) return "F";
+        if (conteos.N > 0) return "N";
         return null;
+    }
+
+    function manejarCambioSeleccionTodo(nodo, api, checkbox) {
+        if (!nodo._seleccionReserva) nodo._seleccionReserva = new Set();
+        if (checkbox.checked) {
+            var modo = nodo._modoSeleccionMasiva || modoMasivoPorDefecto(api, true);
+            if (!modo) {
+                checkbox.checked = false;
+                dependencias.mostrarAviso("No hay reservas elegibles para selección masiva en esta página.", "warning");
+                return;
+            }
+            nodo._modoSeleccionMasiva = modo;
+            filasElegiblesMasivo(api, modo, nodo, true).forEach(function (registro) {
+                nodo._seleccionReserva.add(idReservaSeleccion(registro.id));
+            });
+        } else {
+            nodo._seleccionReserva.clear();
+            nodo._modoSeleccionMasiva = null;
+        }
+        notificarCambioSeleccionMasiva(nodo);
     }
 
     // agregar soporte para finalizar masivo en la selección masiva
@@ -480,43 +515,24 @@ export function crearReserva(dependencias) {
         var th = thead.querySelector("th.col-seleccion-masiva") || thead.querySelector("th:first-child");
         if (!th) return;
         th.classList.add("col-seleccion-masiva");
-        if (th._seleccionMasivaEncabezadoListo) {
-            if (typeof nodo._actualizarEncabezadoSeleccionMasiva === "function") nodo._actualizarEncabezadoSeleccionMasiva();
-            return;
-        }
         th.replaceChildren();
         th.setAttribute("aria-label", "Seleccionar todas las reservas elegibles para check masivo");
         var checkbox = document.createElement("input");
         checkbox.type = "checkbox";
         checkbox.className = "seleccion-reserva seleccion-reserva-todo";
         checkbox.setAttribute("aria-label", "Seleccionar todas las reservas elegibles para check masivo");
-        checkbox.title = "Seleccionar todas las elegibles (check-in, check-out, finalizar o anular)";
-        checkbox.addEventListener("change", function () {
-            if (!nodo._seleccionReserva) nodo._seleccionReserva = new Set();
-            if (checkbox.checked) {
-                var modo = nodo._modoSeleccionMasiva || modoMasivoPorDefecto(api);
-                if (!modo) {
-                    checkbox.checked = false;
-                    return;
-                }
-                nodo._modoSeleccionMasiva = modo;
-                filasElegiblesMasivo(api, modo, nodo).forEach(function (registro) {
-                    nodo._seleccionReserva.add(registro.id);
-                });
-            } else {
-                nodo._seleccionReserva.clear();
-                nodo._modoSeleccionMasiva = null;
-            }
-            notificarCambioSeleccionMasiva(nodo);
-        });
+        checkbox.title = "Seleccionar todas las elegibles en esta página (check-in, check-out, finalizar o anular)";
         th.append(checkbox);
-        th._seleccionMasivaEncabezadoListo = true;
         nodo._checkboxSeleccionMasivaTodo = checkbox;
         nodo._actualizarEncabezadoSeleccionMasiva = function () {
             var cb = nodo._checkboxSeleccionMasivaTodo;
             if (!cb || !api) return;
-            var modo = nodo._modoSeleccionMasiva || modoMasivoPorDefecto(api);
-            var elegibles = filasElegiblesMasivo(api, modo, nodo);
+            if (!cb.isConnected) {
+                pintarEncabezadoSeleccionMasiva(nodo, api);
+                return;
+            }
+            var modo = nodo._modoSeleccionMasiva || modoMasivoPorDefecto(api, true);
+            var elegibles = filasElegiblesMasivo(api, modo, nodo, true);
             if (!elegibles.length) {
                 cb.checked = false;
                 cb.indeterminate = false;
@@ -525,7 +541,9 @@ export function crearReserva(dependencias) {
             }
             cb.disabled = false;
             var seleccion = nodo._seleccionReserva || new Set();
-            var marcadas = elegibles.filter(function (registro) { return seleccion.has(registro.id); }).length;
+            var marcadas = elegibles.filter(function (registro) {
+                return seleccion.has(idReservaSeleccion(registro.id));
+            }).length;
             cb.checked = marcadas > 0 && marcadas === elegibles.length;
             cb.indeterminate = marcadas > 0 && marcadas < elegibles.length;
         };
@@ -561,13 +579,14 @@ export function crearReserva(dependencias) {
         checkbox.type = "checkbox";
         checkbox.className = "seleccion-reserva";
         checkbox.setAttribute("aria-label", "Seleccionar reserva " + fila.id);
-        checkbox.checked = modulo._seleccionReserva.has(fila.id);
+        var idFila = idReservaSeleccion(fila.id);
+        checkbox.checked = modulo._seleccionReserva.has(idFila);
         checkbox.addEventListener("change", function () {
             if (checkbox.checked) {
                 if (!modulo._modoSeleccionMasiva) modulo._modoSeleccionMasiva = tipo;
-                modulo._seleccionReserva.add(fila.id);
+                modulo._seleccionReserva.add(idFila);
             } else {
-                modulo._seleccionReserva.delete(fila.id);
+                modulo._seleccionReserva.delete(idFila);
             }
             notificarCambioSeleccionMasiva(modulo);
         });
@@ -577,6 +596,14 @@ export function crearReserva(dependencias) {
     function enlazarTablaDraw(nodo, api, herramientas) {
         if (!api || !herramientas || nodo._reservaTablaDraw) return;
         nodo._reservaTablaDraw = true;
+        if (!nodo._seleccionMasivaTodoEnlazado) {
+            nodo._seleccionMasivaTodoEnlazado = true;
+            nodo.addEventListener("change", function (evento) {
+                var objetivo = evento.target;
+                if (!objetivo || !objetivo.classList || !objetivo.classList.contains("seleccion-reserva-todo")) return;
+                manejarCambioSeleccionTodo(nodo, api, objetivo);
+            });
+        }
         function repintarCeldasReserva() {
             var cuerpo = api.table().body();
             if (cuerpo) {

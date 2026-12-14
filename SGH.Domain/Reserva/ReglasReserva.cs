@@ -1,3 +1,4 @@
+using System.Globalization;
 using SGH.Domain.Alcance;
 
 namespace SGH.Domain.Reserva;
@@ -40,6 +41,44 @@ public static class ReglasReserva
 
         if (operacion is not (CheckIn or CheckOut))
             return "La operación no corresponde a un check-in ni a un check-out.";
+
+        return null;
+    }
+
+    public static DateTime? ParsearFechaListado(string? texto)
+    {
+        if (string.IsNullOrWhiteSpace(texto))
+            return null;
+
+        var cultura = CultureInfo.GetCultureInfo("es-CL");
+        if (DateTime.TryParseExact(texto.Trim(), ["dd/MM/yyyy HH:mm", "dd/MM/yyyy"], cultura, DateTimeStyles.None, out var fecha))
+            return fecha;
+
+        return DateTime.TryParse(texto, cultura, DateTimeStyles.None, out fecha) ? fecha : null;
+    }
+
+    public static string? ValidarFechaMovimientoConEstadia(
+        DateTime fechaMovimiento,
+        string? operacion,
+        string? llegadaTexto,
+        string? salidaTexto,
+        string? checkInTexto)
+    {
+        var salida = ParsearFechaListado(salidaTexto);
+        var checkIn = ParsearFechaListado(checkInTexto);
+        var diaMovimiento = fechaMovimiento.Date;
+
+        if (operacion == CheckIn && salida.HasValue && diaMovimiento > salida.Value.Date)
+            return "La fecha de check-in no puede ser posterior a la fecha de salida.";
+
+        if (operacion == CheckOut)
+        {
+            if (checkIn.HasValue && diaMovimiento < checkIn.Value.Date)
+                return "La fecha de check-out no puede ser anterior al check-in.";
+
+            if (salida.HasValue && diaMovimiento > salida.Value.Date)
+                return "La fecha de check-out no puede ser posterior a la fecha de salida.";
+        }
 
         return null;
     }

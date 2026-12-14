@@ -1,6 +1,6 @@
 {
-  "habitaciones": ["Acciones", "Código", "Género", "Baño", "Pabellón", "Módulo", "Camas", "Hab./total", "Estado hab.", "Activo"],
-  "banos": ["Acciones", "Código", "Ubicación", "Sexo", "Estado", "Habitaciones"],
+  "habitaciones": ["Acciones", "Código", "Grupo empresa", "Género", "Baño", "Pabellón", "Módulo", "Camas", "Hab./total", "Estado hab.", "Activo"],
+  "banos": ["Acciones", "Id", "Nombre fantasía", "Piso", "Género", "Estado", "Habitaciones"],
   "tiposcama": ["Acciones", "Nombre", "Medidas", "Camas", "Estado"],
   "reserva": ["", "Det.", "Acciones", "Pasajero", "N°", "Estado", "Llegada", "Salida", "Check In", "Check Out", "Fecha Reserva", "Grupo Empresa", "Habitación"],
   "solicitud": ["Acciones", "N°", "Fecha", "Grupo empresa", "Solicitante", "Estado"],

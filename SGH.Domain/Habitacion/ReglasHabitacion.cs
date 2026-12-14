@@ -48,6 +48,9 @@ public static class ReglasHabitacion
         return null;
     }
 
+    private static bool EsCategoriaMixta(string codigo) =>
+        codigo is "MIXTO" or "O";
+
     /// <summary>RN-02A: compatibilidad sexo habitación con tipo de sexo del baño (listado y guardado).</summary>
     public static bool SexoCompatibleBano(string? sexoHabitacion, string? tipoSexoBano)
     {
@@ -55,10 +58,10 @@ public static class ReglasHabitacion
             return false;
         var h = NormalizarCodigoSexo(sexoHabitacion);
         var b = NormalizarCodigoSexo(tipoSexoBano);
-        if (b == "MIXTO")
-            return h is "M" or "F" or "MIXTO";
-        if (h == "MIXTO")
-            return b == "MIXTO";
+        if (EsCategoriaMixta(b))
+            return h is "M" or "F" or "MIXTO" or "O";
+        if (EsCategoriaMixta(h))
+            return EsCategoriaMixta(b);
         if (b == "M")
             return h is "M" or "MIXTO";
         if (b == "F")
@@ -73,6 +76,8 @@ public static class ReglasHabitacion
             return true;
         var h = NormalizarCodigoSexo(sexoHabitacion);
         var c = NormalizarCodigoSexo(sexoComparar);
+        if (EsCategoriaMixta(h) && EsCategoriaMixta(c))
+            return true;
         if (h == "MIXTO" || c == "MIXTO")
             return true;
         return string.Equals(h, c, StringComparison.OrdinalIgnoreCase);
