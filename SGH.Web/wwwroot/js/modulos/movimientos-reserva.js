@@ -11,8 +11,8 @@ export function crearMovimientosReserva(dependencias) {
                 }).catch(function (error) { dependencias.mostrarAviso(error.message, "error"); });
             }));
         }
-        if (fila.estadoNumero === "A" && !fila.checkIn) acciones.append(crearBotonMovimiento(fila.id, "I", "Check In"));
-        if (fila.estadoNumero === "A" && fila.checkIn && !fila.checkOut) acciones.append(crearBotonMovimiento(fila.id, "O", "Check Out"));
+        if (fila.estadoNumero === "A" && !fila.checkIn) acciones.append(crearBotonMovimiento(fila, "I", "Check In"));
+        if (fila.estadoNumero === "A" && fila.checkIn && !fila.checkOut) acciones.append(crearBotonMovimiento(fila, "O", "Check Out"));
         if (fila.estadoNumero === "A" && (fila.checkIn || fila.checkOut)) {
             var quitaCheckOut = !!fila.checkOut;
             var etiquetaReversa = quitaCheckOut ? "Revertir check-out" : "Revertir check-in";
@@ -53,7 +53,21 @@ export function crearMovimientosReserva(dependencias) {
         return boton;
     }
 
-    function crearBotonMovimiento(reservaId, operacion, texto) {
+    function opcionesFechaMovimiento(fila, operacion) {
+        var extra = { requerido: true, valor: dependencias.momentoLocal(true) };
+        if (!dependencias.fechaListadoADatetimeLocal) return extra;
+        var salida = dependencias.fechaListadoADatetimeLocal(fila.salida || fila.fechaSalida);
+        var checkIn = dependencias.fechaListadoADatetimeLocal(fila.checkIn);
+        if (operacion === "I" && salida) extra.max = salida;
+        if (operacion === "O") {
+            if (checkIn) extra.min = checkIn;
+            if (salida) extra.max = salida;
+        }
+        return extra;
+    }
+
+    function crearBotonMovimiento(fila, operacion, texto) {
+        var reservaId = fila.id;
         var boton = dependencias.boton(texto, "accion-fila accion-" + (
             (operacion === "I")
                 ? "checkin"
@@ -64,11 +78,7 @@ export function crearMovimientosReserva(dependencias) {
                         : "checkout"), function () {
             dependencias.abrirPanel(texto, dependencias.formulario([
                 dependencias.seccion("", [
-                    dependencias.campo("fecha", "Fecha", "datetime-local", [], {
-                        requerido: true,
-                        soloLectura: true,
-                        valor: dependencias.momentoLocal(true)
-                    })
+                    dependencias.campo("fecha", "Fecha", "datetime-local", [], opcionesFechaMovimiento(fila, operacion))
                 ])
             ], "Continuar", true, function (datos) {
                 return dependencias.enviar("/Reserva/Mid/MidReservas.cs", {
@@ -179,9 +189,8 @@ export function crearMovimientosReserva(dependencias) {
     function actualizarBotonAnularMasivo(nodo) {
         var boton = botonAnularMasivo(nodo);
         if (!boton) return;
-        var modo = nodo._modoSeleccionMasiva;
         var ids = idsSeleccionElegibles(nodo, dependencias.elegibleAnularReserva || function () { return false; });
-        var activo = modo === "N" && ids.length > 0;
+        var activo = ids.length > 0;
         boton.disabled = !activo;
         if (activo) {
             boton.removeAttribute("aria-disabled");
@@ -220,7 +229,7 @@ export function crearMovimientosReserva(dependencias) {
     function anularMasivo(nodo) {
         var esElegible = dependencias.elegibleAnularReserva || function () { return false; };
         var ids = idsSeleccionElegibles(nodo, esElegible);
-        if (nodo._modoSeleccionMasiva !== "N" || !ids.length) {
+        if (!ids.length) {
             dependencias.mostrarAviso("Seleccione en la tabla una o más reservas anulables.", "warning");
             return;
         }
@@ -252,7 +261,6 @@ export function crearMovimientosReserva(dependencias) {
             dependencias.seccion("", [
                 dependencias.campo("fecha", "Fecha check-in", "datetime-local", [], {
                     requerido: true,
-                    soloLectura: true,
                     valor: dependencias.momentoLocal(true)
                 })
             ])
@@ -288,7 +296,6 @@ export function crearMovimientosReserva(dependencias) {
             dependencias.seccion("", [
                 dependencias.campo("fecha", "Fecha check-out", "datetime-local", [], {
                     requerido: true,
-                    soloLectura: true,
                     valor: dependencias.momentoLocal(true)
                 })
             ])
@@ -324,7 +331,6 @@ export function crearMovimientosReserva(dependencias) {
             dependencias.seccion("", [
                 dependencias.campo("fecha", "Fecha finalización", "datetime-local", [], {
                     requerido: true,
-                    soloLectura: true,
                     valor: dependencias.momentoLocal(true)
                 })
             ])

@@ -157,6 +157,21 @@ public sealed class RegistrarMovimientoReserva : IRegistrarMovimientoReserva
         if (!propia)
             return new ResultadoMovimientoReserva.Rechazado(ReglasReserva.ReservaAjena);
 
+        var filas = await _consulta.BuscarAsync(new FiltroReserva(
+            solicitud.CampamentoId, solicitud.ReservaId, 0, "0", 0, "0", null, null, null, null, null, null, null, 0, 0, "0"), cancellationToken);
+        var fila = filas.FirstOrDefault(f => f.Id == solicitud.ReservaId);
+        if (fila is null)
+            return new ResultadoMovimientoReserva.Rechazado(ReglasReserva.ReservaAjena);
+
+        mensaje = ReglasReserva.ValidarFechaMovimientoConEstadia(
+            solicitud.Fecha,
+            solicitud.Operacion,
+            fila.Llegada,
+            fila.Salida,
+            fila.CheckIn);
+        if (mensaje is not null)
+            return new ResultadoMovimientoReserva.Rechazado(mensaje);
+
         await _comando.RegistrarMovimientoAsync(
             solicitud.ReservaId,
             solicitud.Fecha,

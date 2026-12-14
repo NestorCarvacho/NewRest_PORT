@@ -36,6 +36,7 @@ export function instalarHabitacion(base) {
         obtenerCatalogoHabitacion: base.catalogos.obtenerHabitacion,
         invalidarCatalogoHabitacion: base.catalogos.invalidarHabitacion,
         campo: base.campo,
+        campoIdCreacion: base.campoIdCreacion,
         seccion: base.seccion,
         aOpcion: base.aOpcion,
         formulario: base.formulario,

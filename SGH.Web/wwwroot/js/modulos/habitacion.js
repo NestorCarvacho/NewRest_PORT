@@ -231,9 +231,10 @@ export function crearHabitacion(dependencias) {
     function filaBano(fila) {
         return {
             acciones: fila,
-            codigo: fila.codigoNombre || "",
-            ubicacion: fila.ubicacion || "",
-            sexo: fila.tipoSexo || "",
+            id: fila.id,
+            nombreFantasia: fila.codigoNombre || "",
+            piso: fila.ubicacion || "",
+            genero: fila.tipoSexo || "",
             estado: fila.estado || "",
             habitaciones: fila.habitacionesVinculadas || 0,
             _fila: fila
@@ -283,7 +284,7 @@ export function crearHabitacion(dependencias) {
             });
         }
         if (modo === "banos") {
-            return ["acciones", "codigo", "ubicacion", "sexo", "estado", "habitaciones"].map(function (clave) {
+            return ["acciones", "id", "nombreFantasia", "piso", "genero", "estado", "habitaciones"].map(function (clave) {
                 if (clave !== "acciones") return columnaDatos(clave);
                 return columnaAcciones(crearAcciones, modo);
             });
@@ -377,15 +378,19 @@ export function crearHabitacion(dependencias) {
         var estadoDefecto = fila && fila.estado
             ? fila.estado
             : (estados[0] ? estados[0].value : "D");
-        var form = dependencias.formulario([
-            dependencias.seccion("Ubicación", [
+        var camposUbicacion = [];
+        var campoIdHab = dependencias.campoIdCreacion ? dependencias.campoIdCreacion(fila && fila.id) : null;
+        if (campoIdHab) camposUbicacion.push(campoIdHab);
+        camposUbicacion.push(
                 dependencias.campo("pabellonId", "Pabellón", "select", dependencias.aOpcion(catalogo.pabellones), {
                     requerido: true,
                     valor: fila ? fila.pabellonId : ""
                 }),
                 dependencias.campo("moduloId", "Módulo", "select", [], { requerido: true, valor: fila ? fila.moduloId : "" }),
                 dependencias.campo("nombre", "Código / nombre", "text", [], { requerido: true, valor: fila ? fila.nombre : "" })
-            ]),
+        );
+        var form = dependencias.formulario([
+            dependencias.seccion("Ubicación", camposUbicacion),
             dependencias.seccion("Características", [
                 dependencias.campo("sexo", "Género", "select", opcionesSexo(catalogo), { requerido: true, valor: fila ? fila.sexo : "" }),
                 dependencias.campo("tipoInstalacionId", "Tipo de alojamiento", "select", opcionesTiposInstalacion(catalogo), {
@@ -477,16 +482,20 @@ export function crearHabitacion(dependencias) {
     function abrirFormularioBano(opcion, fila) {
         var esAlta = opcion === "crearbano";
         var titulo = esAlta ? "Nuevo baño" : "Editar baño";
-        var form = dependencias.formulario([
-            dependencias.seccion("", [
-                dependencias.campo("codigoNombre", "Código", "text", [], { requerido: true, valor: fila ? fila.codigoNombre : "" }),
-                dependencias.campo("ubicacion", "Ubicación", "text", [], { requerido: true, valor: fila ? fila.ubicacion : "" }),
-                dependencias.campo("tipoSexo", "Tipo sexo", "select", opcionesTipoSexoBano(), {
+        var camposBano = [];
+        var campoIdBano = dependencias.campoIdCreacion ? dependencias.campoIdCreacion(fila && fila.id) : null;
+        if (campoIdBano) camposBano.push(campoIdBano);
+        camposBano.push(
+                dependencias.campo("codigoNombre", "Nombre fantasía", "text", [], { requerido: true, valor: fila ? fila.codigoNombre : "" }),
+                dependencias.campo("ubicacion", "Piso", "text", [], { requerido: true, valor: fila ? fila.ubicacion : "" }),
+                dependencias.campo("tipoSexo", "Género", "select", opcionesTipoSexoBano(), {
                     requerido: true,
                     sinVacio: true,
                     valor: tipoSexoBanoParaFormulario(fila ? fila.tipoSexo : "MIXTO")
                 })
-            ])
+        );
+        var form = dependencias.formulario([
+            dependencias.seccion("", camposBano)
         ], "Guardar", true, function (datos) {
             return mid(opcion, {
                 id: fila ? fila.id : 0,
@@ -622,8 +631,10 @@ export function crearHabitacion(dependencias) {
     function abrirFormularioTipoCama(opcion, fila) {
         var esAlta = opcion === "creartipocama";
         var titulo = esAlta ? "Nuevo tipo de cama" : "Editar tipo de cama";
-        var form = dependencias.formulario([
-            dependencias.seccion("", [
+        var camposTipo = [];
+        var campoIdTipo = dependencias.campoIdCreacion ? dependencias.campoIdCreacion(fila && fila.id) : null;
+        if (campoIdTipo) camposTipo.push(campoIdTipo);
+        camposTipo.push(
                 dependencias.campo("nombre", "Nombre (ej. 1 plaza)", "text", [], {
                     requerido: true,
                     valor: fila ? fila.nombre : ""
@@ -636,7 +647,9 @@ export function crearHabitacion(dependencias) {
                     requerido: true,
                     valor: fila ? fila.largoCm : ""
                 })
-            ])
+        );
+        var form = dependencias.formulario([
+            dependencias.seccion("", camposTipo)
         ], "Guardar", true, function (datos) {
             return mid(opcion, {
                 id: fila ? fila.id : 0,

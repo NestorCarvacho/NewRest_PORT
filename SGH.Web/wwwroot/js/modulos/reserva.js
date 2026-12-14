@@ -148,8 +148,10 @@ export function crearReserva(dependencias) {
             deshabilitado: bloqueada,
             soloLectura: bloqueada
         }));
-        var form = dependencias.formulario([
-            dependencias.seccion("Asignación", [
+        var camposAsignacion = [];
+        var campoIdReserva = dependencias.campoIdCreacion ? dependencias.campoIdCreacion(fila.id) : null;
+        if (campoIdReserva) camposAsignacion.push(campoIdReserva);
+        camposAsignacion.push(
                 dependencias.campo("areaId", "Grupo Empresa", "select", dependencias.aOpcion(catalogo.grupos), { sinVacio: false, deshabilitado: true, valor: fila.areaId }),
                 dependencias.campo("habitacionUtilizada", "Habitación utilizada", "text", [], {
                     soloLectura: true,
@@ -166,7 +168,9 @@ export function crearReserva(dependencias) {
                     valor: fila.habitacionId || ""
                 }),
                 dependencias.campo("turnoId", "Turno", "select", dependencias.aOpcion(catalogo.turnos), { deshabilitado: true, valor: fila.turnoId || "" })
-            ]),
+        );
+        var form = dependencias.formulario([
+            dependencias.seccion("Asignación", camposAsignacion),
             dependencias.seccion("Estado", camposEstado)
         ], soloConsulta ? "Cerrar" : "Guardar", true, soloConsulta ? null : function (datos) {
             return dependencias.enviar("/Reserva/Mid/MidReservas.cs", {

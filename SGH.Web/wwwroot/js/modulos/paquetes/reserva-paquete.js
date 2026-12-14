@@ -7,6 +7,7 @@ export function instalarReserva(base) {
     var reserva = crearReserva({
         obtenerCatalogo: base.catalogos.obtenerReserva,
         campo: base.campo,
+        campoIdCreacion: base.campoIdCreacion,
         aOpcion: base.aOpcion,
         seccion: base.seccion,
         momentoLocal: base.momentoLocal,
@@ -17,6 +18,8 @@ export function instalarReserva(base) {
         camposPeriodoFiltro: base.camposPeriodoFiltro,
         filtroInicialPeriodo: base.filtroInicialPeriodo,
         fechaListadoAInput: base.fechaListadoAInput,
+        fechaListadoADatetimeLocal: base.fechaListadoADatetimeLocal,
+        campoIdCreacion: base.campoIdCreacion,
         formulario: base.formulario,
         numero: numero,
         enviar: base.enviar,
@@ -40,6 +43,7 @@ export function instalarReserva(base) {
         seccion: base.seccion,
         campo: base.campo,
         momentoLocal: base.momentoLocal,
+        fechaListadoADatetimeLocal: base.fechaListadoADatetimeLocal,
         enviar: base.enviar,
         cargar: base.cargar
     });

@@ -28,10 +28,21 @@ export function crearFormularios(dependencias) {
             deshabilitado: extra.deshabilitado,
             requerido: extra.requerido,
             valor: extra.valor,
+            min: extra.min,
+            max: extra.max,
             controlesCantidad: extra.controlesCantidad,
             interruptor: extra.interruptor,
             busqueda: extra.busqueda
         };
+    }
+
+    function campoIdCreacion(id) {
+        if (id == null || id === "" || Number(id) === 0) return null;
+        return campo("id", "Id", "text", [], {
+            soloLectura: true,
+            deshabilitado: true,
+            valor: String(id)
+        });
     }
 
     function boton(texto, clase, alClick) {
@@ -150,6 +161,8 @@ export function crearFormularios(dependencias) {
         if (definicion.soloLectura) elemento.readOnly = true;
         if (definicion.deshabilitado) elemento.disabled = true;
         if (definicion.nombre) elemento.name = definicion.nombre;
+        if (definicion.min) elemento.min = definicion.min;
+        if (definicion.max) elemento.max = definicion.max;
         if (definicion.tipo === "checkbox") {
             elemento.checked = definicion.valor === true || definicion.valor === "true" || definicion.valor === "1";
             if (definicion.interruptor) elemento.setAttribute("role", "switch");
@@ -280,6 +293,7 @@ export function crearFormularios(dependencias) {
     return {
         formulario: crear,
         campo: campo,
+        campoIdCreacion: campoIdCreacion,
         boton: boton,
         seccion: seccion,
         contenido: contenido,

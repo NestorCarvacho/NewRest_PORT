@@ -25,6 +25,21 @@ export function crearFechas() {
         return partes[3] + "-" + partes[2] + "-" + partes[1];
     }
 
+    /** Convierte dd/MM/yyyy o dd/MM/yyyy HH:mm a valor de input datetime-local. */
+    function fechaListadoADatetimeLocal(valor) {
+        if (valor == null || valor === "") return "";
+        var texto = String(valor).trim();
+        if (texto.indexOf("<") >= 0) return "";
+        var partes = /^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/.exec(texto);
+        if (!partes) {
+            var soloFecha = fechaListadoAInput(texto);
+            return soloFecha ? soloFecha + "T00:00" : "";
+        }
+        var iso = partes[3] + "-" + partes[2] + "-" + partes[1];
+        if (partes[4] != null) return iso + "T" + partes[4] + ":" + (partes[5] || "00");
+        return iso + "T23:59";
+    }
+
     function rangoHoy() {
         var h = fechaActual();
         return { desde: h, hasta: h, reservaDesde: h, reservaHasta: h };
@@ -146,6 +161,7 @@ export function crearFechas() {
         fechasEntre: fechasEntre,
         aplicarPresetPeriodo: aplicarPresetPeriodo,
         normalizarFiltroPeriodo: normalizarFiltroPeriodo,
-        fechaListadoAInput: fechaListadoAInput
+        fechaListadoAInput: fechaListadoAInput,
+        fechaListadoADatetimeLocal: fechaListadoADatetimeLocal
     };
 }
