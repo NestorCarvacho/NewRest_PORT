@@ -72,13 +72,23 @@ public sealed class MapeoEnlacesMenuTests
         Assert.Equal(ruta, mapeo.RutaPagina);
     }
 
-    [Fact]
-    public void TryMapear_inventario_qr_config_legado()
+    [Theory]
+    [InlineData("/app/config/registroinventario", MenuClaves.InventarioHistorial)]
+    [InlineData("/app/config/itemsinventario", MenuClaves.InventarioCatalogo)]
+    [InlineData("/app/gestion/inventarioqr", MenuClaves.InventarioCaptura)]
+    [InlineData("/app/gestion/misinventarios", MenuClaves.InventarioMis)]
+    public void TryMapear_inventario_config_legado(string ruta, string claveEsperada)
     {
-        Assert.True(MapeoEnlacesMenu.TryMapear("/app/config/registroinventario", out var mapeo));
-        Assert.Equal(MenuClaves.Inventarios, mapeo.ClaveModulo);
-        Assert.Equal("/Inventario/Datos", mapeo.RutaPagina);
+        Assert.True(MapeoEnlacesMenu.TryMapear(ruta, out var mapeo));
+        Assert.Equal(claveEsperada, mapeo.ClaveModulo);
         Assert.Equal("GestionarInventarios", mapeo.Politica);
+    }
+
+    [Fact]
+    public void TryMapear_inventario_captura_tiene_ruta_pagina()
+    {
+        Assert.True(MapeoEnlacesMenu.TryMapear("/app/gestion/inventarioqr", out var mapeo));
+        Assert.Equal("/Inventario/Datos", mapeo.RutaPagina);
     }
 
     [Theory]

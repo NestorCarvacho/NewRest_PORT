@@ -20,7 +20,10 @@ internal static class MenuRespaldoEstatico
         if (!esPasajero)
         {
             gestion.Add(Item("Censo", MenuClaves.Censo, "/Censo/Datos"));
-            gestion.Add(Item("Inventarios", MenuClaves.Inventarios, "/Inventario/Datos"));
+            gestion.Add(Item("Captura inventario QR", MenuClaves.InventarioCaptura, "/Inventario/Datos"));
+            gestion.Add(Item("Historial inventarios", MenuClaves.InventarioHistorial, null));
+            gestion.Add(Item("Mis inventarios", MenuClaves.InventarioMis, null));
+            gestion.Add(Item("Ítems de inventario", MenuClaves.InventarioCatalogo, null));
         }
 
         var grupos = new List<MenuGrupoVm>
