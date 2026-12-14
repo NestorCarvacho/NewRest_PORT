@@ -1,111 +1,6 @@
-.modulo-inventario.pagina-modulo-inventario {
-  max-width: 100rem;
-  margin: 0 auto;
-  padding: 0.5rem 0 1.5rem;
-}
-
-.inventario-cabecera {
-  margin-bottom: 1.25rem;
-}
-
-.inventario-cabecera h1 {
-  margin: 0 0 0.35rem;
-  color: var(--burgundy);
-  font-size: clamp(1.45rem, 2vw, 1.9rem);
-  font-weight: 700;
-}
-
-.inventario-cabecera > p:last-child {
-  margin: 0;
-  color: var(--gray);
-}
-
-.inventario-ceja {
-  margin: 0 0 0.2rem;
-  color: var(--caramel);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.inventario-solapas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin-bottom: 1rem;
-  padding-bottom: 0.45rem;
-  border-bottom: 1px solid var(--blizzard);
-}
-
-.inventario-solapas [role="tab"] {
-  min-height: 2.55rem;
-  padding: 0.5rem 1rem;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  background: transparent;
-  color: var(--gray);
-  font: inherit;
-  font-weight: 650;
-  cursor: pointer;
-}
-
-.inventario-solapas [role="tab"][aria-selected="true"] {
-  border-bottom-color: var(--burgundy);
-  color: var(--burgundy);
-}
-
-.inventario-solapas [role="tab"]:focus-visible {
-  outline: 2px solid var(--peach);
-  outline-offset: 2px;
-}
-
-.inventario-seccion[hidden] {
-  display: none;
-}
-
-.inventario-tarjeta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
-  min-height: 9rem;
-  padding: clamp(1rem, 2vw, 1.5rem);
-  border: 1px solid var(--blizzard);
-  border-radius: 1rem;
-  background: var(--white);
-  box-shadow: 0 0.5rem 1.5rem rgb(5 5 3 / 5%);
-}
-
-.inventario-tarjeta h2 {
-  margin: 0 0 0.45rem;
-  color: var(--burgundy);
-  font-size: 1.2rem;
-}
-
-.inventario-tarjeta p:last-child {
-  margin: 0;
-  color: var(--gray);
-}
-
-.inventario-seccion-cabecera {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.85rem;
-}
-
-.inventario-seccion-cabecera h2 {
-  margin: 0;
-  color: var(--burgundy);
-  font-size: 1.15rem;
-}
-
-.inventario-historial {
-  display: grid;
-  gap: 1rem;
-  align-items: stretch;
+/* Inventario en solapas: mismo fondo que el resto de módulos (sin tarjeta blanca interna). */
+.modulo-inventario .modulo-barra {
+  margin-bottom: 0.85rem;
 }
 
 .inventario-acciones,
@@ -331,17 +226,10 @@
   display: none;
 }
 
-html:not([data-tema="claro"]) .inventario-solapas {
-  border-bottom-color: #51443c;
-}
-
-html:not([data-tema="claro"]) .inventario-solapas [role="tab"][aria-selected="true"],
-html:not([data-tema="claro"]) .inventario-tarjeta h2,
 html:not([data-tema="claro"]) .inventario-panel-lateral h3 {
   color: #f0dfd1;
 }
 
-html:not([data-tema="claro"]) .inventario-tarjeta,
 html:not([data-tema="claro"]) .inventario-item,
 html:not([data-tema="claro"]) .inventario-lista-items li {
   border-color: #51443c;
@@ -378,20 +266,6 @@ html:not([data-tema="claro"]) .inventario-boton-peligro {
 }
 
 @media (max-width: 760px) {
-  .pagina-modulo-inventario {
-    padding: 1rem 0.8rem 1.5rem;
-  }
-
-  .inventario-tarjeta,
-  .inventario-seccion-cabecera {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .inventario-tarjeta > button {
-    width: 100%;
-  }
-
   .inventario-acciones-tabla {
     flex-direction: column;
     align-items: stretch;

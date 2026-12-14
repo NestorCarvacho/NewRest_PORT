@@ -24,6 +24,7 @@ internal static class MenuRespaldoEstatico
             gestion.Add(Item("Historial inventarios", MenuClaves.InventarioHistorial, null));
             gestion.Add(Item("Mis inventarios", MenuClaves.InventarioMis, null));
             gestion.Add(Item("Ítems de inventario", MenuClaves.InventarioCatalogo, null));
+            gestion.Add(Item("Exportar inventario", MenuClaves.InventarioExportacion, null));
         }
 
         var grupos = new List<MenuGrupoVm>
@@ -77,6 +78,6 @@ internal static class MenuRespaldoEstatico
         return new MenuEscritorioVm(grupos, desdeBaseDeDatos: false);
     }
 
-    private static MenuItemVm Item(string nombre, string clave, string ruta) =>
+    private static MenuItemVm Item(string nombre, string clave, string? ruta) =>
         new(nombre, clave, ruta, disponible: true, tituloDeshabilitado: null);
 }
