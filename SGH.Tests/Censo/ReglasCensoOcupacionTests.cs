@@ -32,6 +32,20 @@ public class ReglasCensoOcupacionTests
     }
 
     [Fact]
+    public void AmbosCuatroNocheDejaSoloCeroEnDia()
+    {
+        Assert.False(ReglasCenso.RadioDiaHabilitadoEnAmbos(1, 4, 4));
+        Assert.True(ReglasCenso.RadioDiaHabilitadoEnAmbos(0, 4, 4));
+    }
+
+    [Fact]
+    public void AjustarDiaTrasSubirNoche()
+    {
+        Assert.Equal(0, ReglasCenso.AjustarCamasDia(2, 4, 4));
+        Assert.Equal(1, ReglasCenso.AjustarCamasDia(2, 4, 3));
+    }
+
+    [Fact]
     public void AjustarNocheTrasSubirDia()
     {
         Assert.Equal(0, ReglasCenso.AjustarCamasNoche(2, 2, 2));
@@ -39,9 +53,16 @@ public class ReglasCensoOcupacionTests
     }
 
     [Fact]
-    public void ValidarAmbosRechazaSumaMayorQueCapacidad()
+    public void ValidarAmbosRechazaDiaCuandoNoCabeConNoche()
     {
-        Assert.Equal(ReglasCenso.MensajeSumaCamasAmbos, ReglasCenso.ValidarOcupacionCamas(2, "A", 2, 2));
+        Assert.Equal(
+            "Las camas ocupadas de día deben estar entre 0 y 0.",
+            ReglasCenso.ValidarOcupacionCamas(2, "A", 2, 2));
+    }
+
+    [Fact]
+    public void ValidarAmbosAceptaCombinacionDentroDeCapacidad()
+    {
         Assert.Null(ReglasCenso.ValidarOcupacionCamas(2, "A", 1, 1));
     }
 }

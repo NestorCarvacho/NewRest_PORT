@@ -2,8 +2,10 @@ import {
     MAX_CAMAS_ABSOLUTO,
     capacidadEfectiva,
     radioDiaDeshabilitado,
+    radioDiaDeshabilitadoAmbos,
     radioNocheDeshabilitado,
     ajustarCamasNoche,
+    ajustarCamasDia,
     validarOcupacionCamas
 } from "./censo-camas-logica.js";
 
@@ -114,7 +116,7 @@ export function montarSelectorCamasCenso(opciones) {
             });
         } else {
             var grupoDia = crearGrupoRadios("censo-camas-dia", "Camas ocupadas (día)", enterosHastaMax(), estado.dia, function (i) {
-                return radioDiaDeshabilitado(i, capacidad);
+                return radioDiaDeshabilitadoAmbos(i, capacidad, estado.noche);
             });
             var grupoNoche = crearGrupoRadios("censo-camas-noche", "Camas ocupadas (noche)", enterosHastaMax(), estado.noche, function (i) {
                 return radioNocheDeshabilitado(i, capacidad, estado.dia);
@@ -135,7 +137,9 @@ export function montarSelectorCamasCenso(opciones) {
                 var objetivo = evento.target;
                 if (!(objetivo instanceof HTMLInputElement) || objetivo.type !== "radio") return;
                 estado.noche = parseInt(objetivo.value, 10) || 0;
+                estado.dia = ajustarCamasDia(estado.dia, capacidad, estado.noche);
                 sincronizarInputsOcultos();
+                pintar();
                 notificar();
             });
         }
@@ -157,6 +161,7 @@ export function montarSelectorCamasCenso(opciones) {
             raiz.setAttribute("data-capacidad", String(capacidad));
             estado.dia = Math.min(estado.dia, capacidad);
             estado.noche = ajustarCamasNoche(estado.noche, capacidad, estado.dia);
+            estado.dia = ajustarCamasDia(estado.dia, capacidad, estado.noche);
             pintar();
         },
         esValido: function () {
