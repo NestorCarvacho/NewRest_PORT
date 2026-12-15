@@ -3,7 +3,6 @@ import { crearAvisos } from "../core/avisos.js";
 import { crearPanelLateral } from "../core/panel-lateral.js";
 
 const endpoint = "/Configuracion/Mid/MidCodigosQr.cs";
-const el = (id) => document.getElementById(id);
 const avisos = crearAvisos();
 const panel = crearPanelLateral();
 let catalogo = null;
@@ -51,7 +50,32 @@ function opcionesCombo(opciones) {
     }));
 }
 
-function abrirFiltros() {
+function pintarCodigos(nodo, codigos, tamano) {
+    const grid = nodo.querySelector('[data-rol="codigos-qr-grid"]');
+    const vacio = nodo.querySelector('[data-rol="codigos-qr-vacio"]');
+    const imprimir = nodo.querySelector('[data-accion="codigos-qr-imprimir"]');
+    if (!grid || !vacio || !imprimir) return;
+    grid.replaceChildren();
+    grid.dataset.size = String(tamano);
+    grid.style.setProperty("--qr-tamano", `${tamano}px`);
+    codigos.forEach(codigo => {
+        const tarjeta = document.createElement("article");
+        tarjeta.className = "codigos-qr-tarjeta";
+        const imagen = document.createElement("img");
+        imagen.alt = `Código QR: ${codigo.pabellon} | ${codigo.modulo} | ${codigo.etiqueta}`;
+        imagen.src = `data:image/png;base64,${codigo.pngBase64}`;
+        imagen.style.width = `${tamano}px`;
+        const etiqueta = document.createElement("p");
+        etiqueta.className = "codigos-qr-etiqueta";
+        etiqueta.textContent = `${codigo.pabellon} | ${codigo.modulo} | ${codigo.etiqueta}`;
+        tarjeta.append(imagen, etiqueta);
+        grid.append(tarjeta);
+    });
+    vacio.hidden = codigos.length > 0;
+    imprimir.hidden = codigos.length === 0;
+}
+
+function abrirFiltros(nodo) {
     cargarCatalogo().then(datos => {
         const raiz = document.createElement("section");
         raiz.className = "codigos-qr-panel";
@@ -104,50 +128,24 @@ function abrirFiltros() {
                     habitacionId: Number(habitacion.value) || 0,
                     tamano: Number(tamano.value)
                 });
-                pintarCodigos(resultado.codigos || [], Number(tamano.value));
+                pintarCodigos(nodo, resultado.codigos || [], Number(tamano.value));
                 cerrarPanel();
                 mensaje(`Se generaron ${resultado.codigos.length} códigos QR.`);
             } catch (e) {
                 error.textContent = e.message;
             }
         });
-        abrirPanel("Códigos QR", raiz);
+        panel.abrir("Códigos QR", raiz);
     }).catch(e => mensaje(e.message, true));
 }
 
-function abrirPanel(titulo, contenido) {
-    panel.abrir(titulo, contenido);
-}
-
-function pintarCodigos(codigos, tamano) {
-    const grid = el("codigos-qr-grid");
-    const vacio = el("codigos-qr-vacio");
-    const imprimir = el("codigos-qr-imprimir");
-    grid.replaceChildren();
-    grid.dataset.size = String(tamano);
-    grid.style.setProperty("--qr-tamano", `${tamano}px`);
-    codigos.forEach(codigo => {
-        const tarjeta = document.createElement("article");
-        tarjeta.className = "codigos-qr-tarjeta";
-        const imagen = document.createElement("img");
-        imagen.alt = `Código QR: ${codigo.pabellon} | ${codigo.modulo} | ${codigo.etiqueta}`;
-        imagen.src = `data:image/png;base64,${codigo.pngBase64}`;
-        imagen.style.width = `${tamano}px`;
-        const etiqueta = document.createElement("p");
-        etiqueta.className = "codigos-qr-etiqueta";
-        etiqueta.textContent = `${codigo.pabellon} | ${codigo.modulo} | ${codigo.etiqueta}`;
-        tarjeta.append(imagen, etiqueta);
-        grid.append(tarjeta);
+export function inicializarCodigosQr(nodo) {
+    if (!nodo || nodo.dataset.codigosQrListo === "1") return;
+    nodo.dataset.codigosQrListo = "1";
+    nodo.querySelector('[data-accion="codigos-qr-filtros"]')?.addEventListener("click", function () {
+        abrirFiltros(nodo);
     });
-    vacio.hidden = codigos.length > 0;
-    imprimir.hidden = codigos.length === 0;
+    nodo.querySelector('[data-accion="codigos-qr-imprimir"]')?.addEventListener("click", function () {
+        window.print();
+    });
 }
-
-function iniciar() {
-    el("codigos-qr-abrir-filtros").addEventListener("click", abrirFiltros);
-    el("codigos-qr-imprimir").addEventListener("click", () => window.print());
-    el("panel-cerrar").addEventListener("click", cerrarPanel);
-    panel.velo.addEventListener("click", cerrarPanel);
-}
-
-iniciar();

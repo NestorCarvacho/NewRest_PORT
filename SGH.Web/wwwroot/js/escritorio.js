@@ -60,7 +60,8 @@ import { crearApi } from "./core/api.js";
         inicializarMaestroOperativo: entorno.maestrosOperativos?.inicializar,
         destruirMaestroOperativo: entorno.maestrosOperativos?.destruir,
         inicializarInventario: entorno.inventario?.inicializar,
-        destruirInventario: entorno.inventario?.destruir
+        destruirInventario: entorno.inventario?.destruir,
+        inicializarCodigosQr: entorno.codigosQr && entorno.codigosQr.inicializar
     });
 
     entorno.enlazarCargador(function (id) {
