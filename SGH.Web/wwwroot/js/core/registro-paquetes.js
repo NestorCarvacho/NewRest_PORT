@@ -8,6 +8,7 @@ import { instalarEstructuraFisica } from "../modulos/paquetes/estructura-fisica-
 import { instalarSeguridad } from "../modulos/paquetes/seguridad-paquete.js";
 import { instalarMaestrosOperativos } from "../modulos/paquetes/maestros-operativos-paquete.js";
 import { instalarInventario } from "../modulos/paquetes/inventario-paquete.js";
+import { instalarCodigosQr } from "../modulos/paquetes/codigos-qr-paquete.js";
 
 /**
  * Pantallas del escritorio (solapas en Index).
@@ -17,7 +18,7 @@ export var PANTALLAS_ESCRITORIO = [
     "reserva", "censo", "misCensos", "solicitud", "habitaciones", "banos", "tiposcama", "usuarios",
     "empresas", "listasmaestras", "unidadesnegocio", "divisiones", "departamentos", "areasempresa", "matrizempresas",
     "campamentos", "pabellones", "tiposmodulo", "standardshabitacion", "modulos", "perfilesadmin",
-    "turnos", "precios", "plantillasubicacion", "activos",
+    "turnos", "precios", "plantillasubicacion", "activos", "codigosQr",
     "inventariocaptura", "inventariohistorial", "inventariomis", "inventarioexportacion", "inventariocatalogo"
 ];
 
@@ -47,6 +48,7 @@ export var PANTALLA_A_PAQUETE = {
     precios: "maestrosoperativos",
     plantillasubicacion: "maestrosoperativos",
     activos: "maestrosoperativos",
+    codigosQr: "codigosqr",
     inventariocaptura: "inventario",
     inventariohistorial: "inventario",
     inventariomis: "inventario",
@@ -65,14 +67,16 @@ export var INSTALADORES = {
     estructurafisica: instalarEstructuraFisica,
     seguridad: instalarSeguridad,
     maestrosoperativos: instalarMaestrosOperativos,
-    inventario: instalarInventario
+    inventario: instalarInventario,
+    codigosqr: instalarCodigosQr
 };
 
 export var PROPIEDADES_PAQUETE = [
     "reserva", "movimientosReserva", "censo", "censoQrFlujo", "abrirFlujoCensoQr", "abrirFlujoCensoQrDesdeNodo",
     "enlazarVistaMisCensosQr", "solicitud", "habitacion", "movimientosHabitacion", "usuarios", "empresas", "listas",
     "unidadesNegocio", "divisiones", "departamentos", "areasEmpresa", "matrizEmpresas", "campamentos", "pabellones",
-    "tiposModulo", "standardsHabitacion", "modulosFisicos", "perfilesAdmin", "maestrosOperativos", "inventario"
+    "tiposModulo", "standardsHabitacion", "modulosFisicos", "perfilesAdmin", "maestrosOperativos", "inventario",
+    "codigosQr"
 ];
 
 export function paquetesParaPantallas(idsPantalla) {
