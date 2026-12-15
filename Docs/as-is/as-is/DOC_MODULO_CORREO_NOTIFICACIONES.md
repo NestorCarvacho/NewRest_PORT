@@ -107,26 +107,77 @@ ORDER BY Nombre;
 
 ---
 
-## Inventario de notificaciones (legacy API)
+## Perfiles SMTP (configuración a documentar en informe)
 
-Leyenda **Canal**: `SMTP` = `MailService`; `COLA` = `Email_Create`.
+Completar la columna **Valor productivo** en el servidor / secretos; no commitear contraseñas en git.
 
-| # | Área | Cuándo (disparador) | Por qué (negocio) | Cómo (método / plantilla) | TO | CC | Canal |
-|---|------|---------------------|-------------------|---------------------------|----|----|-------|
-| 1 | ESS | POST registro desviación | Avisar al informante | Cola; cuerpo HTML (plantilla ESS en controlador) | `EmailInformante` | — | COLA |
-| 2 | ESS | POST mantención, estado **R** | Avisar responsable | Cola `EssMantencionEmail` | `EmailInformante` | — | COLA |
-| 3 | ESS | POST envío email observación | Responder a contacto de observación | Cola; requiere `UserEmail` en comentario | `Observacion.Email` | — | COLA |
-| 4 | ESS | POST registro sugerencia | Confirmar recepción al usuario | `SendEmailIngresoSugerencia` / `IngresoSugerenciaEmail.cshtml` | `UserEmail` | — | SMTP |
-| 5 | Reservas | PUT reserva, cambio **P→A** | Pasajero con habitación asignada | `SendAsignacionReservaAsync` | Email pasajero | — | SMTP |
-| 6 | Solicitud alojamiento | POST generar reservas desde solicitud | Contacto sabe que hay reservas | `SendGeneracionReservasSolicitudAlojamientoAsync` | `EmailContactoCampamento` | `CampamentoEmail`, **`newrest@acgp.cl`** | SMTP |
-| 7 | Solicitud empresa | POST generar reservas | Igual para flujo empresa | `SendGeneracionReservasSolicitudEmpresaAsync` | Contacto solicitud | CC igual §6 | SMTP |
-| 8 | Solicitud empresa | PUT rechazo estado **X** | Notificar rechazo | `SendRechazoSolicitudEmpresaAsync` | Contacto | CC igual §6 | SMTP |
-| 9 | Instalaciones | POST reserva instalación | Usuario que reservó | `SendReservaInstalacionAsync` | `Usuario.Email` | — | SMTP |
-| 10 | Público | POST confirmar reserva | Comprobante al pasajero | `SendReservaPublicaConfirmadaAsync` | `PasajeroEmail` | — | SMTP |
-| 11 | Público | POST autoregistro pasajero | Avisar recepción nuevo preregistro | `SendNuevoPasajeroPreregistradoAsync` | `GetConfiguracionCampamentoAsync().Email` | — | SMTP |
-| 12 | Público | Lookup / flujo sin habitación | Recepción debe asignar | `SendSolicitudSinHabitacionRecepcionAsync` | Email campamento config | — | SMTP |
-| 13 | Público | Empresa inactiva en flujo | Recepción interviene | `SendPasajeroEmpresaInactivaRecepcionAsync` | Email campamento config | — | SMTP |
-| 14 | Público | Pasajero sin perfil pasajero | Recepción valida perfil | `SendPasajeroSinPerfilRecepcionAsync` | Email campamento config | — | SMTP |
+| Perfil | Aplicación | Parámetros (clave de configuración) | Ejemplo en repo (solo referencia) | Quién ejecuta el envío |
+|--------|------------|--------------------------------------|-------------------------------------|-------------------------|
+| **SMTP-Legacy** | API `HotelApiServer` | `MailSettings:Enabled`, `Host`, `Port`, `MailFromAddress`, `MailPassword`, `TemplatesDirectory`; opcional env `MailSettings__*` | `outlook.office365.com`, `587`, `MailFromAddress` placeholder | `MailService` (`System.Net.Mail`, SSL) en el mismo proceso API |
+| **SMTP-NewRest** | `SGH.Web` | `CorreoSolicitudes:Habilitado`, `Host`, `Puerto`, `Ssl`, `Remitente`, `Usuario`, `Contrasena`; env `CorreoSolicitudes__Contrasena` | Ver `secrets.example.json` | `IEnviadorCorreo` / `EnviadorCorreoSmtp` |
+| **SMTP-ColaESS** | Fuera del repo de respaldo | Definir en el **job/servicio** que lee la cola tras `Email_Create` (Host, cuenta, relay) | *Rescatar de infraestructura* | Proceso batch / SQL Agent / integración ESS (no está en `SGH_OLD_RESPALDO`) |
+
+Otros ajustes legacy relacionados: `PublicAssets:BaseUrl` (logo en HTML público); interruptor `MailSettings:Enabled=false` → no hay SMTP pero la API puede seguir respondiendo OK.
+
+---
+
+## Tabla de configuración por uso (legacy + NewRest)
+
+Columnas pensadas para **informe operativo**: uso de negocio, módulo, destinatario, emisor, momento del disparo, perfil SMTP y **qué hace la base de datos** (solo lectura, escritura en cola, o ambos).
+
+**Leyenda SMTP:** `SMTP-Legacy` | `SMTP-NewRest` | `BD-COLA` (solo encola; el SMTP real es `SMTP-ColaESS`).
+
+**Leyenda uso BD:** *Lectura* = consulta datos para armar el correo; *Escritura cola* = `EXEC dbo.Email_Create`; *Escritura negocio* = guarda transacción que dispara el mail (sin tabla Email).
+
+| # | Uso (informe) | Módulo / componente | Cuándo se usa | Destinatario | Emisor (nombre visible / cuenta SMTP) | SMTP (perfil) | Uso en BD |
+|---|---------------|---------------------|---------------|--------------|----------------------------------------|---------------|-----------|
+| 1 | Notificar desviación ESS al informante | ESS — `RegistroDesviacionController` | Al crear registro de desviación (POST API) | **TO:** `EmailInformante` | **Visible:** `DisplayFrom` (ej. notificación ESS). **Cuenta real:** la del job `SMTP-ColaESS` | **BD-COLA** | *Escritura cola:* `Email_Create` con HTML en `@Body`. *Lectura:* datos de desviación / informante en SP del flujo ESS |
+| 2 | Notificar mantención ESS en estado R | ESS — `MantencionesController` | Al registrar mantención con estado **R** | **TO:** `EmailInformante` | Igual fila 1 | **BD-COLA** | *Escritura cola:* `Email_Create`. Plantilla `EssMantencionEmail.cshtml` (HTML en cola) |
+| 3 | Responder observación ESS por correo | ESS — `ESSObservacionController` | POST dedicado a envío de email de observación | **TO:** `Observacion.Email` (elegido en pantalla) | **Visible:** `DisplayFrom` tipo “Respuesta comentario {campamento}”. **Cuenta:** job cola | **BD-COLA** | *Escritura cola:* `Email_Create`. *Lectura:* observación, comentario (exige `UserEmail` en contexto) |
+| 4 | Acuse de sugerencia ESS al usuario | ESS — `ESSComentariosController` | Al registrar sugerencia | **TO:** `ESSComentario.UserEmail` | **Visible:** `Recepción Campamento {CampamentoNombre}.` **Cuenta:** `MailSettings:MailFromAddress` | **SMTP-Legacy** | *Lectura:* comentario/campamento. Sin `Email_Create` |
+| 5 | Avisar pasajero: reserva asignada (habitación) | Reservas — `ReservasControllers` | PUT reserva cuando estado pasa **P → A** | **TO:** email del pasajero | **Visible:** `Recepción Hotelera SGH`. **Cuenta:** `MailFromAddress` | **SMTP-Legacy** | *Lectura:* reserva, pasajero, ubicación. Sin cola |
+| 6 | Informar contacto: reservas generadas desde solicitud alojamiento | Gestión solicitud — `SolicitudesAlojamientoControllers` | Tras POST generar reservas por `solicitud/{id}` | **TO:** `EmailContactoCampamento`. **CC:** `CampamentoEmail` (si viene), **`newrest@acgp.cl`** | **Visible:** `Recepción Campamento {nombre}.` **Cuenta:** `MailFromAddress` | **SMTP-Legacy** | *Lectura:* solicitud (`EmailContactoCampamento`, `CampamentoEmail`), pasajeros/reservas generadas |
+| 7 | Informar contacto: solicitud empresa aceptada con reservas | Solicitud empresa — mismos controladores de reserva/solicitud | POST generar reservas `solicitud/empresa/{id}` | **TO/CC:** igual fila 6 | Igual fila 6 | **SMTP-Legacy** | *Lectura:* solicitud empresa + pasajeros |
+| 8 | Informar contacto: solicitud empresa rechazada | Solicitud empresa — `SolicitudesAlojamientoControllers` (empresa) | PUT solicitud empresa, estado **X** | **TO/CC:** igual fila 6 | Igual fila 6 | **SMTP-Legacy** | *Lectura:* solicitud, observación de rechazo |
+| 9 | Confirmar reserva de instalación al usuario interno | Instalaciones — `ReservaInstalacionControllers` | POST alta reserva instalación | **TO:** `Usuario.Email` (quien reservó) | **Visible:** `Recepción Hotelera SGH`. **Cuenta:** `MailFromAddress` | **SMTP-Legacy** | *Lectura:* reserva instalación, usuario |
+| 10 | Comprobante de reserva al pasajero (portal público) | Público — `PublicReservasController` | POST confirmar reserva exitosa | **TO:** `PasajeroEmail` (contexto reserva) | **Visible:** `Recepción Hotelera SGH`. **Cuenta:** `MailFromAddress` | **SMTP-Legacy** | *Lectura:* `GetReservaEmailContextAsync` (SP/repositorio público), datos habitación/campamento |
+| 11 | Avisar recepción: nuevo pasajero preregistrado (público) | Público — `PublicReservasController` | POST autoregistro pasajero | **TO:** `PublicCampamentoConfiguracionDto.Email` | **Visible:** `Recepción Hotelera SGH`. **Cuenta:** `MailFromAddress` | **SMTP-Legacy** | *Lectura:* `GetConfiguracionCampamentoAsync` → típicamente `Campamentos.Email`; *Escritura negocio:* alta pasajero preregistro |
+| 12 | Escalar a recepción: solicitud pública sin habitación | Público — `PublicReservasController` | Flujo público sin camas disponibles (notificación recepción) | **TO:** email configuración campamento | Igual fila 11 | **SMTP-Legacy** | *Lectura:* contexto solicitud sin habitación; *Escritura:* `MarkSolicitudSinHabitacionNotificationSentAsync` (marca notificación enviada) |
+| 13 | Escalar a recepción: pasajero con empresa inactiva | Público — `PublicReservasController` | Lookup / completar datos, empresa no habilitada | **TO:** email campamento config | Igual fila 11 | **SMTP-Legacy** | *Lectura:* pasajero, empresa, campamento |
+| 14 | Escalar a recepción: pasajero sin perfil pasajero | Público — `PublicReservasController` | Lookup público detecta perfil inválido | **TO:** email campamento config | Igual fila 11 | **SMTP-Legacy** | *Lectura:* pasajero, campamento |
+| 15 | Informar contacto: reservas generadas (migración SGH 2.x) | NewRest — Solicitud / `NotificadorSolicitudCorreo` | Después de confirmar generación de reservas en pantalla Mid (reintento manual posible) | **TO:** `EmailContactoCampamento` solamente (**sin** CC legacy) | **Visible:** definido por SMTP (remitente). **Cuenta:** `CorreoSolicitudes:Remitente` + credencial | **SMTP-NewRest** | *Lectura:* detalle solicitud (`EmailContactoCampamento`, `CampamentoEmail` solo informativo en plantilla), pasajeros vía capa solicitud/reserva; sin `Email_Create` |
+
+### Campos de BD recurrentes (referencia rápida)
+
+| Campo / objeto | Tabla u origen | Notificaciones que lo usan |
+|----------------|----------------|----------------------------|
+| `Campamentos.Email` | `dbo.Campamentos` | 11–14 (público), CC/informativo en 6–8 (`CampamentoEmail`) |
+| `EmailContactoCampamento` | Solicitud alojamiento (SP guardado solicitud, ej. `@Email` en NewRest `ComandoSolicitudAlojamiento`) | 6–8, 15 |
+| `Pasajero.Email` / `PasajeroEmail` | Pasajero / contexto reserva | 5, 10 |
+| `Usuario.Email` | Usuario | 9 |
+| `EmailInformante` | Payload ESS desviación / mantención | 1, 2 |
+| `Observacion.Email` | Observación ESS | 3 |
+| `Email.To`, `Email.CC`, `Email.Body`, `DisplayFrom`, `Sistema`, `RefId` | Parámetros `Email_Create` | 1–3 |
+
+### Plantillas / métodos (detalle técnico)
+
+| # | Método legacy / NewRest | Plantilla |
+|---|-------------------------|-----------|
+| 1 | Cola + HTML en controlador | `EssRegistraDesviacionEmail.cshtml` (render previo a cola) |
+| 2 | Cola | `EssMantencionEmail.cshtml` |
+| 3 | Cola | `EssObservacionEmail.cshtml` |
+| 4 | `SendEmailIngresoSugerencia` | `IngresoSugerenciaEmail.cshtml` |
+| 5 | `SendAsignacionReservaAsync` | `AsignacionReservaEmail.cshtml` |
+| 6 | `SendGeneracionReservasSolicitudAlojamientoAsync` | `GeneracionReservasSolicitudAlojamientoEmail.cshtml` |
+| 7 | `SendGeneracionReservasSolicitudEmpresaAsync` | `GeneracionReservasSolicitudEmpresaEmail.cshtml` |
+| 8 | `SendRechazoSolicitudEmpresaAsync` | `RechazoSolicitudEmpresaEmail.cshtml` |
+| 9 | `SendReservaInstalacionAsync` | `ReservaInstalacionEmail.cshtml` |
+| 10 | `SendReservaPublicaConfirmadaAsync` | `ReservaPublicaConfirmadaEmail.cshtml` |
+| 11 | `SendNuevoPasajeroPreregistradoAsync` | `NuevoPasajeroPreregistroEmail.cshtml` |
+| 12 | `SendSolicitudSinHabitacionRecepcionAsync` | `SolicitudSinHabitacionRecepcionEmail.cshtml` |
+| 13 | `SendPasajeroEmpresaInactivaRecepcionAsync` | `PasajeroEmpresaInactivaRecepcionEmail.cshtml` |
+| 14 | `SendPasajeroSinPerfilRecepcionAsync` | `PasajeroSinPerfilRecepcionEmail.cshtml` |
+| 15 | `INotificadorSolicitud.EnviarReservasGeneradasAsync` | `Pages/Correo/ReservasGeneradas.cshtml` |
 
 ### Controladores legacy que inyectan `IMailService`
 
