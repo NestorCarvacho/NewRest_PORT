@@ -68,6 +68,13 @@ export function crearNavegacion(dependencias) {
                 }
                 return;
             }
+            if (dependencias.modulos[id].modo === "codigosQr") {
+                if (!nodo.dataset.lista && dependencias.inicializarCodigosQr) {
+                    nodo.dataset.lista = "1";
+                    dependencias.inicializarCodigosQr(nodo);
+                }
+                return;
+            }
             if (!window.DataTable) {
                 if (dependencias.mostrarEstado) dependencias.mostrarEstado(nodo, "No se cargó la tabla (DataTables). Compruebe la conexión e recargue la página.");
                 return;
@@ -105,6 +112,10 @@ export function crearNavegacion(dependencias) {
         solapas.querySelector('[data-id="' + id + '"]').remove();
         var nodo = paneles.querySelector('[data-id="' + id + '"]');
         if (dependencias.cancelarCargaNodo) dependencias.cancelarCargaNodo(nodo);
+        if (dependencias.modulos[id].modo === "codigosQr") {
+            delete nodo.dataset.codigosQrListo;
+            delete nodo.dataset.lista;
+        }
         if (dependencias.modulos[id].modo === "maestrosOperativos" && dependencias.destruirMaestroOperativo) {
             dependencias.destruirMaestroOperativo(nodo);
         }

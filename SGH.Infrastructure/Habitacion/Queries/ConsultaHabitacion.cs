@@ -11,7 +11,7 @@ public sealed class ConsultaHabitacion(IFabricaConexionSql fabrica, IConsultaTip
         FiltroListadoHabitacion filtro, int usuarioId, CancellationToken cancellationToken)
     {
         using var conexion = fabrica.Crear();
-        var filas = await conexion.QueryAsync<HabitacionListada>(new CommandDefinition(
+        var filas = await conexion.QueryAsync<HabitacionListadaFila>(new CommandDefinition(
             "dbo.he_sp_habitacion_listar",
             new
             {
@@ -28,7 +28,7 @@ public sealed class ConsultaHabitacion(IFabricaConexionSql fabrica, IConsultaTip
             commandType: CommandType.StoredProcedure,
             commandTimeout: 120,
             cancellationToken: cancellationToken));
-        return filas.AsList();
+        return filas.Select(LeerListada).ToList();
     }
 
     public async Task<HabitacionDetalle?> ObtenerAsync(int id, int campamentoId, CancellationToken cancellationToken)
@@ -114,4 +114,45 @@ public sealed class ConsultaHabitacion(IFabricaConexionSql fabrica, IConsultaTip
         public string Id { get; set; } = "";
         public string Etiqueta { get; set; } = "";
     }
+
+    private sealed class HabitacionListadaFila
+    {
+        public int Id { get; set; }
+        public string? Nombre { get; set; }
+        public string? Sexo { get; set; }
+        public string? Estado { get; set; }
+        public int CantidadCamas { get; set; }
+        public int CamasHabilitadas { get; set; }
+        public bool IsActive { get; set; }
+        public bool IsReservable { get; set; }
+        public int ModuloId { get; set; }
+        public string? ModuloNombre { get; set; }
+        public int PabellonId { get; set; }
+        public string? PabellonNombre { get; set; }
+        public int? BanoId { get; set; }
+        public string? BanoNombre { get; set; }
+        public bool PermiteUsoPorTurnos { get; set; }
+        public bool PermiteUsoExclusivo { get; set; }
+        public string? GrupoEmpresa { get; set; }
+    }
+
+    private static HabitacionListada LeerListada(HabitacionListadaFila fila) =>
+        new(
+            fila.Id,
+            fila.Nombre ?? string.Empty,
+            fila.Sexo,
+            fila.Estado,
+            fila.CantidadCamas,
+            fila.CamasHabilitadas,
+            fila.IsActive,
+            fila.IsReservable,
+            fila.ModuloId,
+            fila.ModuloNombre,
+            fila.PabellonId,
+            fila.PabellonNombre,
+            fila.BanoId,
+            fila.BanoNombre,
+            fila.PermiteUsoPorTurnos,
+            fila.PermiteUsoExclusivo,
+            fila.GrupoEmpresa);
 }
