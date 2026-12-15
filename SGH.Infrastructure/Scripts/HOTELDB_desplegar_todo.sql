@@ -1,6 +1,6 @@
 /*
   HOTELDB — despliegue SGH (un solo archivo)
-  Generado: 2026-12-14 — tools/generar-hotldb-desplegar-todo.py
+  Generado: 2026-12-15 — tools/generar-hotldb-desplegar-todo.py
   Base: HOTELDB (legado + procedimientos he_sp_*)
 
   SSMS: abrir este archivo, USE HOTELDB, ejecutar todo.
@@ -2854,25 +2854,111 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF NOT EXISTS (
-        SELECT 1
-        FROM dbo.Reservas WITH (NOLOCK)
-        WHERE Id = @ReservaId
-          AND CampamentoId = @CampamentoId)
+    DECLARE @Estado char(1);
+    DECLARE @CheckIn datetime;
+    DECLARE @CheckOut datetime;
+    DECLARE @FechaSalida datetime2;
+    DECLARE @HabitacionId int;
+    DECLARE @PendientesCheckout int;
+
+    SELECT @Estado = Estado,
+           @CheckIn = CheckIn,
+           @CheckOut = CheckOut,
+           @FechaSalida = FechaSalida,
+           @HabitacionId = HabitacionId
+    FROM dbo.Reservas WITH (UPDLOCK, HOLDLOCK)
+    WHERE Id = @ReservaId AND CampamentoId = @CampamentoId;
+
+    IF @Estado IS NULL
     BEGIN
         RAISERROR('La reserva no corresponde al campamento de la sesión.', 16, 1);
         RETURN;
     END
 
-    EXEC dbo.RES_RealizaCheckX
-        @reservaId = @ReservaId,
-        @fecha = @Fecha,
-        @usuario = @UsuarioId,
-        @operacion = @Operacion,
-        @ret = @Ret OUTPUT;
+    IF @Estado <> 'A'
+    BEGIN
+        RAISERROR('Solo se pueden registrar movimientos en reservas asignadas.', 16, 1);
+        RETURN;
+    END
 
-    IF @Operacion = 'O' AND ISNULL(@Ret, 0) > 0
+    IF @Operacion = 'I'
+    BEGIN
+        IF @CheckIn IS NOT NULL
+        BEGIN
+            RAISERROR('La reserva ya tiene check-in registrado.', 16, 1);
+            RETURN;
+        END
+
+        IF @FechaSalida IS NOT NULL AND CAST(@Fecha AS date) > CAST(@FechaSalida AS date)
+        BEGIN
+            RAISERROR('La fecha de check-in no puede ser posterior a la fecha de salida.', 16, 1);
+            RETURN;
+        END
+
+        UPDATE dbo.Reservas
+        SET CheckIn = @Fecha,
+            UsuarioActualizacionId = @UsuarioId,
+            FechaActualizacion = GETDATE()
+        WHERE Id = @ReservaId AND CampamentoId = @CampamentoId;
+
+        SET @Ret = @ReservaId;
+        RETURN;
+    END
+
+    IF @Operacion = 'O'
+    BEGIN
+        IF @CheckIn IS NULL
+        BEGIN
+            RAISERROR('Registre el check-in antes del check-out.', 16, 1);
+            RETURN;
+        END
+
+        IF @CheckOut IS NOT NULL
+        BEGIN
+            RAISERROR('La reserva ya tiene check-out registrado.', 16, 1);
+            RETURN;
+        END
+
+        IF CAST(@Fecha AS date) < CAST(@CheckIn AS date)
+        BEGIN
+            RAISERROR('La fecha de check-out no puede ser anterior al check-in.', 16, 1);
+            RETURN;
+        END
+
+        /* Día calendario de salida vigente hasta 00:00 del día siguiente */
+        IF @FechaSalida IS NOT NULL AND CAST(@Fecha AS date) > CAST(@FechaSalida AS date)
+        BEGIN
+            RAISERROR('La fecha de check-out no puede ser posterior a la fecha de salida.', 16, 1);
+            RETURN;
+        END
+
+        SELECT @PendientesCheckout = COUNT(*)
+        FROM dbo.Reservas WITH (NOLOCK)
+        WHERE Estado = 'A'
+          AND HabitacionId = @HabitacionId
+          AND CheckIn IS NOT NULL
+          AND CheckOut IS NULL;
+
+        UPDATE dbo.Reservas
+        SET CheckOut = @Fecha,
+            UsuarioActualizacionId = @UsuarioId,
+            FechaActualizacion = GETDATE()
+        WHERE Id = @ReservaId AND CampamentoId = @CampamentoId;
+
+        IF @HabitacionId IS NOT NULL AND @PendientesCheckout = 1
+        BEGIN
+            UPDATE dbo.Habitaciones
+            SET Estado = 'C'
+            WHERE Id = @HabitacionId;
+        END
+
+        SET @Ret = @ReservaId;
+
         EXEC dbo.he_sp_reserva_finalizar_checkout @ReservaId = @ReservaId, @UsuarioId = @UsuarioId;
+        RETURN;
+    END
+
+    RAISERROR('La operación no corresponde a un check-in ni a un check-out.', 16, 1);
 END
 GO
 

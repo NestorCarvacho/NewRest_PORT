@@ -25,6 +25,15 @@ export function crearFechas() {
         return partes[3] + "-" + partes[2] + "-" + partes[1];
     }
 
+    /**
+     * Tope de check-in/out según fecha de salida de la estadía: el día de salida cuenta
+     * completo hasta 23:59, aunque el listado traiga hora 00:00.
+     */
+    function fechaListadoTopeFinEstadia(valor) {
+        var dateOnly = fechaListadoAInput(valor);
+        return dateOnly ? dateOnly + "T23:59" : "";
+    }
+
     /** Convierte dd/MM/yyyy o dd/MM/yyyy HH:mm a valor de input datetime-local. */
     function fechaListadoADatetimeLocal(valor) {
         if (valor == null || valor === "") return "";
@@ -162,6 +171,7 @@ export function crearFechas() {
         aplicarPresetPeriodo: aplicarPresetPeriodo,
         normalizarFiltroPeriodo: normalizarFiltroPeriodo,
         fechaListadoAInput: fechaListadoAInput,
-        fechaListadoADatetimeLocal: fechaListadoADatetimeLocal
+        fechaListadoADatetimeLocal: fechaListadoADatetimeLocal,
+        fechaListadoTopeFinEstadia: fechaListadoTopeFinEstadia
     };
 }

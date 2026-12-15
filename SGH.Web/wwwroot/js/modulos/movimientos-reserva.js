@@ -55,13 +55,17 @@ export function crearMovimientosReserva(dependencias) {
 
     function opcionesFechaMovimiento(fila, operacion) {
         var extra = { requerido: true, valor: dependencias.momentoLocal(true) };
-        if (!dependencias.fechaListadoADatetimeLocal) return extra;
-        var salida = dependencias.fechaListadoADatetimeLocal(fila.salida || fila.fechaSalida);
-        var checkIn = dependencias.fechaListadoADatetimeLocal(fila.checkIn);
-        if (operacion === "I" && salida) extra.max = salida;
+        var salidaTexto = fila.salida || fila.fechaSalida;
+        var topeSalida = dependencias.fechaListadoTopeFinEstadia
+            ? dependencias.fechaListadoTopeFinEstadia(salidaTexto)
+            : (dependencias.fechaListadoADatetimeLocal ? dependencias.fechaListadoADatetimeLocal(salidaTexto) : "");
+        var checkIn = dependencias.fechaListadoADatetimeLocal
+            ? dependencias.fechaListadoADatetimeLocal(fila.checkIn)
+            : "";
+        if (operacion === "I" && topeSalida) extra.max = topeSalida;
         if (operacion === "O") {
             if (checkIn) extra.min = checkIn;
-            if (salida) extra.max = salida;
+            if (topeSalida) extra.max = topeSalida;
         }
         return extra;
     }

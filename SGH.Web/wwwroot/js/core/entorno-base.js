@@ -68,6 +68,7 @@ export function crearEntornoBase() {
         fechasEntre: fechas.fechasEntre,
         fechaListadoAInput: fechas.fechaListadoAInput,
         fechaListadoADatetimeLocal: fechas.fechaListadoADatetimeLocal,
+        fechaListadoTopeFinEstadia: fechas.fechaListadoTopeFinEstadia,
         bloquearPantalla: avisos.bloquearPantalla,
         desbloquearPantalla: avisos.desbloquearPantalla,
         exportarTabla: exportarTabla,
