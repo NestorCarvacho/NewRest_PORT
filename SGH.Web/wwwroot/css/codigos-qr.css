@@ -8,7 +8,8 @@
   margin-bottom: 1.25rem;
 }
 
-.codigos-qr-cabecera h1 {
+.codigos-qr-cabecera h1,
+.codigos-qr-cabecera h2 {
   margin: 0 0 0.35rem;
   color: var(--burgundy);
   font-size: clamp(1.45rem, 2vw, 1.9rem);
@@ -54,7 +55,8 @@
   text-align: center;
 }
 
-.codigos-qr-vacio h2 {
+.codigos-qr-vacio h2,
+.codigos-qr-vacio h3 {
   margin: 0 0 0.45rem;
   color: var(--burgundy);
   font-size: 1.15rem;
@@ -154,7 +156,9 @@ html:not([data-tema="claro"]) .codigos-qr-resultados {
 }
 
 html:not([data-tema="claro"]) .codigos-qr-cabecera h1,
+html:not([data-tema="claro"]) .codigos-qr-cabecera h2,
 html:not([data-tema="claro"]) .codigos-qr-vacio h2,
+html:not([data-tema="claro"]) .codigos-qr-vacio h3,
 html:not([data-tema="claro"]) .codigos-qr-panel h2 {
   color: #f0dfd1;
 }
