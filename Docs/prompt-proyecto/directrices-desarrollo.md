@@ -24,7 +24,7 @@ Misma dirección de dependencias que en `arquitectura-base.md`.
 ### Infrastructure
 
 - `DependencyInjection/`, `Persistence/`, por módulo `Commands/`, `Queries/`, SQL en `Persistence/`.
-- SP únicamente; registra implementaciones en `AddInfraestructura`.
+- SP únicamente; registra implementaciones en `AddInfraestructura` (sin llamar a `AddAplicacion`).
 
 ### Web
 

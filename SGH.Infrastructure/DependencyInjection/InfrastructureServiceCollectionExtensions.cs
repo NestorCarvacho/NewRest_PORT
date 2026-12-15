@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using SGH.Application.DependencyInjection;
 using SGH.Application.Cuenta.Opciones;
 using SGH.Application.Reserva.Interfaces;
 using SGH.Domain.Censo.Interfaces;
@@ -57,8 +56,6 @@ public static class InfrastructureServiceCollectionExtensions
 {
     public static IServiceCollection AddInfraestructura(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddAplicacion();
-
         services.AddSingleton(new OpcionesSesion
         {
             MinutosPorDefecto = configuration.GetValue("Sesion:MinutosPorDefecto", 60),

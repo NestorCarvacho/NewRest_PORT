@@ -1,5 +1,7 @@
 # Arquitectura base para desarrollos SGH / NewRest
 
+La solución de producto adopta **Clean Architecture** (ver [`ARCHITECTURE.md`](../../ARCHITECTURE.md) en la raíz del repositorio).
+
 Documento de referencia para **nuevos proyectos y nuevos módulos**: misma solución en capas, mismo patrón **MVC + Mid**, mismo contrato JSON y mismas reglas de sesión.
 
 Documentos de este paquete:
@@ -35,9 +37,9 @@ En el repo de producto: `Docs/as-is/` (comportamiento legado por módulo).
 └── {Nombre}.Tests
 ```
 
-**Dependencias:** `Web → Application → Domain`; `Infrastructure → Application + Domain`. Domain sin referencias a otras capas.
+**Dependencias (regla Clean):** `Application → Domain`; `Infrastructure → Application + Domain`; `Web → Application + Infrastructure` (solo composición y UI). **Domain** sin referencias a otras capas. Prohibido `Application → Infrastructure`.
 
-**DI:** `Program.cs` → `AddInfraestructura(configuration)` → encadena `AddAplicacion()`.
+**DI (composition root en Web):** `Program.cs` → `AddCapasSgh(configuration)` → `AddAplicacion()` y luego `AddInfraestructura(configuration)`. Infrastructure **no** registra Application.
 
 Stack: **.NET 10**, **C# 14**, **SQL Server**, cookie de autenticación.
 

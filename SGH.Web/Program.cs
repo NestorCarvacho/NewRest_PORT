@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.RateLimiting;
-using SGH.Infrastructure.DependencyInjection;
+using SGH.Web.Composition;
 using SGH.Web.Cuenta;
 using SGH.Web.Autorizacion;
 using SGH.Application.Navegacion;
@@ -18,7 +18,7 @@ using SGH.Web.Transversal;
 var builder = WebApplication.CreateBuilder(args);
 builder.AgregarAlmacenSecretosPorAmbiente();
 
-builder.Services.AddInfraestructura(builder.Configuration);
+builder.Services.AddCapasSgh(builder.Configuration);
 builder.Services.AddServiciosTransversalesWeb();
 builder.Services.AddLocalization();
 var culturasSoportadas = new[]
