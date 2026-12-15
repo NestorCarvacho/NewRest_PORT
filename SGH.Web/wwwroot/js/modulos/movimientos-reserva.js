@@ -59,10 +59,7 @@ export function crearMovimientosReserva(dependencias) {
         var salida = dependencias.fechaListadoADatetimeLocal(fila.salida || fila.fechaSalida);
         var checkIn = dependencias.fechaListadoADatetimeLocal(fila.checkIn);
         if (operacion === "I" && salida) extra.max = salida;
-        if (operacion === "O") {
-            if (checkIn) extra.min = checkIn;
-            if (salida) extra.max = salida;
-        }
+        if (operacion === "O" && checkIn) extra.min = checkIn;
         return extra;
     }
 
