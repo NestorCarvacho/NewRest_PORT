@@ -420,13 +420,6 @@ BEGIN
             RETURN;
         END
 
-        /* Día calendario de salida vigente hasta 00:00 del día siguiente */
-        IF @FechaSalida IS NOT NULL AND CAST(@Fecha AS date) > CAST(@FechaSalida AS date)
-        BEGIN
-            RAISERROR('La fecha de check-out no puede ser posterior a la fecha de salida.', 16, 1);
-            RETURN;
-        END
-
         SELECT @PendientesCheckout = COUNT(*)
         FROM dbo.Reservas WITH (NOLOCK)
         WHERE Estado = 'A'

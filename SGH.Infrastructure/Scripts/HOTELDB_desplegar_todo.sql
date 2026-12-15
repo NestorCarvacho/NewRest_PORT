@@ -2506,7 +2506,7 @@ GO
 /*
     Reserva. La búsqueda y el alta reproducen el repositorio legado:
     el listado era LINQ y el alta grababa estado P, origen R, tablas 6, 5 y 10.
-    Check-in y check-out envuelven RES_RealizaCheckX (operación I u O).
+    Check-in y check-out en he_sp_reserva_registrar_movimiento (comparación por día calendario de FechaSalida).
     Los nombres de columna salen del modelo EF del legado. Si HOTELDB difiere, se ajusta este script.
 */
 
@@ -2922,13 +2922,6 @@ BEGIN
         IF CAST(@Fecha AS date) < CAST(@CheckIn AS date)
         BEGIN
             RAISERROR('La fecha de check-out no puede ser anterior al check-in.', 16, 1);
-            RETURN;
-        END
-
-        /* Día calendario de salida vigente hasta 00:00 del día siguiente */
-        IF @FechaSalida IS NOT NULL AND CAST(@Fecha AS date) > CAST(@FechaSalida AS date)
-        BEGIN
-            RAISERROR('La fecha de check-out no puede ser posterior a la fecha de salida.', 16, 1);
             RETURN;
         END
 

@@ -71,14 +71,8 @@ public static class ReglasReserva
         if (operacion == CheckIn && salida.HasValue && diaMovimiento > salida.Value.Date)
             return "La fecha de check-in no puede ser posterior a la fecha de salida.";
 
-        if (operacion == CheckOut)
-        {
-            if (checkIn.HasValue && diaMovimiento < checkIn.Value.Date)
-                return "La fecha de check-out no puede ser anterior al check-in.";
-
-            if (salida.HasValue && diaMovimiento > salida.Value.Date)
-                return "La fecha de check-out no puede ser posterior a la fecha de salida.";
-        }
+        if (operacion == CheckOut && checkIn.HasValue && diaMovimiento < checkIn.Value.Date)
+            return "La fecha de check-out no puede ser anterior al check-in.";
 
         return null;
     }

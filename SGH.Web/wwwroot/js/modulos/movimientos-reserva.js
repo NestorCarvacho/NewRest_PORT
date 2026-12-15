@@ -63,10 +63,7 @@ export function crearMovimientosReserva(dependencias) {
             ? dependencias.fechaListadoADatetimeLocal(fila.checkIn)
             : "";
         if (operacion === "I" && topeSalida) extra.max = topeSalida;
-        if (operacion === "O") {
-            if (checkIn) extra.min = checkIn;
-            if (topeSalida) extra.max = topeSalida;
-        }
+        if (operacion === "O" && checkIn) extra.min = checkIn;
         return extra;
     }
 

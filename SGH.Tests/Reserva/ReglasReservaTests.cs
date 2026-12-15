@@ -65,14 +65,12 @@ public class ReglasReservaTests
             "17/12/2026 00:00",
             checkIn));
 
-        Assert.Equal(
-            "La fecha de check-out no puede ser posterior a la fecha de salida.",
-            ReglasReserva.ValidarFechaMovimientoConEstadia(
-                new DateTime(2026, 12, 18, 0, 30, 0),
-                ReglasReserva.CheckOut,
-                "14/12/2026",
-                "17/12/2026 00:00",
-                checkIn));
+        Assert.Null(ReglasReserva.ValidarFechaMovimientoConEstadia(
+            new DateTime(2026, 12, 22, 9, 0, 0),
+            ReglasReserva.CheckOut,
+            "14/12/2026",
+            "17/12/2026 00:00",
+            checkIn));
 
         Assert.Equal(
             "La fecha de check-out no puede ser anterior al check-in.",
