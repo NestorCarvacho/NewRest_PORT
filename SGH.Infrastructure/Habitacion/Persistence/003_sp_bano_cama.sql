@@ -238,8 +238,12 @@ BEGIN
     SELECT @fisicas = COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1;
     SELECT @operativas = COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1 AND Habilitada = 1;
 
+    /* CantidadCamas alimenta el legado (solicitudes/reservas): priorizar plazas habilitadas. */
     UPDATE dbo.Habitaciones
-    SET CantidadCamas = CASE WHEN @fisicas > 0 THEN @fisicas ELSE CantidadCamas END
+    SET CantidadCamas = CASE
+            WHEN @operativas > 0 THEN @operativas
+            WHEN @fisicas > 0 THEN @fisicas
+            ELSE CantidadCamas END
     WHERE Id = @HabitacionId;
 END
 GO
@@ -263,19 +267,57 @@ BEGIN
         WHERE h.Id = @HabitacionId AND p.CampamentoId = @CampamentoId)
         THROW 51081, 'La habitación no pertenece al campamento.', 1;
 
+    DECLARE @reactivar int, @n int;
+
     WHILE (SELECT COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1) < @CantidadObjetivo
     BEGIN
-        DECLARE @n int = (SELECT COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1) + 1;
-        INSERT INTO dbo.Camas (HabitacionId, CodigoCama, Habilitada, Orden, IsActive, UsuarioCreacionId)
-        VALUES (@HabitacionId, CONCAT(N'Cama ', @n), 1, @n, 1, @UsuarioId);
+        SET @reactivar = NULL;
+        SELECT TOP (1) @reactivar = c.Id
+        FROM dbo.Camas AS c
+        WHERE c.HabitacionId = @HabitacionId AND c.IsActive = 0
+        ORDER BY c.Orden, c.Id;
+
+        IF @reactivar IS NOT NULL
+        BEGIN
+            UPDATE dbo.Camas
+            SET IsActive = 1,
+                Habilitada = 1,
+                FechaActualizacion = SYSUTCDATETIME(),
+                UsuarioActualizacionId = @UsuarioId
+            WHERE Id = @reactivar;
+        END
+        ELSE
+        BEGIN
+            SET @n = (SELECT COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1) + 1;
+            INSERT INTO dbo.Camas (HabitacionId, CodigoCama, Habilitada, Orden, IsActive, UsuarioCreacionId)
+            VALUES (@HabitacionId, CONCAT(N'Cama ', @n), 1, @n, 1, @UsuarioId);
+        END
     END
 
-    UPDATE dbo.Camas
-    SET IsActive = 0, FechaActualizacion = SYSUTCDATETIME(), UsuarioActualizacionId = @UsuarioId
-    WHERE HabitacionId = @HabitacionId
-      AND IsActive = 1
-      AND Orden > @CantidadObjetivo;
+    WHILE (SELECT COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1) > @CantidadObjetivo
+    BEGIN
+        ;WITH pick AS (
+            SELECT TOP (1) c.Id
+            FROM dbo.Camas AS c
+            WHERE c.HabitacionId = @HabitacionId AND c.IsActive = 1
+            ORDER BY c.Orden DESC, c.Id DESC)
+        UPDATE c
+        SET IsActive = 0,
+            FechaActualizacion = SYSUTCDATETIME(),
+            UsuarioActualizacionId = @UsuarioId
+        FROM dbo.Camas AS c
+        INNER JOIN pick AS p ON p.Id = c.Id;
+    END
 
-    UPDATE dbo.Habitaciones SET CantidadCamas = @CantidadObjetivo WHERE Id = @HabitacionId;
+    DECLARE @fisicas int, @operativas int;
+    SELECT @fisicas = COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1;
+    SELECT @operativas = COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1 AND Habilitada = 1;
+
+    UPDATE dbo.Habitaciones
+    SET CantidadCamas = CASE
+            WHEN @operativas > 0 THEN @operativas
+            WHEN @fisicas > 0 THEN @fisicas
+            ELSE @CantidadObjetivo END
+    WHERE Id = @HabitacionId;
 END
 GO

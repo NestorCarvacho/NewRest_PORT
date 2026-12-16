@@ -521,6 +521,7 @@ BEGIN
     BEGIN
         UPDATE dbo.Habitaciones
         SET ModuloId = CASE WHEN @ModuloId > 0 THEN @ModuloId ELSE ModuloId END,
+            CantidadCamas = @CantidadCamas,
             BanoId = @BanoId,
             PermiteUsoExclusivo = @PermiteUsoExclusivo,
             PermiteUsoPorTurnos = @PermiteUsoPorTurnos,

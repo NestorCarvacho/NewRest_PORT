@@ -742,16 +742,23 @@ export function crearHabitacion(dependencias) {
     function abrirCamasHabitacion(fila) {
         dependencias.prepararCatalogo("habitaciones").then(function () {
             var catalogo = obtenerCatalogo() || { tiposCama: [] };
-            return mid("listarcamas", { habitacionId: fila.id, soloActivas: 0 }).then(function (resultado) {
+            function pintarPanelCamas(mostrarInactivas) {
+                return mid("listarcamas", {
+                    habitacionId: fila.id,
+                    soloActivas: mostrarInactivas ? 0 : 1
+                }).then(function (resultado) {
                 var camas = resultado.filas || [];
                 var contenedor = document.createElement("div");
                 contenedor.className = "panel-camas-habitacion";
                 var tituloHab = document.createElement("p");
-                tituloHab.textContent = "Habitación " + (fila.nombre || fila.id) + " — inventario por plaza";
+                tituloHab.textContent = "Habitación " + (fila.nombre || fila.id) + " — inventario por plaza"
+                    + (mostrarInactivas ? " (incluye inactivas)" : "");
                 contenedor.appendChild(tituloHab);
                 if (!camas.length) {
                     var vacio = document.createElement("p");
-                    vacio.textContent = "No hay camas activas. Guarde la habitación con N° camas para generarlas.";
+                    vacio.textContent = mostrarInactivas
+                        ? "No hay plazas registradas en esta habitación."
+                        : "No hay plazas activas. Ajuste el N° camas en la habitación o reactive plazas inactivas.";
                     contenedor.appendChild(vacio);
                 }
                 camas.forEach(function (cama) {
@@ -776,6 +783,20 @@ export function crearHabitacion(dependencias) {
                     tarjeta.appendChild(editar);
                     contenedor.appendChild(tarjeta);
                 });
+                if (!mostrarInactivas) {
+                    var verInactivas = dependencias.boton
+                        ? dependencias.boton("Ver plazas inactivas", function () {
+                            pintarPanelCamas(true).then(function (panel) {
+                                dependencias.abrirPanel("Camas de la habitación", panel);
+                            });
+                        })
+                        : null;
+                    if (verInactivas) contenedor.appendChild(verInactivas);
+                }
+                return contenedor;
+                });
+            }
+            return pintarPanelCamas(false).then(function (contenedor) {
                 dependencias.abrirPanel("Camas de la habitación", contenedor);
             });
         }).catch(function (error) { dependencias.mostrarAviso(error.message, "error"); });
@@ -810,7 +831,9 @@ export function crearHabitacion(dependencias) {
                     orden: cama.orden || 0
                 }).then(function () {
                     dependencias.mostrarAviso("Cama guardada.", "success");
-                    return abrirCamasHabitacion(habitacion);
+                    return refrescarFilaEnListado(habitacion.id, "habitaciones").then(function () {
+                        return abrirCamasHabitacion(habitacion);
+                    });
                 });
             });
             dependencias.abrirPanel("Editar cama — " + (habitacion.nombre || ""), form);
