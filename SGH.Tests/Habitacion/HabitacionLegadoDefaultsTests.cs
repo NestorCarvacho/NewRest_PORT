@@ -26,6 +26,26 @@ public sealed class HabitacionLegadoDefaultsTests
     }
 
     [Fact]
+    public void EdicionConservaIsActiveYReservableDelRegistro()
+    {
+        var actual = new HabitacionDetalle(
+            31643, "Cabinas P-10", 3407, "M", "R", 10, false, false,
+            5, 7, null, null, 1,
+            2, 10, 0, 0, 0, false, false, false);
+
+        var desdeUi = new DatosGuardarHabitacion(
+            31643, 3407, "HAB-101-edit", true, 10, "M", 124, 0, "R", null, null, false,
+            0, 0, 0, 0, false, false, false, null, 0, 99);
+
+        var fusionado = HabitacionLegadoDefaults.FusionarEdicion(desdeUi, actual);
+
+        Assert.False(fusionado.IsActive);
+        Assert.False(fusionado.IsReservable);
+        Assert.Equal("HAB-101-edit", fusionado.Nombre);
+        Assert.Equal("R", fusionado.Estado);
+    }
+
+    [Fact]
     public void EdicionConservaCapacidadYCompletaPersonas()
     {
         var actual = new HabitacionDetalle(

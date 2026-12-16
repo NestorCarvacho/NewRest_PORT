@@ -447,7 +447,9 @@ export function crearHabitacion(dependencias) {
                 })
             ])
         ], "Guardar", true, function (datos) {
-            var reservable = fila && fila.isReservable === false ? false : true;
+            var reservable = esAlta || !fila
+                ? true
+                : (fila.isReservable === true || fila.isReservable === 1 || fila.isReservable === "1");
             var usoTurnos = fila && fila.permiteUsoPorTurnos ? true : false;
             var usoExclusivo = fila && fila.permiteUsoExclusivo ? true : false;
             if (esAlta) {

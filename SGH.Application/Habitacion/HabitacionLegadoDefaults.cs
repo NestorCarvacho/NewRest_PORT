@@ -35,7 +35,7 @@ public static class HabitacionLegadoDefaults
             if (EsEstadoNoLegado(estado))
             {
                 var candidato = catalogo.EstadosHabitacion.FirstOrDefault(e =>
-                    e.Etiqueta.Contains("Dispon", StringComparison.OrdinalIgnoreCase))
+                    e.Etiqueta?.Contains("Dispon", StringComparison.OrdinalIgnoreCase) == true)
                     ?? catalogo.EstadosHabitacion.FirstOrDefault();
                 estado = candidato?.Codigo ?? "D";
             }
@@ -86,7 +86,7 @@ public static class HabitacionLegadoDefaults
             actual.Id,
             datos.ModuloId > 0 ? datos.ModuloId : actual.ModuloId,
             string.IsNullOrWhiteSpace(datos.Nombre) ? actual.Nombre : datos.Nombre,
-            datos.IsActive,
+            actual.IsActive,
             camas,
             string.IsNullOrWhiteSpace(datos.Sexo) ? (actual.Sexo ?? "M") : datos.Sexo,
             datos.TipoInstalacionId > 0 ? datos.TipoInstalacionId : actual.TipoInstalacionId,
@@ -94,7 +94,7 @@ public static class HabitacionLegadoDefaults
             string.IsNullOrWhiteSpace(datos.Estado) ? actual.Estado : datos.Estado,
             datos.ObservacionBloqueo ?? actual.ObservacionBloqueo,
             actual.M2,
-            datos.IsReservable,
+            actual.IsReservable,
             personasMin,
             personasMax,
             minutosMin,
