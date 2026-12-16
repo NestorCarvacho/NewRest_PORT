@@ -97,16 +97,49 @@ export function crearHabitacion(dependencias) {
         return { nodo: activo, idModulo: idModulo, modo: modoDeIdModulo(idModulo) };
     }
 
+    function codigoCatalogoLista(item) {
+        if (!item) return "";
+        if (item.codigo != null && String(item.codigo).trim() !== "") return String(item.codigo).trim();
+        if (item.id != null && String(item.id).trim() !== "") return String(item.id).trim();
+        return "";
+    }
+
     function opcionesSexo(catalogo) {
         return (catalogo.sexos || []).map(function (s) {
-            return { value: s.codigo, text: s.etiqueta };
-        });
+            return { value: codigoCatalogoLista(s), text: s.etiqueta || s.text || codigoCatalogoLista(s) };
+        }).filter(function (o) { return o.value !== ""; });
+    }
+
+    function valorSexoParaFormulario(sexoAlmacenado, catalogo) {
+        if (sexoAlmacenado == null || String(sexoAlmacenado).trim() === "") return "";
+        var u = String(sexoAlmacenado).trim().toUpperCase();
+        var opciones = opcionesSexo(catalogo);
+        var directa = opciones.find(function (o) { return String(o.value).toUpperCase() === u; });
+        if (directa) return directa.value;
+        var porEtiqueta = opciones.find(function (o) { return String(o.text).trim().toUpperCase() === u; });
+        if (porEtiqueta) return porEtiqueta.value;
+        if (u === "MASCULINO" || u === "HOMBRE") {
+            directa = opciones.find(function (o) { return String(o.value).toUpperCase() === "M"; });
+            if (directa) return directa.value;
+        }
+        if (u === "FEMENINO" || u === "MUJER") {
+            directa = opciones.find(function (o) { return String(o.value).toUpperCase() === "F"; });
+            if (directa) return directa.value;
+        }
+        if (u === "OTROS" || u === "MIXTO") {
+            directa = opciones.find(function (o) {
+                var v = String(o.value).toUpperCase();
+                return v === "O" || v === "MIXTO";
+            });
+            if (directa) return directa.value;
+        }
+        return String(sexoAlmacenado).trim();
     }
 
     function opcionesEstado(catalogo) {
         return (catalogo.estadosHabitacion || []).map(function (s) {
-            return { value: s.codigo, text: s.etiqueta };
-        });
+            return { value: codigoCatalogoLista(s), text: s.etiqueta || s.text || codigoCatalogoLista(s) };
+        }).filter(function (o) { return o.value !== ""; });
     }
 
     function estadoDisponibleDefecto(catalogo) {
@@ -432,7 +465,10 @@ export function crearHabitacion(dependencias) {
         var form = dependencias.formulario([
             dependencias.seccion("Ubicación", camposUbicacion),
             dependencias.seccion("Características", [
-                dependencias.campo("sexo", "Género", "select", opcionesSexo(catalogo), { requerido: true, valor: fila ? fila.sexo : "" }),
+                dependencias.campo("sexo", "Género", "select", opcionesSexo(catalogo), {
+                    requerido: true,
+                    valor: fila ? valorSexoParaFormulario(fila.sexo, catalogo) : ""
+                }),
                 dependencias.campo("tipoInstalacionId", "Tipo de alojamiento", "select", opcionesTiposInstalacion(catalogo), {
                     requerido: true,
                     valor: fila && fila.tipoInstalacionId ? fila.tipoInstalacionId : ""

@@ -121,33 +121,47 @@ IF NOT EXISTS (SELECT 1 FROM @Disp WHERE habitacionId = @HabitacionId)
 /* Muestra todas las disponibles (comentar TOP si necesita listado completo) */
 SELECT TOP 50 * FROM @Disp ORDER BY pabellonName, moduloName, habitacionName;
 
-/* ========== 5) Llamada directa al legado (mismos argumentos que el wrapper) ========== */
-PRINT N'--- 5) HAB_ObtieneHabitacionesDisponiblesV2 (legado) — fila de la habitación ---';
+/* ========== 5) Legado V2 — columnas del result set y línea ~125 si falla Msg 213 ========== */
+PRINT N'--- 5) HAB_ObtieneHabitacionesDisponiblesV2 (legado) ---';
 
 IF OBJECT_ID(N'dbo.HAB_ObtieneHabitacionesDisponiblesV2', N'P') IS NULL
     PRINT N'El procedimiento HAB_ObtieneHabitacionesDisponiblesV2 no existe en esta base.';
 ELSE
 BEGIN
-    CREATE TABLE #Legado (
-        pabellonId int, pabellonName nvarchar(100), moduloId int, moduloName nvarchar(100),
-        habitacionId int, habitacionName nvarchar(100), totalCamas int, sexo nvarchar(100),
-        tipoInstalacion nvarchar(100), StandardHabitacion nvarchar(100),
-        areaEmpresaContratista int, cantidadCamasAsignadas int, cantidadCamasDisponibles int);
+    DECLARE @SqlLegado nvarchar(max) = N'EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2 '
+        + N'@grupoEmpresa=' + CAST(@Grupo AS nvarchar(20)) + N','
+        + N'@empresaContratista=' + CAST(@EmpresaContratista AS nvarchar(20)) + N','
+        + N'@modulo=0,@piso=0,@habitacion=0,'
+        + N'@fechaLlegada=''' + CONVERT(nvarchar(30), @Desde, 126) + N''','
+        + N'@fechaSalida=''' + CONVERT(nvarchar(30), ISNULL(@Hasta, @Desde), 126) + N''','
+        + N'@EmpresaMandante=' + CAST(@EmpresaMandanteId AS nvarchar(20)) + N','
+        + N'@Campamento=' + CAST(@CampamentoId AS nvarchar(20));
 
-    INSERT INTO #Legado
-    EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
-        @grupoEmpresa = @Grupo,
-        @empresaContratista = @EmpresaContratista,
-        @modulo = 0,
-        @piso = 0,
-        @habitacion = 0,
-        @fechaLlegada = @Desde,
-        @fechaSalida = @Hasta,
-        @EmpresaMandante = @EmpresaMandanteId,
-        @Campamento = @CampamentoId;
+    PRINT N'Columnas que devuelve el legado (compare con tabla @Disp de la sección 4):';
+    SELECT d.column_ordinal, d.name, d.system_type_name, d.max_length, d.is_nullable
+    FROM sys.dm_exec_describe_first_result_set(@SqlLegado, NULL, 0) AS d
+    WHERE d.error_message IS NULL
+    ORDER BY d.column_ordinal;
 
-    SELECT * FROM #Legado WHERE habitacionId = @HabitacionId;
-    DROP TABLE #Legado;
+    SELECT d.error_number, d.error_message
+    FROM sys.dm_exec_describe_first_result_set(@SqlLegado, NULL, 0) AS d
+    WHERE d.error_message IS NOT NULL;
+
+    PRINT N'Contexto del error Msg 213 (INSERT interno en el SP, suele ser desfase de columnas con tablas/vistas legado):';
+    ;WITH lineas AS (
+        SELECT
+            ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS n,
+            LTRIM(RTRIM(value)) AS linea
+        FROM STRING_SPLIT(REPLACE(OBJECT_DEFINITION(OBJECT_ID(N'dbo.HAB_ObtieneHabitacionesDisponiblesV2')), CHAR(13), N''), CHAR(10))
+    )
+    SELECT n AS linea, linea AS texto
+    FROM lineas
+    WHERE n BETWEEN 118 AND 132
+    ORDER BY n;
+
+    PRINT N'Para ver filas sin INSERT…EXEC (evita segundo Msg 213 por tabla # desalineada), ejecute solo:';
+    PRINT @SqlLegado;
+    PRINT N'Luego filtre habitacionId = ' + ISNULL(CAST(@HabitacionId AS nvarchar(20)), N'NULL');
 END
 
 /* ========== 6) Pasajeros de ESTA solicitud con esa habitación (preasignación) ========== */
