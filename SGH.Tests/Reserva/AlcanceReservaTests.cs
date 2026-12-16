@@ -56,7 +56,15 @@ public class AlcanceReservaTests
     public async Task ReservaDeOtroCampamentoNoRegistraElMovimiento()
     {
         var comando = new ComandoReservaFalso();
-        var consulta = new ConsultaReservaFalsa { ReservasPropias = [8] };
+        var consulta = new ConsultaReservaFalsa
+        {
+            ReservasPropias = [8],
+            Filas =
+            [
+                new ReservaListada(8, 2, 3, 4, 5, "Grupo", "Pasajero", "Habitación", "Asignada", "A",
+                    "07/11/2026", "07/11/2026", "08/11/2026", "07/11/2026 08:00", null)
+            ]
+        };
         var caso = new RegistrarMovimientoReserva(comando, consulta);
         var fecha = new DateTime(2026, 11, 7, 15, 0, 0);
 
@@ -95,6 +103,44 @@ public class AlcanceReservaTests
         Assert.IsType<ResultadoAnularReserva.Rechazada>(ajena);
         Assert.IsType<ResultadoAnularReserva.Anulada>(propia);
         Assert.Equal(1, comando.Anulaciones);
+    }
+
+    [Fact]
+    public async Task ActualizarRechazaSinCupoYConflictoPasajero()
+    {
+        var comando = new ComandoReservaFalso();
+        var llegada = new DateTime(2026, 12, 10);
+        var salida = new DateTime(2026, 12, 20);
+        var fila = new ReservaListada(12, 2, 30, 40, 5, "G", "P", "H", "Asignada", "A",
+            "01/12/2026", "10/12/2026", "15/12/2026", "", "");
+        var consultaCupo = new ConsultaReservaFalsa
+        {
+            ReservasPropias = [12],
+            Filas = [fila],
+            MensajeCupo = "La habitacion no tiene camas disponibles para el periodo indicado."
+        };
+        var casoCupo = new RegistrarMovimientoReserva.ActualizarReserva(comando, consultaCupo);
+        var rechazoCupo = await casoCupo.EjecutarAsync(new SolicitudActualizarReserva(
+            12, 1, 20, 2, llegada, llegada, salida, null, 1, null, null, "A", false, 3), CancellationToken.None);
+
+        Assert.Equal(
+            "La habitacion no tiene camas disponibles para el periodo indicado.",
+            Assert.IsType<ResultadoActualizacionReserva.Rechazada>(rechazoCupo).Mensaje);
+        Assert.Equal(0, comando.Actualizaciones);
+
+        var consultaPasajero = new ConsultaReservaFalsa
+        {
+            ReservasPropias = [12],
+            Filas = [fila],
+            ConflictoPasajero = 99
+        };
+        var casoPasajero = new RegistrarMovimientoReserva.ActualizarReserva(comando, consultaPasajero);
+        var rechazoPasajero = await casoPasajero.EjecutarAsync(new SolicitudActualizarReserva(
+            12, 1, 20, 2, llegada, llegada, salida, null, 1, null, null, "A", false, 3), CancellationToken.None);
+
+        Assert.Contains(
+            "Reserva N° 99",
+            Assert.IsType<ResultadoActualizacionReserva.Rechazada>(rechazoPasajero).Mensaje);
     }
 
     [Fact]
@@ -150,6 +196,31 @@ public class AlcanceReservaTests
 
         public Task<bool> ReservaEstaEnCampamentoMasivoAsync(object reservaId, int campamentoId, CancellationToken cancellationToken) =>
             Task.FromResult(reservaId is int id && ReservasPropias is not null && ReservasPropias.Contains(id));
+
+        public string? MensajeCupo { get; init; }
+
+        public int? ConflictoPasajero { get; init; }
+
+        public Task<string?> ValidarCupoHabitacionAsync(
+            int reservaId,
+            int habitacionId,
+            DateTime fechaLlegada,
+            DateTime? fechaSalida,
+            int turnoId,
+            int empresaMandanteId,
+            int campamentoId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(MensajeCupo);
+
+        public Task<int?> BuscarConflictoPasajeroHabitacionAsync(
+            int reservaId,
+            int pasajeroId,
+            int habitacionId,
+            DateTime fechaLlegada,
+            DateTime? fechaSalida,
+            int campamentoId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(ConflictoPasajero);
     }
 
     private sealed class ComandoReservaFalso : IComandoReserva

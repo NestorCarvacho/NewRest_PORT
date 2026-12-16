@@ -109,6 +109,17 @@ export function crearHabitacion(dependencias) {
         });
     }
 
+    function estadoDisponibleDefecto(catalogo) {
+        var estados = catalogo.estadosHabitacion || [];
+        var disponible = estados.find(function (s) {
+            if (!s) return false;
+            var codigo = String(s.codigo || s.id || "").toUpperCase();
+            var etiqueta = String(s.etiqueta || "").toLowerCase();
+            return codigo === "D" || etiqueta.indexOf("dispon") >= 0;
+        });
+        return disponible ? (disponible.codigo || disponible.id || "D") : "D";
+    }
+
     function modulosDePabellon(catalogo, pabellonId) {
         return dependencias.aOpcion((catalogo.modulos || []).filter(function (m) {
             return !pabellonId || String(m.padreId) === String(pabellonId);
@@ -404,19 +415,19 @@ export function crearHabitacion(dependencias) {
         var esAlta = opcion === "crear";
         var titulo = esAlta ? "Nueva habitación" : "Editar habitación";
         var estados = opcionesEstado(catalogo);
-        var estadoDefecto = fila && fila.estado
-            ? fila.estado
-            : (estados[0] ? estados[0].value : "D");
+        var estadoDefecto = esAlta
+            ? estadoDisponibleDefecto(catalogo)
+            : (fila && fila.estado ? fila.estado : estadoDisponibleDefecto(catalogo));
         var camposUbicacion = [];
         var campoIdHab = dependencias.campoIdCreacion ? dependencias.campoIdCreacion(fila && fila.id) : null;
         if (campoIdHab) camposUbicacion.push(campoIdHab);
         camposUbicacion.push(
-                dependencias.campo("pabellonId", "Pabellón", "select", dependencias.aOpcion(catalogo.pabellones), {
-                    requerido: true,
-                    valor: fila ? fila.pabellonId : ""
-                }),
-                dependencias.campo("moduloId", "Módulo", "select", [], { requerido: true, valor: fila ? fila.moduloId : "" }),
-                dependencias.campo("nombre", "Código / nombre", "text", [], { requerido: true, valor: fila ? fila.nombre : "" })
+            dependencias.campo("pabellonId", "Pabellón", "select", dependencias.aOpcion(catalogo.pabellones), {
+                requerido: true,
+                valor: fila ? fila.pabellonId : ""
+            }),
+            dependencias.campo("moduloId", "Módulo", "select", [], { requerido: true, valor: fila ? fila.moduloId : "" }),
+            dependencias.campo("nombre", "Código / nombre", "text", [], { requerido: true, valor: fila ? fila.nombre : "" })
         );
         var form = dependencias.formulario([
             dependencias.seccion("Ubicación", camposUbicacion),
@@ -430,18 +441,27 @@ export function crearHabitacion(dependencias) {
                 dependencias.campo("cantidadCamas", "N° camas", "number", [], { requerido: true, valor: fila ? fila.cantidadCamas : 1 }),
                 dependencias.campo("estado", "Estado", "select", estados, {
                     sinVacio: estados.length > 0,
-                    valor: estadoDefecto
-                })
+                    valor: estadoDefecto,
+                    deshabilitado: esAlta,
+                    soloLectura: esAlta
+                }),
+                dependencias.campo("minutosMin", "Minutos higienización", "number", [], { valor: 0 })
+            ]),
+            dependencias.seccion("Opciones", [
+                dependencias.campo("isReservable", "Reservable", "select", [
+                    { value: "1", text: "Sí" },
+                    { value: "0", text: "No" }
+                ], { valor: fila && fila.isReservable === false ? "0" : "1" }),
+                dependencias.campo("usoPorTurnos", "Uso por turnos", "select", [
+                    { value: "0", text: "No" },
+                    { value: "1", text: "Sí" }
+                ], { valor: fila && fila.permiteUsoPorTurnos ? "1" : "0" }),
+                dependencias.campo("usoExclusivo", "Uso exclusivo", "select", [
+                    { value: "0", text: "No" },
+                    { value: "1", text: "Sí" }
+                ], { valor: fila && fila.permiteUsoExclusivo ? "1" : "0" })
             ])
         ], "Guardar", true, function (datos) {
-            var reservable = fila && fila.isReservable === false ? false : true;
-            var usoTurnos = fila && fila.permiteUsoPorTurnos ? true : false;
-            var usoExclusivo = fila && fila.permiteUsoExclusivo ? true : false;
-            if (esAlta) {
-                reservable = true;
-                usoTurnos = false;
-                usoExclusivo = false;
-            }
             var payload = {
                 opcion: opcion,
                 id: fila ? fila.id : 0,
@@ -451,12 +471,12 @@ export function crearHabitacion(dependencias) {
                 tipoInstalacionId: dependencias.numero(datos.tipoInstalacionId),
                 banoId: dependencias.numero(datos.banoId) || null,
                 cantidadCamas: dependencias.numero(datos.cantidadCamas) || 1,
-                estado: datos.estado,
-                isReservable: reservable,
-                usoPorTurnos: usoTurnos,
-                usoExclusivo: usoExclusivo,
-                minutosMin: 0,
-                tiempoHigienizacionMin: 0
+                estado: esAlta ? estadoDisponibleDefecto(catalogo) : datos.estado,
+                isReservable: datos.isReservable === "1",
+                usoPorTurnos: datos.usoPorTurnos === "1",
+                usoExclusivo: datos.usoExclusivo === "1",
+                minutosMin: dependencias.numero(datos.minutosMin) || 0,
+                tiempoHigienizacionMin: dependencias.numero(datos.minutosMin) || 0
             };
             return mid(opcion, payload).then(function (resultado) {
                 if (dependencias.invalidarCatalogoHabitacion) dependencias.invalidarCatalogoHabitacion();

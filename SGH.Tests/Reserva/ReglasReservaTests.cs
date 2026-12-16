@@ -93,6 +93,41 @@ public class ReglasReservaTests
     }
 
     [Fact]
+    public void AlargarEstadiaExigeHabitacionCuandoExtiendeSalida()
+    {
+        var llegada = new DateTime(2026, 12, 10);
+        var salidaAnterior = new DateTime(2026, 12, 15);
+        var salidaNueva = new DateTime(2026, 12, 20);
+
+        Assert.Null(ReglasReserva.ValidarAlargarEstadia(salidaAnterior, salidaNueva, llegada, 100));
+        Assert.Equal(
+            "Seleccione habitación para validar disponibilidad al alargar la estadía.",
+            ReglasReserva.ValidarAlargarEstadia(salidaAnterior, salidaNueva, llegada, null));
+        Assert.Null(ReglasReserva.ValidarAlargarEstadia(salidaAnterior, salidaAnterior, llegada, null));
+    }
+
+    [Fact]
+    public void PeriodosEstadiaSeSolapanCorrectamente()
+    {
+        var baseLlegada = new DateTime(2026, 12, 10);
+        var baseSalida = new DateTime(2026, 12, 15);
+
+        Assert.True(ReglasReserva.PeriodosEstadiaSeSolapan(
+            baseLlegada, baseSalida, baseLlegada.AddDays(2), baseSalida.AddDays(2)));
+        Assert.False(ReglasReserva.PeriodosEstadiaSeSolapan(
+            baseLlegada, baseSalida, baseSalida.AddDays(1), baseSalida.AddDays(5)));
+    }
+
+    [Fact]
+    public void ConflictoPasajeroHabitacionInformaReserva()
+    {
+        Assert.Null(ReglasReserva.ValidarConflictoPasajeroHabitacion(null));
+        Assert.Contains(
+            "Reserva N° 77",
+            ReglasReserva.ValidarConflictoPasajeroHabitacion(77));
+    }
+
+    [Fact]
     public void ReversarExigeAsignadaConCheckInOCheckOut()
     {
         Assert.Null(ReglasReserva.ValidarReversarMovimiento(9, ReglasReserva.EstadoAsignada, "10/11/2026 08:00", null));
