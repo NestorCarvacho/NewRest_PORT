@@ -1790,19 +1790,21 @@ BEGIN
     IF @Grupo IS NULL
         THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;
 
+    DECLARE @EmpresaContratistaLegado int = 0;
+
     IF EXISTS (
         SELECT 1
         FROM sys.parameters AS p
         WHERE p.object_id = OBJECT_ID(N'dbo.HAB_ObtieneHabitacionesDisponiblesV2', N'P')
           AND p.name = N'@solicitudEmpresaId')
         EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
-            @grupoEmpresa = @Grupo, @empresaContratista = @Empresa, @modulo = 0, @piso = 0,
+            @grupoEmpresa = @Grupo, @empresaContratista = @EmpresaContratistaLegado, @modulo = 0, @piso = 0,
             @habitacion = 0, @fechaLlegada = @Desde, @fechaSalida = @Hasta,
             @EmpresaMandante = @EmpresaMandanteId, @Campamento = @CampamentoId,
             @solicitudEmpresaId = @SolicitudId;
     ELSE
         EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
-            @grupoEmpresa = @Grupo, @empresaContratista = @Empresa, @modulo = 0, @piso = 0,
+            @grupoEmpresa = @Grupo, @empresaContratista = @EmpresaContratistaLegado, @modulo = 0, @piso = 0,
             @habitacion = 0, @fechaLlegada = @Desde, @fechaSalida = @Hasta,
             @EmpresaMandante = @EmpresaMandanteId, @Campamento = @CampamentoId;
 END
@@ -2129,19 +2131,21 @@ BEGIN
     IF @Grupo IS NULL
         THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;
 
+    DECLARE @EmpresaContratistaLegado int = 0;
+
     IF EXISTS (
         SELECT 1
         FROM sys.parameters AS p
         WHERE p.object_id = OBJECT_ID(N'dbo.HAB_ObtieneHabitacionesDisponiblesV2', N'P')
           AND p.name = N'@solicitudEmpresaId')
         EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
-            @grupoEmpresa = @Grupo, @empresaContratista = @Empresa, @modulo = 0, @piso = 0,
+            @grupoEmpresa = @Grupo, @empresaContratista = @EmpresaContratistaLegado, @modulo = 0, @piso = 0,
             @habitacion = 0, @fechaLlegada = @Desde, @fechaSalida = @Hasta,
             @EmpresaMandante = @EmpresaMandanteId, @Campamento = @CampamentoId,
             @solicitudEmpresaId = @SolicitudId;
     ELSE
         EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
-            @grupoEmpresa = @Grupo, @empresaContratista = @Empresa, @modulo = 0, @piso = 0,
+            @grupoEmpresa = @Grupo, @empresaContratista = @EmpresaContratistaLegado, @modulo = 0, @piso = 0,
             @habitacion = 0, @fechaLlegada = @Desde, @fechaSalida = @Hasta,
             @EmpresaMandante = @EmpresaMandanteId, @Campamento = @CampamentoId;
 END
