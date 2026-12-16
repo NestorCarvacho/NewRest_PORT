@@ -591,14 +591,6 @@ export function crearSolicitud(d) {
             var piso = campo(form, "Módulo", "piso", "select");
             var busqueda = campo(form, "Buscar habitaciones", "busquedaHabitaciones", "search");
             var habitaciones = resultado.habitaciones || [];
-            var avisoLista = document.createElement("p");
-            avisoLista.className = "solicitud-aviso";
-            avisoLista.textContent =
-                "El servidor devolvió " + habitaciones.length + " habitación(es) con cupo para el grupo "
-                + (detalle.areaEmpresaSolicitante || detalle.areaEmpresaSolicitanteId || "—")
-                + ", el período check-in/out y las reglas del sistema legado (género, ocupación, estándar). "
-                + "No es el inventario completo del campamento. En mantenimiento, «Grupo empresa» en habitaciones "
-                + "muestra la última reserva activa, no qué grupos pueden usar la habitación en solicitudes.";
             function opcionesUnicas(lista, id, nombre) {
                 return Array.from(new Map(lista.map(function (h) { return [h[id], { id: h[id], nombre: h[nombre] }]; })).values());
             }
@@ -844,7 +836,7 @@ export function crearSolicitud(d) {
             columnaAsignados.append(tituloAsignados, resumenSeleccion);
             cuerpoAsignacion.append(columnaHabitaciones, columnaAsignados);
             form.prepend(acciones);
-            form.append(avisoLista, contador, instruccion, siguientePasajero, cuerpoAsignacion);
+            form.append(contador, instruccion, siguientePasajero, cuerpoAsignacion);
             mostrarHabitaciones();
             async function guardarAsignaciones() {
                 if (seleccionadas.length !== pasajeros.length) {
