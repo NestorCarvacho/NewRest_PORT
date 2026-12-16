@@ -607,6 +607,7 @@ BEGIN
         h.Id,
         h.Nombre,
         h.Sexo,
+        ls.Descripcion AS SexoEtiqueta,
         h.Estado,
         ISNULL((SELECT COUNT(*) FROM dbo.Camas AS c WITH (NOLOCK) WHERE c.HabitacionId = h.Id AND c.IsActive = 1), h.CantidadCamas) AS CantidadCamas,
         ISNULL((SELECT COUNT(*) FROM dbo.Camas AS c WITH (NOLOCK) WHERE c.HabitacionId = h.Id AND c.IsActive = 1 AND c.Habilitada = 1),
@@ -635,6 +636,8 @@ BEGIN
     INNER JOIN dbo.Modulos AS m WITH (NOLOCK) ON m.Id = h.ModuloId
     INNER JOIN dbo.Pabellones AS p WITH (NOLOCK) ON p.Id = m.PabellonId
     LEFT JOIN dbo.Banos AS b WITH (NOLOCK) ON b.Id = h.BanoId
+    LEFT JOIN dbo.Listas AS ls WITH (NOLOCK)
+        ON ls.IdTabla = 11 AND ls.Tipo = N'Detalle' AND ls.Valor1 = h.Sexo
     WHERE p.CampamentoId = @CampamentoId
       AND (@PabellonId = 0 OR p.Id = @PabellonId)
       AND (@ModuloId = 0 OR m.Id = @ModuloId)
