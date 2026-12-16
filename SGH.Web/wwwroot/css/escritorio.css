@@ -2061,6 +2061,23 @@ html:not([data-tema="claro"]) .importacion-resumen dt {
   font-size: 0.85rem;
 }
 
+.solicitud-aviso-error {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid rgba(180, 40, 40, 0.35);
+  background: rgba(180, 40, 40, 0.08);
+  color: #8b1a1a;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+html:not([data-tema="claro"]) .solicitud-aviso-error {
+  color: #ffb4b4;
+  background: rgba(255, 120, 120, 0.12);
+  border-color: rgba(255, 160, 160, 0.35);
+}
+
 .solicitud-pasajeros-cabecera {
   display: flex;
   flex-wrap: wrap;
