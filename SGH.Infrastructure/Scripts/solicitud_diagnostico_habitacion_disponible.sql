@@ -137,6 +137,13 @@ BEGIN
         + N'@EmpresaMandante=' + CAST(@EmpresaMandanteId AS nvarchar(20)) + N','
         + N'@Campamento=' + CAST(@CampamentoId AS nvarchar(20));
 
+    IF EXISTS (
+        SELECT 1
+        FROM sys.parameters AS p
+        WHERE p.object_id = OBJECT_ID(N'dbo.HAB_ObtieneHabitacionesDisponiblesV2', N'P')
+          AND p.name = N'@solicitudEmpresaId')
+        SET @SqlLegado = @SqlLegado + N',@solicitudEmpresaId=' + CAST(@SolicitudId AS nvarchar(20));
+
     PRINT N'Columnas que devuelve el legado (compare con tabla @Disp de la sección 4):';
     SELECT d.column_ordinal, d.name, d.system_type_name, d.max_length, d.is_nullable
     FROM sys.dm_exec_describe_first_result_set(@SqlLegado, NULL, 0) AS d

@@ -231,11 +231,12 @@ public sealed class MidSolicitudes(IGestionSolicitudes gestion, INotificadorSoli
                         fechaSalida = detalle.FechaCheckOut,
                         empresaMandante = sesion.EmpresaMandanteId,
                         campamento = sesion.CampamentoId,
+                        solicitudEmpresaId = solicitudId,
                         minera = (int?)null,
                         tipoModuloId = 0,
                         tipoInstalacion = 0,
                         grupoServicioId = 0,
-                        nota = "En legado @minera es Empresas.MineraId del mandante; NewRest no lo pasa al V2 (0 implícito). tipoModuloId, tipoInstalacion y grupoServicioId tampoco se envían desde solicitud."
+                        nota = "V2 en HOTELDB QA puede exponer @solicitudEmpresaId; he_sp_solicitud_habitaciones_disponibles lo envía con el id de solicitud cuando el parámetro existe. @minera, tipoModuloId, tipoInstalacion y grupoServicioId no se pasan desde solicitud."
                     })
                 }
             }
