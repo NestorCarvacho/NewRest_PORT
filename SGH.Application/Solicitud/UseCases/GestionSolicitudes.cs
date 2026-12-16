@@ -90,8 +90,51 @@ public sealed class GestionSolicitudes(IConsultaSolicitudAlojamiento consulta, I
             throw new ArgumentException("La solicitud no tiene pasajeros.");
         if (pasajeros.Any(p => p.HabitacionId is null or <= 0))
             throw new ArgumentException("Asigne una habitación a todos los pasajeros antes de generar reservas.");
+        var habitaciones = await consulta.HabitacionesDisponiblesAsync(id, empresaMandanteId, campamentoId, cancellationToken);
+        var mensajeAsignacion = MensajeAsignacionesInvalidasParaGenerar(pasajeros, habitaciones);
+        if (mensajeAsignacion is not null)
+            throw new ArgumentException(mensajeAsignacion);
         return await comando.GenerarReservasAsync(id, empresaMandanteId, campamentoId, usuarioId, cancellationToken);
     }
+
+    internal static string? MensajeAsignacionesInvalidasParaGenerar(
+        IReadOnlyList<PasajeroSolicitudDto> pasajeros,
+        IReadOnlyList<HabitacionDisponibleSolicitudDto> habitaciones)
+    {
+        var disponiblesPorId = habitaciones.ToDictionary(h => h.HabitacionId);
+        foreach (var pasajero in pasajeros.Where(p => p.HabitacionId is > 0))
+        {
+            if (!disponiblesPorId.ContainsKey(pasajero.HabitacionId!.Value))
+            {
+                var etiqueta = EtiquetaHabitacionPasajero(pasajero);
+                var referencia = ReferenciaPasajero(pasajero);
+                return ReglasSolicitudGeneracion.MensajeHabitacionNoDisponible(etiqueta, referencia);
+            }
+        }
+
+        foreach (var grupo in pasajeros.Where(p => p.HabitacionId is > 0).GroupBy(p => p.HabitacionId))
+        {
+            var disp = disponiblesPorId[grupo.Key!.Value];
+            var cantidad = grupo.Count();
+            if (!ReglasSolicitudGeneracion.CupoSuficiente(cantidad, disp.CantidadCamasDisponibles))
+            {
+                var etiqueta = disp.HabitacionName ?? $"Id {disp.HabitacionId}";
+                return ReglasSolicitudGeneracion.MensajeCupoInsuficiente(etiqueta, cantidad, disp.CantidadCamasDisponibles);
+            }
+        }
+
+        return null;
+    }
+
+    private static string EtiquetaHabitacionPasajero(PasajeroSolicitudDto pasajero) =>
+        string.IsNullOrWhiteSpace(pasajero.Habitacion)
+            ? $"Id {pasajero.HabitacionId}"
+            : pasajero.Habitacion.Trim();
+
+    private static string ReferenciaPasajero(PasajeroSolicitudDto pasajero) =>
+        string.IsNullOrWhiteSpace(pasajero.NombrePasajero)
+            ? (string.IsNullOrWhiteSpace(pasajero.Rut) ? $"cupo {pasajero.Id}" : pasajero.Rut.Trim())
+            : pasajero.NombrePasajero.Trim();
 
     public async Task<IReadOnlyList<ResultadoCargaPasajeroDto>> CargarPasajerosAsync(
         int id, int empresaMandanteId, int campamentoId, int usuarioId, IReadOnlyList<FilaCargaPasajeroDto> filas, CancellationToken cancellationToken)

@@ -57,7 +57,35 @@ BEGIN
             WHERE p.SolicitudAlojamientoId = @SolicitudId
             GROUP BY p.HabitacionId, d.habitacionId, d.cantidadCamasDisponibles
             HAVING d.habitacionId IS NULL OR COUNT(*) > d.cantidadCamasDisponibles)
-            THROW 51056, 'La disponibilidad de las habitaciones cambió. Revise las asignaciones antes de generar reservas.', 1;
+        BEGIN
+            DECLARE @Detalle51056 nvarchar(500);
+            SELECT TOP (1) @Detalle51056 = CASE
+                WHEN d.habitacionId IS NULL THEN
+                    CONCAT(
+                        N'La habitación asignada ',
+                        COALESCE(NULLIF(LTRIM(RTRIM(h.Nombre)), N''), CONCAT(N'Id ', p.HabitacionId)),
+                        N' no está disponible para el período o grupo de esta solicitud. Desasígnela y elija una habitación del listado de asignación.')
+                ELSE
+                    CONCAT(
+                        N'La habitación ',
+                        COALESCE(d.habitacionName, CONCAT(N'Id ', p.HabitacionId)),
+                        N' no tiene cupo suficiente (',
+                        CAST(COUNT(*) AS nvarchar(10)),
+                        N' pasajero(s) asignados, ',
+                        CAST(d.cantidadCamasDisponibles AS nvarchar(10)),
+                        N' cama(s) disponibles).')
+            END
+            FROM dbo.PasajerosSolicitudAlojamiento p
+            LEFT JOIN @Disponibles d ON d.habitacionId = p.HabitacionId
+            LEFT JOIN dbo.Habitaciones h ON h.Id = p.HabitacionId
+            WHERE p.SolicitudAlojamientoId = @SolicitudId
+            GROUP BY p.HabitacionId, d.habitacionId, d.habitacionName, d.cantidadCamasDisponibles, h.Nombre
+            HAVING d.habitacionId IS NULL OR COUNT(*) > d.cantidadCamasDisponibles;
+
+            THROW 51056,
+                COALESCE(@Detalle51056, N'La disponibilidad de las habitaciones cambió. Revise las asignaciones antes de generar reservas.'),
+                1;
+        END
 
         UPDATE r
         SET r.FechaSalida = COALESCE(r.FechaSalida, r.CheckOut),

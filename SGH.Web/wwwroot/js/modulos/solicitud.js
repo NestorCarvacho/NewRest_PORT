@@ -268,7 +268,15 @@ export function crearSolicitud(d) {
             .catch(errorEn)
             .finally(function () { botonAccion.disabled = false; });
     }
-    function mostrarDetalle(detalle, pasajeros) {
+    function pasajerosConHabitacionFueraDeDisponibles(pasajeros, habitaciones) {
+        if (!habitaciones || !habitaciones.length) return [];
+        var ids = new Set(habitaciones.map(function (h) { return h.habitacionId; }));
+        return (pasajeros || []).filter(function (p) {
+            return Number(p.habitacionId) > 0 && !ids.has(p.habitacionId);
+        });
+    }
+
+    function mostrarDetalle(detalle, pasajeros, habitacionesDisponibles) {
         var panel = document.createElement("div");
         panel.className = "solicitud-detalle";
         var resumen = document.createElement("dl");
@@ -316,6 +324,21 @@ export function crearSolicitud(d) {
         var titulo = document.createElement("h3");
         titulo.textContent = "Pasajeros y cupos (" + pasajeros.length + ")";
         cabeceraSeccion.append(titulo);
+        if (detalle.estado === "P") {
+            var fuera = pasajerosConHabitacionFueraDeDisponibles(pasajeros, habitacionesDisponibles);
+            if (fuera.length) {
+                var avisoDetalle = document.createElement("p");
+                avisoDetalle.className = "solicitud-aviso solicitud-aviso-error";
+                avisoDetalle.setAttribute("role", "alert");
+                avisoDetalle.textContent =
+                    "Hay asignaciones que no están en habitaciones disponibles para esta solicitud: "
+                    + fuera.map(function (p) {
+                        return (p.nombrePasajero || p.rut || ("cupo " + p.id)) + " → " + (p.habitacion || p.habitacionId);
+                    }).join("; ")
+                    + ". Desasígnelas y use Asignar habitaciones.";
+                seccion.append(avisoDetalle);
+            }
+        }
         var accionesPasajeros = document.createElement("div");
         accionesPasajeros.className = "solicitud-acciones";
         if (detalle.estado === "P") {
@@ -503,12 +526,13 @@ export function crearSolicitud(d) {
         d.abrirPanel("Solicitud N° " + detalle.id, panel);
     }
     function abrirDetalle(id) {
-        Promise.all([mid("detalle", { id: id }),
-            mid("pasajeros", { id: id })])
+        Promise.all([mid("detalle", { id: id }), mid("pasajeros", { id: id }), mid("habitaciones", { id: id })])
             .then(function (r) {
                 var detalleRespuesta = r[0] && r[0].detalle ? r[0].detalle : r[0];
                 var pasajerosRespuesta = r[1] && r[1].pasajeros ? r[1].pasajeros : r[1];
-                mostrarDetalle(detalleRespuesta, pasajerosRespuesta);
+                var habitacionesRespuesta = r[2] && r[2].habitaciones ? r[2].habitaciones : (r[2] || []);
+                var disponibles = detalleRespuesta.estado === "P" ? habitacionesRespuesta : null;
+                mostrarDetalle(detalleRespuesta, pasajerosRespuesta, disponibles);
             })
             .catch(function (ex) { d.mostrarAviso(ex.message, "error"); });
     }
@@ -581,6 +605,23 @@ export function crearSolicitud(d) {
             var seleccionadas = [];
             var controlesHabitacion = new Map();
             var habitacionesPorId = new Map(habitaciones.map(function (h) { return [h.habitacionId, h]; }));
+            var asignacionesFueraDeListado = (todosPasajeros || []).filter(function (p) {
+                return Number(p.habitacionId) > 0 && !habitacionesPorId.has(p.habitacionId);
+            });
+            if (asignacionesFueraDeListado.length) {
+                var avisoPreasign = document.createElement("p");
+                avisoPreasign.className = "solicitud-aviso solicitud-aviso-error";
+                avisoPreasign.setAttribute("role", "alert");
+                avisoPreasign.textContent =
+                    "Hay pasajeros con habitación que no está en el listado disponible para esta solicitud "
+                    + "(período o grupo empresa): "
+                    + asignacionesFueraDeListado.map(function (p) {
+                        var quien = p.nombrePasajero || p.rut || ("cupo " + p.id);
+                        return quien + " → " + (p.habitacion || ("Id " + p.habitacionId));
+                    }).join("; ")
+                    + ". Desasígnelas en la solicitud y asigne una habitación de la lista (por ejemplo la que vea aquí abajo).";
+                form.appendChild(avisoPreasign);
+            }
             function aplicarOcupacion(ocupacion, id, pasajero) {
                 var anterior = pasajero.habitacionId;
                 if (anterior === id) return true;

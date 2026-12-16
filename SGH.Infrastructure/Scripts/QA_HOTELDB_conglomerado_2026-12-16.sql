@@ -1,13 +1,6 @@
-/* ======================================================================
-   QA deploy — fix/observaciones-qa-2026-12-16
-   Base: HOTELDB. Ejecutar el archivo completo en una sola sesión (SSMS / ADS).
-   Origen: rama fix/observaciones-qa-2026-12-16
-   ======================================================================*/
-SET NOCOUNT ON;
-GO
-
-/* ----- 001_sp_reserva.sql ----- */
-GO
+/* QA deploy — fix/observaciones-qa-2026-12-16 (regenerado) */
+SET NOCOUNT ON; GO
+/* ----- 001_sp_reserva.sql ----- */ GO
 /*
     Reserva. La búsqueda y el alta reproducen el repositorio legado:
     el listado era LINQ y el alta grababa estado P, origen R, tablas 6, 5 y 10.
@@ -593,9 +586,7 @@ BEGIN
 END
 GO
 GO
-
-/* ----- 001_sp_habitacion.sql ----- */
-GO
+/* ----- 001_sp_habitacion.sql ----- */ GO
 /* Habitaciones — CRUD CU-HAB: legado HAB_* si está sano; si no (p. ej. files.HabitacionFiles), guardado nativo. */
 
 CREATE OR ALTER PROCEDURE dbo.he_sp_habitacion_listar
@@ -1148,9 +1139,7 @@ BEGIN
     END CATCH
 END
 GOGO
-
-/* ----- 003_sp_bano_cama.sql ----- */
-GO
+/* ----- 003_sp_bano_cama.sql ----- */ GO
 /* Baños y camas — CRUD CU-HAB-01 */
 
 CREATE OR ALTER PROCEDURE dbo.he_sp_bano_listar
@@ -1474,9 +1463,7 @@ BEGIN
     WHERE Id = @HabitacionId;
 END
 GOGO
-
-/* ----- 006_sp_tipo_cama_inventario.sql ----- */
-GO
+/* ----- 006_sp_tipo_cama_inventario.sql ----- */ GO
 /* CU-HAB-02 — TipoCama y camas con inventario */
 
 CREATE OR ALTER PROCEDURE dbo.he_sp_tipo_cama_listar
@@ -1777,9 +1764,7 @@ BEGIN
         ORDER BY tc.Nombre;
 END
 GOGO
-
-/* ----- 004_sp_generar_reservas.sql ----- */
-GO
+/* ----- 004_sp_generar_reservas.sql ----- */ GO
 CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_generar_reservas
     @SolicitudId int,
     @EmpresaMandanteId int,
@@ -1839,7 +1824,35 @@ BEGIN
             WHERE p.SolicitudAlojamientoId = @SolicitudId
             GROUP BY p.HabitacionId, d.habitacionId, d.cantidadCamasDisponibles
             HAVING d.habitacionId IS NULL OR COUNT(*) > d.cantidadCamasDisponibles)
-            THROW 51056, 'La disponibilidad de las habitaciones cambió. Revise las asignaciones antes de generar reservas.', 1;
+        BEGIN
+            DECLARE @Detalle51056 nvarchar(500);
+            SELECT TOP (1) @Detalle51056 = CASE
+                WHEN d.habitacionId IS NULL THEN
+                    CONCAT(
+                        N'La habitación asignada ',
+                        COALESCE(NULLIF(LTRIM(RTRIM(h.Nombre)), N''), CONCAT(N'Id ', p.HabitacionId)),
+                        N' no está disponible para el período o grupo de esta solicitud. Desasígnela y elija una habitación del listado de asignación.')
+                ELSE
+                    CONCAT(
+                        N'La habitación ',
+                        COALESCE(d.habitacionName, CONCAT(N'Id ', p.HabitacionId)),
+                        N' no tiene cupo suficiente (',
+                        CAST(COUNT(*) AS nvarchar(10)),
+                        N' pasajero(s) asignados, ',
+                        CAST(d.cantidadCamasDisponibles AS nvarchar(10)),
+                        N' cama(s) disponibles).')
+            END
+            FROM dbo.PasajerosSolicitudAlojamiento p
+            LEFT JOIN @Disponibles d ON d.habitacionId = p.HabitacionId
+            LEFT JOIN dbo.Habitaciones h ON h.Id = p.HabitacionId
+            WHERE p.SolicitudAlojamientoId = @SolicitudId
+            GROUP BY p.HabitacionId, d.habitacionId, d.habitacionName, d.cantidadCamasDisponibles, h.Nombre
+            HAVING d.habitacionId IS NULL OR COUNT(*) > d.cantidadCamasDisponibles;
+
+            THROW 51056,
+                COALESCE(@Detalle51056, N'La disponibilidad de las habitaciones cambió. Revise las asignaciones antes de generar reservas.'),
+                1;
+        END
 
         UPDATE r
         SET r.FechaSalida = COALESCE(r.FechaSalida, r.CheckOut),
@@ -1884,9 +1897,7 @@ BEGIN
 END
 GO
 GO
-
-/* ----- 005_sp_habitaciones_solicitud.sql ----- */
-GO
+/* ----- 005_sp_habitaciones_solicitud.sql ----- */ GO
 CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_habitaciones_disponibles
     @SolicitudId int,
     @EmpresaMandanteId int,
@@ -2038,9 +2049,7 @@ BEGIN
 END
 GO
 GO
-
-/* ----- 007_sp_solicitud_asegurar_periodo.sql ----- */
-GO
+/* ----- 007_sp_solicitud_asegurar_periodo.sql ----- */ GO
 CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_asegurar_periodo
     @SolicitudId int,
     @EmpresaMandanteId int,
