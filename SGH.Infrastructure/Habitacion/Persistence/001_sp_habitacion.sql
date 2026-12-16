@@ -31,7 +31,17 @@ BEGIN
         h.BanoId,
         b.CodigoNombre AS BanoNombre,
         CAST(ISNULL(h.PermiteUsoPorTurnos, CASE WHEN h.MinutosMin > 0 OR h.MinutosMax > 0 THEN 1 ELSE 0 END) AS bit) AS PermiteUsoPorTurnos,
-        CAST(ISNULL(h.PermiteUsoExclusivo, CASE WHEN h.PersonasCantidadMax >= h.CantidadCamas AND h.CantidadCamas > 0 THEN 1 ELSE 0 END) AS bit) AS PermiteUsoExclusivo
+        CAST(ISNULL(h.PermiteUsoExclusivo, CASE WHEN h.PersonasCantidadMax >= h.CantidadCamas AND h.CantidadCamas > 0 THEN 1 ELSE 0 END) AS bit) AS PermiteUsoExclusivo,
+        (
+            SELECT TOP 1 RTRIM(ISNULL(e.Nombre, N'')) + N' - ' + RTRIM(ISNULL(a.Nombre, N''))
+            FROM dbo.Reservas AS r WITH (NOLOCK)
+            INNER JOIN dbo.AreasEmpresa AS a WITH (NOLOCK) ON a.Id = r.AreaEmpresaContratistaId
+            INNER JOIN dbo.Empresas AS e WITH (NOLOCK) ON e.Id = a.EmpresaId
+            WHERE r.HabitacionId = h.Id
+              AND r.CampamentoId = @CampamentoId
+              AND r.Estado IN (N'A', N'P')
+            ORDER BY r.FechaLlegada DESC, r.Id DESC
+        ) AS GrupoEmpresa
     FROM dbo.Habitaciones AS h WITH (NOLOCK)
     INNER JOIN dbo.Modulos AS m WITH (NOLOCK) ON m.Id = h.ModuloId
     INNER JOIN dbo.Pabellones AS p WITH (NOLOCK) ON p.Id = m.PabellonId

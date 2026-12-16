@@ -227,6 +227,7 @@ export function crearHabitacion(dependencias) {
         return {
             acciones: fila,
             codigo: fila.nombre || "",
+            grupoEmpresa: (fila.grupoEmpresa && String(fila.grupoEmpresa).trim()) ? fila.grupoEmpresa : "—",
             sexo: fila.sexo || "",
             bano: fila.banoNombre || "—",
             pabellon: fila.pabellonNombre || "",
@@ -300,7 +301,7 @@ export function crearHabitacion(dependencias) {
                 return columnaAcciones(crearAcciones, modo);
             });
         }
-        return ["acciones", "codigo", "sexo", "bano", "pabellon", "modulo", "camas", "habilitadas", "turnos", "exclusivo", "estado"].map(function (clave) {
+        return ["acciones", "codigo", "grupoEmpresa", "sexo", "bano", "pabellon", "modulo", "camas", "habilitadas", "turnos", "exclusivo", "estado"].map(function (clave) {
             if (clave !== "acciones") return columnaDatos(clave);
             return columnaAcciones(crearAcciones, modo);
         });
