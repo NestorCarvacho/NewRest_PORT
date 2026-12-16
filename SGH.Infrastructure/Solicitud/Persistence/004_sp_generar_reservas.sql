@@ -21,7 +21,7 @@ BEGIN
             @LockOwner = 'Transaction', @LockTimeout = 10000;
         IF @Bloqueo < 0
             THROW 51055, 'No se pudo bloquear la generación de reservas. Intente nuevamente.', 1;
-        DECLARE @Estado nvarchar(450), @ConTurno bit, @TurnoId int;
+        DECLARE @Estado nvarchar(450), @ConTurno bit, @TurnoId int, @Detalle51056 nvarchar(500);
         SELECT @Estado = Estado, @ConTurno = ConSistemaTurno, @TurnoId = TurnoId
         FROM dbo.SolicitudesAlojamiento WITH (UPDLOCK, HOLDLOCK)
         WHERE Id = @SolicitudId AND EmpresaMandanteId = @EmpresaMandanteId AND CampamentoId = @CampamentoId;
@@ -58,7 +58,7 @@ BEGIN
             GROUP BY p.HabitacionId, d.habitacionId, d.cantidadCamasDisponibles
             HAVING d.habitacionId IS NULL OR COUNT(*) > d.cantidadCamasDisponibles)
         BEGIN
-            DECLARE @Detalle51056 nvarchar(500);
+            SET @Detalle51056 = NULL;
             SELECT TOP (1) @Detalle51056 = CASE
                 WHEN d.habitacionId IS NULL THEN
                     CONCAT(
@@ -82,9 +82,10 @@ BEGIN
             GROUP BY p.HabitacionId, d.habitacionId, d.habitacionName, d.cantidadCamasDisponibles, h.Nombre
             HAVING d.habitacionId IS NULL OR COUNT(*) > d.cantidadCamasDisponibles;
 
-            THROW 51056,
-                COALESCE(@Detalle51056, N'La disponibilidad de las habitaciones cambió. Revise las asignaciones antes de generar reservas.'),
-                1;
+            IF @Detalle51056 IS NULL OR @Detalle51056 = N''
+                SET @Detalle51056 = N'La disponibilidad de las habitaciones cambió. Revise las asignaciones antes de generar reservas.';
+
+            ;THROW 51056, @Detalle51056, 1;
         END
 
         UPDATE r
