@@ -121,6 +121,82 @@ IF NOT EXISTS (SELECT 1 FROM @Disp WHERE habitacionId = @HabitacionId)
 /* Muestra todas las disponibles (comentar TOP si necesita listado completo) */
 SELECT TOP 50 * FROM @Disp ORDER BY pabellonName, moduloName, habitacionName;
 
+/* ========== 4b) Grupo solicitante vs mandante (catálogo NewRest) ========== */
+PRINT N'--- 4b) ¿El grupo de la solicitud está habilitado para el mandante? ---';
+
+SELECT
+    @Grupo AS AreaEmpresaSolicitanteId,
+    @EmpresaContratista AS EmpresaIdDelArea,
+    CASE WHEN EXISTS (
+        SELECT 1 FROM dbo.EmpresasMandanteAreasEmpresaContratista AS rel
+        WHERE rel.EmpresaMandanteId = @EmpresaMandanteId AND rel.AreaEmpresaContratistaId = @Grupo)
+        THEN N'SÍ' ELSE N'NO — revisar EmpresasMandanteAreasEmpresaContratista'
+    END AS GrupoEnMandante;
+
+SELECT
+    rel.EmpresaMandanteId,
+    rel.AreaEmpresaContratistaId,
+    a.Nombre AS AreaNombre,
+    e.Nombre AS EmpresaNombre
+FROM dbo.EmpresasMandanteAreasEmpresaContratista AS rel
+INNER JOIN dbo.AreasEmpresa AS a ON a.Id = rel.AreaEmpresaContratistaId
+INNER JOIN dbo.Empresas AS e ON e.Id = a.EmpresaId
+WHERE rel.EmpresaMandanteId = @EmpresaMandanteId
+  AND rel.AreaEmpresaContratistaId = @Grupo;
+
+/* Parámetros exactos que NewRest pasa a HAB_ObtieneHabitacionesDisponiblesV2 */
+SELECT
+    @Grupo AS Param_grupoEmpresa,
+    @EmpresaContratista AS Param_empresaContratista,
+    @Desde AS Param_fechaLlegada,
+    @Hasta AS Param_fechaSalida,
+    @EmpresaMandanteId AS Param_EmpresaMandante,
+    @CampamentoId AS Param_Campamento,
+    @SolicitudId AS Param_solicitudEmpresaId_si_aplica;
+
+/* ========== 4c) Inventario físico vs listado legado (suele explicar «solo 1 habitación») ========== */
+PRINT N'--- 4c) Inventario campamento vs filas devueltas por disponibles ---';
+
+SELECT
+    COUNT(*) AS HabitacionesActivasEnCampamento,
+    SUM(CASE WHEN h.IsReservable = 1 THEN 1 ELSE 0 END) AS ConIsReservable1,
+    SUM(CASE WHEN h.Sexo IN (N'F', N'M', N'O') THEN 1 ELSE 0 END) AS ConSexoCodificado
+FROM dbo.Habitaciones AS h
+INNER JOIN dbo.Modulos AS m ON m.Id = h.ModuloId
+INNER JOIN dbo.Pabellones AS p ON p.Id = m.PabellonId
+WHERE p.CampamentoId = @CampamentoId AND h.IsActive = 1;
+
+SELECT
+    (SELECT COUNT(*) FROM @Disp) AS HabitacionesEnListadoDisponibles,
+    (SELECT COUNT(DISTINCT moduloId) FROM @Disp) AS ModulosDistintosEnListado,
+    (SELECT COUNT(DISTINCT pabellonId) FROM @Disp) AS PabellonesDistintosEnListado,
+    (SELECT SUM(cantidadCamasDisponibles) FROM @Disp) AS SumaCamasDisponiblesListado;
+
+SELECT
+  h.Sexo,
+  COUNT(*) AS EnCatalogo,
+  SUM(CASE WHEN h.IsReservable = 1 THEN 1 ELSE 0 END) AS Reservables
+FROM dbo.Habitaciones h
+INNER JOIN dbo.Modulos m ON m.Id = h.ModuloId
+INNER JOIN dbo.Pabellones p ON p.Id = m.PabellonId
+WHERE p.CampamentoId = @CampamentoId AND h.IsActive = 1
+GROUP BY h.Sexo
+ORDER BY h.Sexo;
+
+SELECT
+  d.sexo AS SexoListadoLegado,
+  COUNT(*) AS Filas,
+  SUM(d.cantidadCamasDisponibles) AS CamasDisponibles
+FROM @Disp AS d
+GROUP BY d.sexo
+ORDER BY d.sexo;
+
+PRINT N'Nota: columna areaEmpresaContratista en @Disp es lo que el legado asocia a cada fila; grupoEmpresa de la solicitud debe coincidir con las reglas internas del V2.';
+
+SELECT DISTINCT areaEmpresaContratista, StandardHabitacion, sexo
+FROM @Disp
+ORDER BY areaEmpresaContratista, sexo;
+
 /* ========== 5) Legado V2 — columnas del result set y línea ~125 si falla Msg 213 ========== */
 PRINT N'--- 5) HAB_ObtieneHabitacionesDisponiblesV2 (legado) ---';
 
