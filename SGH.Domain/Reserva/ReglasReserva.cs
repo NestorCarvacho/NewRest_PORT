@@ -107,7 +107,7 @@ public static class ReglasReserva
         if (nueva.Date < fechaLlegada.Date)
             return "Fecha Salida debe ser mayor o igual a la fecha de Llegada";
 
-        var extiende = !fechaSalidaAnterior.HasValue || nueva > fechaSalidaAnterior.Value;
+        var extiende = !fechaSalidaAnterior.HasValue || nueva.Date > fechaSalidaAnterior.Value.Date;
         if (!extiende)
             return null;
 
@@ -115,6 +115,28 @@ public static class ReglasReserva
             return "Seleccione habitación para validar disponibilidad al alargar la estadía.";
 
         return null;
+    }
+
+    public static bool EstadoPermiteSolapamientoPasajero(string? estadoNumero) =>
+        estadoNumero is EstadoPendiente or EstadoAsignada;
+
+    public static bool PeriodosEstadiaSeSolapan(
+        DateTime llegadaA,
+        DateTime? salidaA,
+        DateTime llegadaB,
+        DateTime? salidaB)
+    {
+        var finA = (salidaA ?? llegadaA).Date;
+        var finB = (salidaB ?? llegadaB).Date;
+        return llegadaA.Date <= finB && llegadaB.Date <= finA;
+    }
+
+    public static string? ValidarConflictoPasajeroHabitacion(int? reservaConflictoId)
+    {
+        if (reservaConflictoId is not > 0)
+            return null;
+
+        return $"El pasajero ya tiene una reserva activa en la misma habitación y periodo. Reserva N° {reservaConflictoId}.";
     }
 
     public static string? ValidarEditar(string? estado)

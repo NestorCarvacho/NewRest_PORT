@@ -18,6 +18,10 @@ public static class HabitacionLegadoDefaults
             if (actual is not null)
                 datos = FusionarEdicion(datos, actual);
         }
+        else
+        {
+            datos = datos with { Estado = null };
+        }
 
         var tipo = datos.TipoInstalacionId;
         var standard = datos.StandardHabitacionId;
@@ -37,7 +41,9 @@ public static class HabitacionLegadoDefaults
             }
         }
 
-        if (string.IsNullOrWhiteSpace(estado))
+        if (datos.Id <= 0)
+            estado = "D";
+        else if (string.IsNullOrWhiteSpace(estado))
             estado = "D";
 
         var personasMin = datos.PersonasCantidadMin;

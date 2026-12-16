@@ -138,17 +138,39 @@ BEGIN
     IF @FechaSalida IS NOT NULL AND @FechaSalida < @FechaLlegada
         THROW 51023, 'La fecha de salida no puede ser anterior a la llegada.', 1;
 
-    IF @HabitacionId IS NOT NULL
+    DECLARE @HabitacionEfectiva int = @HabitacionId;
+    DECLARE @PasajeroEfectivo int = @PasajeroId;
+    SELECT
+        @HabitacionEfectiva = COALESCE(@HabitacionEfectiva, HabitacionId),
+        @PasajeroEfectivo = COALESCE(@PasajeroEfectivo, PasajeroId)
+    FROM dbo.Reservas WITH (NOLOCK)
+    WHERE Id = @ReservaId AND CampamentoId = @CampamentoId;
+
+    IF @HabitacionEfectiva IS NOT NULL
     BEGIN
         EXEC dbo.he_sp_reserva_validar_cupo_habitacion
             @ReservaId = @ReservaId,
-            @HabitacionId = @HabitacionId,
+            @HabitacionId = @HabitacionEfectiva,
             @FechaLlegada = @FechaLlegada,
             @FechaSalida = @FechaSalida,
             @TurnoId = @TurnoId,
             @EmpresaMandanteId = @EmpresaMandanteId,
             @CampamentoId = @CampamentoId;
     END
+
+    IF @PasajeroEfectivo IS NOT NULL AND @HabitacionEfectiva IS NOT NULL
+       AND EXISTS (
+            SELECT 1
+            FROM dbo.Reservas AS r WITH (NOLOCK)
+            WHERE r.CampamentoId = @CampamentoId
+              AND r.PasajeroId = @PasajeroEfectivo
+              AND r.HabitacionId = @HabitacionEfectiva
+              AND r.Id <> @ReservaId
+              AND r.Estado NOT IN ('N', 'F')
+              AND CAST(@FechaLlegada AS date) <= CAST(ISNULL(r.FechaSalida, r.FechaLlegada) AS date)
+              AND CAST(ISNULL(@FechaSalida, @FechaLlegada) AS date) >= CAST(r.FechaLlegada AS date)
+        )
+        THROW 51025, 'El pasajero ya tiene una reserva activa en la misma habitación y periodo.', 1;
 
     UPDATE dbo.Reservas
     SET EmpresaMandanteId = @EmpresaMandanteId,
@@ -158,8 +180,8 @@ BEGIN
         FechaSalida = @FechaSalida,
         Observacion = @Observacion,
         TurnoId = @TurnoId,
-        PasajeroId = @PasajeroId,
-        HabitacionId = @HabitacionId,
+        PasajeroId = @PasajeroEfectivo,
+        HabitacionId = @HabitacionEfectiva,
         Estado = @Estado,
         TieneAgua = @TieneAgua,
         UsuarioActualizacionId = @UsuarioId,
