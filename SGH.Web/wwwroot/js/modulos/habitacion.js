@@ -739,64 +739,119 @@ export function crearHabitacion(dependencias) {
         return activarTipoCama(fila.id);
     }
 
+    function camaPlazaActiva(cama) {
+        return !(cama.isActive === false || cama.isActive === 0);
+    }
+
+    function guardarEstadoPlaza(habitacion, cama, activa) {
+        return mid("guardarcama", {
+            id: cama.id,
+            habitacionId: habitacion.id,
+            codigoCama: (cama.codigoCama || "").trim(),
+            tipoCamaId: cama.tipoCamaId || null,
+            habilitada: activa,
+            inactivo: !activa,
+            orden: cama.orden || 0
+        }).then(function () {
+            return refrescarFilaEnListado(habitacion.id, "habitaciones").then(function () {
+                return abrirCamasHabitacion(habitacion);
+            });
+        });
+    }
+
+    function crearInterruptorPlaza(etiqueta, activa, alCambiar) {
+        var envoltorio = document.createElement("label");
+        envoltorio.className = "campo campo-interruptor plaza-cama-interruptor";
+        var texto = document.createElement("span");
+        texto.textContent = etiqueta;
+        var input = document.createElement("input");
+        input.type = "checkbox";
+        input.setAttribute("role", "switch");
+        input.checked = activa;
+        input.addEventListener("change", function () {
+            var nuevo = input.checked;
+            input.disabled = true;
+            alCambiar(nuevo).catch(function (error) {
+                input.checked = !nuevo;
+                dependencias.mostrarAviso(error.message, "error");
+            }).finally(function () {
+                input.disabled = false;
+            });
+        });
+        envoltorio.append(texto, input);
+        return envoltorio;
+    }
+
     function abrirCamasHabitacion(fila) {
         dependencias.prepararCatalogo("habitaciones").then(function () {
             var catalogo = obtenerCatalogo() || { tiposCama: [] };
-            function pintarPanelCamas(mostrarInactivas) {
-                return mid("listarcamas", {
-                    habitacionId: fila.id,
-                    soloActivas: mostrarInactivas ? 0 : 1
-                }).then(function (resultado) {
-                var camas = resultado.filas || [];
+            return mid("listarcamas", { habitacionId: fila.id, soloActivas: 0 }).then(function (resultado) {
+                var camas = (resultado.filas || []).slice().sort(function (a, b) {
+                    var da = camaPlazaActiva(a) ? 0 : 1;
+                    var db = camaPlazaActiva(b) ? 0 : 1;
+                    if (da !== db) return da - db;
+                    return (a.orden || 0) - (b.orden || 0);
+                });
                 var contenedor = document.createElement("div");
                 contenedor.className = "panel-camas-habitacion";
                 var tituloHab = document.createElement("p");
-                tituloHab.textContent = "Habitación " + (fila.nombre || fila.id) + " — inventario por plaza"
-                    + (mostrarInactivas ? " (incluye inactivas)" : "");
+                tituloHab.textContent = "Habitación " + (fila.nombre || fila.id) + " — plazas (activas e inactivas)";
                 contenedor.appendChild(tituloHab);
                 if (!camas.length) {
                     var vacio = document.createElement("p");
-                    vacio.textContent = mostrarInactivas
-                        ? "No hay plazas registradas en esta habitación."
-                        : "No hay plazas activas. Ajuste el N° camas en la habitación o reactive plazas inactivas.";
+                    vacio.textContent = "No hay plazas. Guarde la habitación con N° camas para generarlas.";
                     contenedor.appendChild(vacio);
                 }
                 camas.forEach(function (cama) {
+                    var activa = camaPlazaActiva(cama);
                     var tarjeta = document.createElement("div");
-                    tarjeta.className = "tarjeta-cama";
+                    tarjeta.className = "tarjeta-cama" + (activa ? " tarjeta-cama-activa" : " tarjeta-cama-inactiva");
+                    var cuerpo = document.createElement("div");
+                    cuerpo.className = "tarjeta-cama-cuerpo";
                     var resumen = document.createElement("p");
                     var tipo = cama.tipoCamaNombre
                         ? cama.tipoCamaNombre + " (" + (cama.tipoCamaAnchoCm || "?") + "×" + (cama.tipoCamaLargoCm || "?") + " cm)"
                         : "Sin tipo asignado";
-                    var estadoPlaza = cama.isActive === false || cama.isActive === 0 ? " — Plaza inactiva (IsActive)" : "";
-                    resumen.textContent = (cama.codigoCama || "Cama") + " — " + tipo
-                        + (cama.habilitada ? " — Habilitada" : " — No habilitada")
-                        + estadoPlaza;
-                    tarjeta.appendChild(resumen);
-                    var editar = dependencias.boton ? dependencias.boton("Editar", "accion-fila", function () {
-                        abrirFormularioCama(fila, cama, catalogo);
-                    }) : document.createElement("button");
-                    if (!dependencias.boton) {
-                        editar.textContent = "Editar";
-                        editar.addEventListener("click", function () { abrirFormularioCama(fila, cama, catalogo); });
+                    resumen.textContent = (cama.codigoCama || "Cama") + " — " + tipo;
+                    cuerpo.appendChild(resumen);
+                    var estado = document.createElement("span");
+                    estado.className = activa ? "plaza-estado plaza-estado-activa" : "plaza-estado plaza-estado-inactiva";
+                    estado.textContent = activa ? "Activa" : "Inactiva";
+                    cuerpo.appendChild(estado);
+                    tarjeta.appendChild(cuerpo);
+                    var acciones = document.createElement("div");
+                    acciones.className = "tarjeta-cama-acciones";
+                    if (activa) {
+                        acciones.appendChild(crearInterruptorPlaza("Activa", true, function (encendido) {
+                            if (encendido) return Promise.resolve();
+                            return guardarEstadoPlaza(fila, cama, false).then(function () {
+                                dependencias.mostrarAviso("Plaza desactivada.", "success");
+                            });
+                        }));
+                        var editar = dependencias.boton
+                            ? dependencias.boton("Editar", "accion-fila", function () {
+                                abrirFormularioCama(fila, cama, catalogo);
+                            })
+                            : null;
+                        if (editar) acciones.appendChild(editar);
+                    } else {
+                        var activar = dependencias.boton
+                            ? dependencias.boton("Activar", "boton-primario", function () {
+                                activar.disabled = true;
+                                guardarEstadoPlaza(fila, cama, true).then(function () {
+                                    dependencias.mostrarAviso("Plaza activada.", "success");
+                                }).catch(function (error) {
+                                    dependencias.mostrarAviso(error.message, "error");
+                                }).finally(function () {
+                                    activar.disabled = false;
+                                });
+                            })
+                            : null;
+                        if (activar) acciones.appendChild(activar);
                     }
-                    tarjeta.appendChild(editar);
+                    tarjeta.appendChild(acciones);
                     contenedor.appendChild(tarjeta);
                 });
-                if (!mostrarInactivas) {
-                    var verInactivas = dependencias.boton
-                        ? dependencias.boton("Ver plazas inactivas", function () {
-                            pintarPanelCamas(true).then(function (panel) {
-                                dependencias.abrirPanel("Camas de la habitación", panel);
-                            });
-                        })
-                        : null;
-                    if (verInactivas) contenedor.appendChild(verInactivas);
-                }
-                return contenedor;
-                });
-            }
-            return pintarPanelCamas(false).then(function (contenedor) {
                 dependencias.abrirPanel("Camas de la habitación", contenedor);
             });
         }).catch(function (error) { dependencias.mostrarAviso(error.message, "error"); });
@@ -813,11 +868,9 @@ export function crearHabitacion(dependencias) {
                     dependencias.campo("tipoCamaId", "Tipo de cama", "select", tiposOpts, {
                         valor: cama.tipoCamaId ? String(cama.tipoCamaId) : ""
                     }),
-                    dependencias.campo("estado", "Estado", "select", [
-                        { value: "1", text: "1 — Activa" },
-                        { value: "0", text: "0 — Inactiva" }
-                    ], {
-                        valor: (cama.habilitada && cama.isActive !== false && cama.isActive !== 0) ? "1" : "0"
+                    dependencias.campo("estado", "Plaza activa", "checkbox", [], {
+                        interruptor: true,
+                        valor: camaPlazaActiva(cama) && cama.habilitada !== false && cama.habilitada !== 0
                     })
                 ])
             ], "Guardar", true, function (datos) {
@@ -826,8 +879,8 @@ export function crearHabitacion(dependencias) {
                     habitacionId: habitacion.id,
                     codigoCama: (datos.codigoCama || "").trim(),
                     tipoCamaId: dependencias.numero(datos.tipoCamaId) || null,
-                    habilitada: datos.estado === "1",
-                    inactivo: datos.estado !== "1",
+                    habilitada: !!datos.estado,
+                    inactivo: !datos.estado,
                     orden: cama.orden || 0
                 }).then(function () {
                     dependencias.mostrarAviso("Cama guardada.", "success");
