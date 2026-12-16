@@ -27,13 +27,34 @@ function opcionesTipoSexoBano() {
     ];
 }
 
+function codigoCatalogoLista(item) {
+    if (!item) return "";
+    if (item.codigo != null && String(item.codigo).trim() !== "") return String(item.codigo).trim();
+    if (item.id != null && String(item.id).trim() !== "") return String(item.id).trim();
+    return "";
+}
+
+function normalizarCodigoSexo(codigo) {
+    if (codigo == null || String(codigo).trim() === "") return "";
+    var u = String(codigo).trim().toUpperCase();
+    if (u === "MASCULINO" || u === "HOMBRE" || u === "M") return "M";
+    if (u === "FEMENINO" || u === "MUJER" || u === "F") return "F";
+    if (u === "OTROS" || u === "MIXTO" || u === "O") return "O";
+    if (u === "1") return "M";
+    if (u === "2") return "F";
+    if (u === "3") return "O";
+    return u;
+}
+
 function mapaEtiquetasSexoDesdeCatalogo(catalogo) {
     var mapa = {};
     (catalogo && catalogo.sexos ? catalogo.sexos : []).forEach(function (item) {
-        var codigo = String(item.codigo != null ? item.codigo : item.id || "").trim().toUpperCase();
+        var codigo = codigoCatalogoLista(item);
         var texto = item.etiqueta || item.text || codigo;
         if (!codigo) return;
-        mapa[codigo] = texto;
+        var norm = normalizarCodigoSexo(codigo);
+        mapa[codigo.toUpperCase()] = texto;
+        if (norm) mapa[norm] = texto;
     });
     return mapa;
 }
@@ -41,13 +62,15 @@ function mapaEtiquetasSexoDesdeCatalogo(catalogo) {
 function etiquetaGeneroDesdeCodigo(codigo, catalogo) {
     if (codigo == null || String(codigo).trim() === "") return "";
     var mapa = mapaEtiquetasSexoDesdeCatalogo(catalogo);
+    var norm = normalizarCodigoSexo(codigo);
+    if (norm && mapa[norm]) return mapa[norm];
     var u = String(codigo).trim().toUpperCase();
     if (mapa[u]) return mapa[u];
-    if (u === "M" || u === "HOMBRE" || u === "MASCULINO") return mapa.M || mapa.HOMBRE || "Hombre";
-    if (u === "F" || u === "MUJER" || u === "FEMENINO") return mapa.F || mapa.MUJER || "Mujer";
-    if (u === "O" || u === "OTROS") return mapa.O || mapa.OTROS || "Otros";
-    if (u === "MIXTO") return mapa.MIXTO || "Mixto";
-    return String(codigo);
+    if (norm === "M") return mapa.M || "Masculino";
+    if (norm === "F") return mapa.F || "Femenino";
+    if (norm === "O") return mapa.O || "Otros";
+    if (norm === "MIXTO") return mapa.MIXTO || "Mixto";
+    return String(codigo).trim();
 }
 
 function etiquetaGeneroBano(tipoSexo, catalogo) {
@@ -95,13 +118,6 @@ export function crearHabitacion(dependencias) {
         if (!activo) return null;
         var idModulo = activo.dataset.id;
         return { nodo: activo, idModulo: idModulo, modo: modoDeIdModulo(idModulo) };
-    }
-
-    function codigoCatalogoLista(item) {
-        if (!item) return "";
-        if (item.codigo != null && String(item.codigo).trim() !== "") return String(item.codigo).trim();
-        if (item.id != null && String(item.id).trim() !== "") return String(item.id).trim();
-        return "";
     }
 
     function opcionesSexo(catalogo) {
@@ -289,7 +305,9 @@ export function crearHabitacion(dependencias) {
             acciones: fila,
             codigo: fila.nombre || "",
             grupoEmpresa: (fila.grupoEmpresa && String(fila.grupoEmpresa).trim()) ? fila.grupoEmpresa : "—",
-            sexo: etiquetaGeneroDesdeCodigo(fila.sexo, catalogo),
+            sexo: (fila.sexoEtiqueta && String(fila.sexoEtiqueta).trim())
+                ? String(fila.sexoEtiqueta).trim()
+                : etiquetaGeneroDesdeCodigo(fila.sexo, catalogo),
             bano: fila.banoNombre || "—",
             pabellon: fila.pabellonNombre || "",
             modulo: fila.moduloNombre || "",

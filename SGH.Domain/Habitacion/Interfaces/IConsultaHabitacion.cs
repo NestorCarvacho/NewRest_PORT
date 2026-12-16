@@ -15,6 +15,7 @@ public sealed record HabitacionListada(
     int Id,
     string Nombre,
     string? Sexo,
+    string? SexoEtiqueta,
     string? Estado,
     int CantidadCamas,
     int CamasHabilitadas,
