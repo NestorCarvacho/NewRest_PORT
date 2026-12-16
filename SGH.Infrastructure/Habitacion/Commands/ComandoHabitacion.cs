@@ -1,5 +1,6 @@
 using System.Data;
 using Dapper;
+using Microsoft.Data.SqlClient;
 using SGH.Domain.Habitacion.Interfaces;
 using SGH.Infrastructure.Persistence;
 
@@ -39,12 +40,22 @@ public sealed class ComandoHabitacion(IFabricaConexionSql fabrica) : IComandoHab
         parametros.Add("@IdResultado", dbType: DbType.Int32, direction: ParameterDirection.Output);
         parametros.Add("@Mensaje", dbType: DbType.String, size: 500, direction: ParameterDirection.Output);
 
-        await conexion.ExecuteAsync(new CommandDefinition(
-            "dbo.he_sp_habitacion_guardar",
-            parametros,
-            commandType: CommandType.StoredProcedure,
-            commandTimeout: 120,
-            cancellationToken: cancellationToken));
+        try
+        {
+            await conexion.ExecuteAsync(new CommandDefinition(
+                "dbo.he_sp_habitacion_guardar",
+                parametros,
+                commandType: CommandType.StoredProcedure,
+                commandTimeout: 120,
+                cancellationToken: cancellationToken));
+        }
+        catch (SqlException ex)
+        {
+            var detalle = string.IsNullOrWhiteSpace(ex.Message)
+                ? "No se pudo guardar la habitación."
+                : ex.Message;
+            return new ResultadoGuardarHabitacion(false, detalle, datos.Id);
+        }
 
         var mensaje = parametros.Get<string?>("@Mensaje");
         var id = parametros.Get<int?>("@IdResultado") ?? 0;

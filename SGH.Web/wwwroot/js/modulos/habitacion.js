@@ -82,6 +82,17 @@ export function crearHabitacion(dependencias) {
         });
     }
 
+    function estadoDisponibleDefecto(catalogo) {
+        var estados = catalogo.estadosHabitacion || [];
+        var disponible = estados.find(function (s) {
+            if (!s) return false;
+            var codigo = String(s.codigo || s.id || "").toUpperCase();
+            var etiqueta = String(s.etiqueta || "").toLowerCase();
+            return codigo === "D" || etiqueta.indexOf("dispon") >= 0;
+        });
+        return disponible ? (disponible.codigo || disponible.id || "D") : "D";
+    }
+
     function modulosDePabellon(catalogo, pabellonId) {
         return dependencias.aOpcion((catalogo.modulos || []).filter(function (m) {
             return !pabellonId || String(m.padreId) === String(pabellonId);
@@ -375,9 +386,9 @@ export function crearHabitacion(dependencias) {
         var esAlta = opcion === "crear";
         var titulo = esAlta ? "Nueva habitación" : "Editar habitación";
         var estados = opcionesEstado(catalogo);
-        var estadoDefecto = fila && fila.estado
-            ? fila.estado
-            : (estados[0] ? estados[0].value : "D");
+        var estadoDefecto = esAlta
+            ? estadoDisponibleDefecto(catalogo)
+            : (fila && fila.estado ? fila.estado : estadoDisponibleDefecto(catalogo));
         var form = dependencias.formulario([
             dependencias.seccion("Ubicación", [
                 dependencias.campo("pabellonId", "Pabellón", "select", dependencias.aOpcion(catalogo.pabellones), {
@@ -397,7 +408,9 @@ export function crearHabitacion(dependencias) {
                 dependencias.campo("cantidadCamas", "N° camas", "number", [], { requerido: true, valor: fila ? fila.cantidadCamas : 1 }),
                 dependencias.campo("estado", "Estado", "select", estados, {
                     sinVacio: estados.length > 0,
-                    valor: estadoDefecto
+                    valor: estadoDefecto,
+                    deshabilitado: esAlta,
+                    soloLectura: esAlta
                 }),
                 dependencias.campo("minutosMin", "Minutos higienización", "number", [], { valor: 0 })
             ]),
@@ -425,7 +438,7 @@ export function crearHabitacion(dependencias) {
                 tipoInstalacionId: dependencias.numero(datos.tipoInstalacionId),
                 banoId: dependencias.numero(datos.banoId) || null,
                 cantidadCamas: dependencias.numero(datos.cantidadCamas) || 1,
-                estado: datos.estado,
+                estado: esAlta ? estadoDisponibleDefecto(catalogo) : datos.estado,
                 isReservable: datos.isReservable === "1",
                 usoPorTurnos: datos.usoPorTurnos === "1",
                 usoExclusivo: datos.usoExclusivo === "1",
