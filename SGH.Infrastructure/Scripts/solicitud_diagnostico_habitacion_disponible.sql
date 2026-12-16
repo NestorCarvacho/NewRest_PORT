@@ -255,9 +255,10 @@ SELECT
     p.UsuarioPasajeroId,
     p.HabitacionId,
     h.Nombre AS HabitacionNombre,
-    p.FechaCheckIn,
-    p.FechaCheckOut
+    s.FechaCheckIn AS SolicitudCheckIn,
+    s.FechaCheckOut AS SolicitudCheckOut
 FROM dbo.PasajerosSolicitudAlojamiento AS p
+INNER JOIN dbo.SolicitudesAlojamiento AS s ON s.Id = p.SolicitudAlojamientoId
 LEFT JOIN dbo.Habitaciones AS h ON h.Id = p.HabitacionId
 WHERE p.SolicitudAlojamientoId = @SolicitudId
   AND (@HabitacionId IS NULL OR p.HabitacionId = @HabitacionId);
