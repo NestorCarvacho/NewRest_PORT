@@ -256,11 +256,7 @@ export function crearHabitacion(dependencias) {
             acciones: fila,
             codigo: fila.nombre || "",
             grupoEmpresa: (fila.grupoEmpresa && String(fila.grupoEmpresa).trim()) ? fila.grupoEmpresa : "—",
-<<<<<<< HEAD
             sexo: etiquetaGeneroDesdeCodigo(fila.sexo, catalogo),
-=======
-            sexo: fila.sexo || "",
->>>>>>> 5121ca7 (fix(habitacion): alinear HabitacionListada con he_sp_habitacion_listar)
             bano: fila.banoNombre || "—",
             pabellon: fila.pabellonNombre || "",
             modulo: fila.moduloNombre || "",
@@ -333,11 +329,7 @@ export function crearHabitacion(dependencias) {
                 return columnaAcciones(crearAcciones, modo);
             });
         }
-<<<<<<< HEAD
         return ["acciones", "codigo", "grupoEmpresa", "sexo", "bano", "pabellon", "modulo", "camas", "habilitadas", "estadoHab", "activo"].map(function (clave) {
-=======
-        return ["acciones", "codigo", "grupoEmpresa", "sexo", "bano", "pabellon", "modulo", "camas", "habilitadas", "turnos", "exclusivo", "estado"].map(function (clave) {
->>>>>>> 5121ca7 (fix(habitacion): alinear HabitacionListada con he_sp_habitacion_listar)
             if (clave !== "acciones") return columnaDatos(clave);
             return columnaAcciones(crearAcciones, modo);
         });

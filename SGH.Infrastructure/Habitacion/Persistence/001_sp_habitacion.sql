@@ -287,6 +287,19 @@ BEGIN
           AND OBJECT_ID(s.base_object_name) IS NULL)
         SET @UsarNativo = 1;
 
+    /* QA / entornos sin permiso en HOTELDB_FILES: no llamar al legado (evita error 916). */
+    IF @UsarNativo = 0
+    BEGIN
+        DECLARE @FilesDb sysname = N'HOTELDB_FILES';
+        SELECT TOP 1 @FilesDb = NULLIF(PARSENAME(s.base_object_name, 3), N'')
+        FROM sys.synonyms AS s
+        WHERE s.name = N'HabitacionFiles'
+          AND SCHEMA_NAME(s.schema_id) = N'files';
+
+        IF @FilesDb IS NOT NULL AND HAS_DBACCESS(@FilesDb) = 0
+            SET @UsarNativo = 1;
+    END
+
     IF @UsarNativo = 0
     BEGIN
         BEGIN TRY
