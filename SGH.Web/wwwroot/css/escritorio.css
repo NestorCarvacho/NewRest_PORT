@@ -2278,6 +2278,58 @@ html:not([data-tema="claro"]) .campo.campo-interruptor input[type="checkbox"]:ch
   background: #d98532;
 }
 
+.panel-camas-habitacion .tarjeta-cama {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--borde-suave, rgba(0, 0, 0, 0.08));
+}
+
+.panel-camas-habitacion .tarjeta-cama-cuerpo {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.panel-camas-habitacion .tarjeta-cama-cuerpo p {
+  margin: 0 0 0.25rem;
+}
+
+.panel-camas-habitacion .tarjeta-cama-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.panel-camas-habitacion .plaza-cama-interruptor {
+  margin: 0;
+}
+
+.plaza-estado {
+  display: inline-block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.1rem 0.45rem;
+  border-radius: 4px;
+}
+
+.plaza-estado-activa {
+  color: #1a6b38;
+  background: rgba(26, 107, 56, 0.12);
+}
+
+.plaza-estado-inactiva {
+  color: #7a4d00;
+  background: rgba(122, 77, 0, 0.12);
+}
+
+.tarjeta-cama-inactiva .tarjeta-cama-cuerpo {
+  opacity: 0.92;
+}
+
 .campo > select.select2-hidden-accessible,
 #panel-lateral select.select2-hidden-accessible {
   position: absolute !important;
