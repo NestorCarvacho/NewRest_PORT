@@ -5,6 +5,7 @@ import {
     inicializarCombosEn,
     marcarComboBuscable
 } from "../core/combo-buscable.js";
+import { intentarRedirigirIngreso } from "../core/ingreso.js";
 
 export const configuraciones = {
     turnos: {
@@ -180,6 +181,9 @@ function crearModulo(raiz) {
         });
         const cuerpo = await respuesta.json();
         const registros = cuerpo && cuerpo.registros;
+        if (registros && intentarRedirigirIngreso(registros)) {
+            return new Promise(function () { /* redirección al login */ });
+        }
         if (!respuesta.ok || !registros || registros.resultado === false) {
             throw new Error(registros?.mensaje || "No se pudo completar la operación.");
         }

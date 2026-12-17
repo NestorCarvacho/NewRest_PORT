@@ -64,7 +64,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         opciones.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
             ? CookieSecurePolicy.SameAsRequest
             : CookieSecurePolicy.Always;
-        opciones.Events.OnRedirectToLogin = contexto => ResponderSesion(contexto, "Debe iniciar sesión.");
+        opciones.Events.OnRedirectToLogin = RedirigirIngreso;
         opciones.Events.OnRedirectToAccessDenied = contexto => ResponderSesion(contexto, "No tiene permiso para esta operación.");
     });
 builder.Services.AddRateLimiter(opciones =>
@@ -225,6 +225,19 @@ app.MapRazorPages()
    .WithStaticAssets();
 
 app.Run();
+
+static Task RedirigirIngreso(Microsoft.AspNetCore.Authentication.RedirectContext<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions> contexto)
+{
+    if (contexto.Request.Path.Value?.Contains("/Mid/", StringComparison.OrdinalIgnoreCase) == true)
+    {
+        contexto.Response.StatusCode = StatusCodes.Status200OK;
+        contexto.Response.ContentType = "application/json";
+        return contexto.Response.WriteAsync("""{"registros":{"resultado":false,"requiereIngreso":true}}""");
+    }
+
+    contexto.Response.Redirect(contexto.RedirectUri);
+    return Task.CompletedTask;
+}
 
 static Task ResponderSesion(Microsoft.AspNetCore.Authentication.RedirectContext<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions> contexto, string mensaje)
 {

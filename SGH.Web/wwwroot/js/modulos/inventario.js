@@ -3,6 +3,7 @@ import { actualizarCombo, llenarOpciones, marcarComboBuscable } from "../core/co
 import { crearAvisos } from "../core/avisos.js";
 import { crearPanelLateral } from "../core/panel-lateral.js";
 import { crearTablas } from "../core/tablas.js";
+import { intentarRedirigirIngreso } from "../core/ingreso.js";
 
 const endpoint = "/Inventario/Mid/MidInventarios.cs";
 const colaKey = "sgh.inventario.pendientes.v1";
@@ -51,6 +52,9 @@ async function post(datos) {
     });
     const cuerpo = await respuesta.json();
     const registro = cuerpo.registros;
+    if (registro && intentarRedirigirIngreso(registro)) {
+        return new Promise(function () { /* redirección al login */ });
+    }
     if (!respuesta.ok || !registro || registro.resultado === false) {
         const error = new Error(registro?.mensaje || "No se pudo completar la operación.");
         error.status = respuesta.status;

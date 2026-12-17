@@ -44,6 +44,15 @@ document.addEventListener('DOMContentLoaded', function () {
         })
             .then(r => r.json())
             .then(res => {
+                if (res.registros && res.registros.requiereIngreso === true) {
+                    var retorno = window.location.pathname + window.location.search;
+                    var destino = '/Cuenta/Login';
+                    if (retorno && !retorno.toLowerCase().startsWith('/cuenta/login')) {
+                        destino += '?returnUrl=' + encodeURIComponent(retorno);
+                    }
+                    window.location.assign(destino);
+                    return new Promise(function () { });
+                }
                 if (res.registros && res.registros.resultado === false) {
                     throw new Error(res.registros.mensaje || 'Error en la operación');
                 }

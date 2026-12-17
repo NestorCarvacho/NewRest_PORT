@@ -1,3 +1,5 @@
+import { intentarRedirigirIngresoDesdeCuerpo } from "./ingreso.js";
+
 export function crearApi() {
     var reintentosRed = 2;
     var esperaBaseMs = 400;
@@ -20,6 +22,9 @@ export function crearApi() {
                 try { cuerpo = JSON.parse(texto); } catch (error) { cuerpo = {}; }
             }
             if (cuerpo && cuerpo.registros && cuerpo.registros.resultado === false) {
+                if (intentarRedirigirIngresoDesdeCuerpo(cuerpo)) {
+                    return new Promise(function () { /* redirección al login */ });
+                }
                 throw new Error(cuerpo.registros.mensaje || "No se pudo completar la operación.");
             }
             if (cuerpo && Object.prototype.hasOwnProperty.call(cuerpo, "registros")) cuerpo = cuerpo.registros;

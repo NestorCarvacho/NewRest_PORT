@@ -1,3 +1,5 @@
+import { intentarRedirigirIngreso } from "../core/ingreso.js";
+
 (() => {
     const config = {
         grupos: { columns: ["codigo", "nombre", "isActive"], fields: ["codigo", "nombre", "inactivo"] },
@@ -21,6 +23,7 @@
             headers: { "Content-Type": "application/json", "RequestVerificationToken": token || "" },
             body: JSON.stringify({ opcion, ...datos }) });
         const body = await r.json(), result = body?.registros;
+        if (result && intentarRedirigirIngreso(result)) return new Promise(function () { /* redirección al login */ });
         if (!r.ok || !result || result.resultado === false) throw new Error(result?.mensaje || "No se pudo completar la operación.");
         return result;
     }

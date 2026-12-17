@@ -1,6 +1,7 @@
 import { actualizarCombo, llenarOpciones, marcarComboBuscable } from "../core/combo-buscable.js";
 import { crearAvisos } from "../core/avisos.js";
 import { crearPanelLateral } from "../core/panel-lateral.js";
+import { intentarRedirigirIngreso } from "../core/ingreso.js";
 
 const endpoint = "/Configuracion/Mid/MidCodigosQr.cs";
 const el = (id) => document.getElementById(id);
@@ -22,6 +23,9 @@ async function post(datos) {
     });
     const cuerpo = await respuesta.json();
     const registro = cuerpo.registros;
+    if (registro && intentarRedirigirIngreso(registro)) {
+        return new Promise(function () { /* redirección al login */ });
+    }
     if (!respuesta.ok || !registro || registro.resultado === false) {
         throw new Error(registro?.mensaje || "No se pudo completar la operación.");
     }
