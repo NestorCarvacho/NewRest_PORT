@@ -7,6 +7,7 @@ Uso exclusivo en entornos de laboratorio / QA con autorización. No incluye clav
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import ssl
@@ -310,9 +311,12 @@ def intentar_legacy(
     ruta = cfg.get("preauthenticatePath", "/api/usuarios/preauthenticate")
     url = base + ruta
     campos = cfg.get("campos", {"rut": "rut", "clave": "password"})
+    valor_clave = clave
+    if cfg.get("enviarHashMd5") or cfg.get("hashearClaveMd5"):
+        valor_clave = hashlib.md5(clave.encode("utf-8")).hexdigest().lower()
     cuerpo = {
         campos["rut"]: rut,
-        campos["clave"]: clave,
+        campos["clave"]: valor_clave,
     }
     headers = cfg.get("headers", {})
     estado, ms, parseado, crudo = http_json(url, cuerpo, headers, timeout, ctx)

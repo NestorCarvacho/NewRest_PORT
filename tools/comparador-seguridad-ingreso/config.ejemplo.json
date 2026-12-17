@@ -11,7 +11,9 @@
     "headers": {
       "Accept": "application/json",
       "Content-Type": "application/json"
-    }
+    },
+    "enviarHashMd5": false,
+    "_comentario_md5": "Si el API legacy espera el hash en el JSON, ponga enviarHashMd5 true. SGH siempre recibe texto plano."
   },
   "sgh": {
     "baseUrl": "https://localhost:7xxx",

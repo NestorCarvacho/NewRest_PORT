@@ -26,6 +26,7 @@ from comparador_ingreso import (
     intentar_sgh,
     resumir,
 )
+from generador_claves import ALFABETO_DEMO, generar_candidatos, md5_hex_legado
 
 
 def expandir_claves(base: list[str], cantidad: int) -> list[str]:
@@ -48,8 +49,27 @@ def parsear_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--diccionario",
         type=Path,
-        default=Path(__file__).with_name("diccionario_demo_fuerza_bruta.txt"),
-        help="Archivo con una clave por línea.",
+        default=None,
+        help="Archivo con una clave por línea (omitir si usa --generar-claves).",
+    )
+    parser.add_argument(
+        "--generar-claves",
+        action="store_true",
+        help="Generar candidatos automáticos (longitud 3–10, útil vs legacy MD5).",
+    )
+    parser.add_argument("--longitud-min", type=int, default=3, help="Mínimo de caracteres por candidato generado.")
+    parser.add_argument("--longitud-max", type=int, default=10, help="Máximo de caracteres (típico legado: 10).")
+    parser.add_argument(
+        "--minimo-tipos",
+        type=int,
+        default=0,
+        help="Si >0, solo claves de longitud-max con al menos N tipos (a-z, A-Z, 0-9, símbolo). Ej: 3.",
+    )
+    parser.add_argument(
+        "--alfabeto",
+        type=str,
+        default=ALFABETO_DEMO,
+        help="Caracteres para --generar-claves (por defecto a-z + 0-9).",
     )
     parser.add_argument("--cantidad", type=int, default=30, help="Número de intentos del ataque.")
     parser.add_argument("--objetivo", choices=("legacy", "sgh", "ambos"), default="ambos")
@@ -191,14 +211,36 @@ def main(argv: Iterable[str] | None = None) -> int:
         raise SystemExit(
             "Debe indicar --acepto-laboratorio (ataque simulado solo en QA/staging autorizado)."
         )
-    if args.cantidad < 1 or args.cantidad > 500:
-        raise SystemExit("--cantidad debe estar entre 1 y 500.")
+    if args.cantidad < 1 or args.cantidad > 5000:
+        raise SystemExit("--cantidad debe estar entre 1 y 5000.")
+    if args.longitud_min < 1 or args.longitud_max > 10:
+        raise SystemExit("--longitud-max no puede superar 10; --longitud-min debe ser >= 1.")
+    if args.longitud_max < args.longitud_min:
+        raise SystemExit("--longitud-max debe ser >= --longitud-min.")
 
     config = cargar_config(args.config)
     demo = config.get("demo", {})
     timeout = float(demo.get("timeoutSegundos", 30))
-    base_claves = cargar_claves(args.diccionario, None)
-    claves = expandir_claves(base_claves, args.cantidad)
+
+    if args.generar_claves:
+        claves = generar_candidatos(
+            args.cantidad,
+            longitud_min=args.longitud_min,
+            longitud_max=args.longitud_max,
+            alfabeto=args.alfabeto,
+            minimo_tipos=args.minimo_tipos,
+        )
+        if not args.silencioso and claves:
+            ejemplo_md5 = md5_hex_legado(claves[0])
+            log_linea(
+                f"Generadas {len(claves)} claves ({args.longitud_min}-{args.longitud_max} chars). "
+                f"Ejemplo: {claves[0]!r} → MD5 {ejemplo_md5}",
+                False,
+            )
+    else:
+        ruta_dic = args.diccionario or Path(__file__).with_name("diccionario_demo_fuerza_bruta.txt")
+        base_claves = cargar_claves(ruta_dic, None)
+        claves = expandir_claves(base_claves, args.cantidad)
 
     ctx_legacy = contexto_ssl(config.get("legacy", {}).get("verificarCertificadoTls", True))
     ctx_sgh = contexto_ssl(config.get("sgh", {}).get("verificarCertificadoTls", True))

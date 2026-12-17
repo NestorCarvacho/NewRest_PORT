@@ -21,6 +21,25 @@ Variables recomendadas (no commitear):
 - Usuario de prueba con RUT conocido en QA.
 - Tras la demo, ejecutar `he_sp_usuario_reiniciar_intentos` si la cuenta quedó bloqueada.
 
+## Generar claves (longitud 3–10, MD5 legacy)
+
+Sin archivo de diccionario:
+
+```bash
+python3 ataque_fuerza_bruta.py --acepto-laboratorio --generar-claves \
+  --longitud-min 3 --longitud-max 10 --cantidad 200 \
+  --objetivo legacy --config config.local.json --rut 12345678-9
+```
+
+Muestra en consola el MD5 del primer candidato. Si el API legacy pide el hash en el JSON, en config: `"enviarHashMd5": true`.
+
+Política “al menos 3 tipos” en claves de 10 caracteres:
+
+```bash
+python3 ataque_fuerza_bruta.py --acepto-laboratorio --generar-claves \
+  --longitud-min 10 --longitud-max 10 --minimo-tipos 3 --cantidad 100 ...
+```
+
 ## Demo de fuerza bruta (prueba real HTTP)
 
 Para la presentación usá **`ataque_fuerza_bruta.py`**: ráfaga de POST (sin pausa), salida en vivo y veredicto automático. Guion paso a paso: [`DEMO-FUERZA-BRUTA.md`](DEMO-FUERZA-BRUTA.md).
