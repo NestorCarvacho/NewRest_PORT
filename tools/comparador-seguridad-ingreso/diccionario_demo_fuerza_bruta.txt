@@ -1,0 +1,29 @@
+# Diccionario corto para simular fuerza bruta en QA (claves débiles conocidas + variantes).
+# No usar contra producción ni con RUTs reales sin autorización.
+123456
+password
+12345678
+qwerty
+admin
+letmein
+welcome
+monkey
+dragon
+master
+login
+abc123
+111111
+123123
+password1
+admin123
+root
+test
+demo
+sgh2026
+hosteat
+compass
+1234
+654321
+passw0rd
+P@ssw0rd
+password123

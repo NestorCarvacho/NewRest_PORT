@@ -1,3 +1,5 @@
 config.local.json
-*.md
-!README.md__pycache__/
+informe*.md
+ensayo*.md
+demo-*.md
+__pycache__/__pycache__/

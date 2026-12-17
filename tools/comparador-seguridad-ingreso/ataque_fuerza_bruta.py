@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""
+Simulación de ataque por fuerza bruta (laboratorio) — legacy vs SGH.
+
+Envía ráfagas reales de POST con claves del diccionario, mide cuándo aparece
+la primera defensa (límite por IP / bloqueo de cuenta) y genera un informe para demo.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+from typing import Iterable
+
+from comparador_ingreso import (
+    Informe,
+    cargar_claves,
+    cargar_config,
+    contexto_ssl,
+    escribir_informe_markdown,
+    intentar_legacy,
+    intentar_sgh,
+    resumir,
+)
+
+
+def expandir_claves(base: list[str], cantidad: int) -> list[str]:
+    if cantidad <= len(base):
+        return base[:cantidad]
+    salida = list(base)
+    sufijo = 0
+    while len(salida) < cantidad:
+        salida.append(f"fb-{sufijo:04d}")
+        sufijo += 1
+    return salida
+
+
+def parsear_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Simulación de fuerza bruta contra login legacy y/o SGH (solo QA)."
+    )
+    parser.add_argument("--config", type=Path, default=Path(__file__).with_name("config.ejemplo.json"))
+    parser.add_argument("--rut", required=True, help="RUT de usuario de prueba en QA.")
+    parser.add_argument(
+        "--diccionario",
+        type=Path,
+        default=Path(__file__).with_name("diccionario_demo_fuerza_bruta.txt"),
+        help="Archivo con una clave por línea.",
+    )
+    parser.add_argument("--cantidad", type=int, default=30, help="Número de intentos del ataque.")
+    parser.add_argument("--objetivo", choices=("legacy", "sgh", "ambos"), default="ambos")
+    parser.add_argument("--pausa-ms", type=int, default=0, help="0 = ráfaga máxima (recomendado en demo).")
+    parser.add_argument(
+        "--paralelo-legacy",
+        type=int,
+        default=1,
+        help="Hilos concurrentes solo contra legacy (simula botnet ligera).",
+    )
+    parser.add_argument("--informe", type=Path, default=None)
+    parser.add_argument(
+        "--acepto-laboratorio",
+        action="store_true",
+        help="Obligatorio: confirma entorno autorizado (no producción).",
+    )
+    parser.add_argument("--silencioso", action="store_true", help="Sin salida línea a línea.")
+    return parser.parse_args(list(argv) if argv is not None else None)
+
+
+def log_linea(mensaje: str, silencioso: bool) -> None:
+    if not silencioso:
+        print(mensaje, file=sys.stderr, flush=True)
+
+
+def ejecutar_secuencia_sgh(
+    config: dict,
+    rut: str,
+    claves: list[str],
+    timeout: float,
+    ctx,
+    inicio: float,
+    silencioso: bool,
+    informe: Informe,
+    pausa_ms: int,
+) -> None:
+    cookies: dict[str, str] = {}
+    for indice, clave in enumerate(claves, start=1):
+        resultado = intentar_sgh(config, rut, clave, indice, timeout, ctx, cookies)
+        resultado.instante = time.perf_counter() - inicio
+        informe.agregar(resultado)
+        log_linea(
+            f"[SGH {indice:03d}] {resultado.milisegundos:6.0f} ms  {resultado.categoria:24s}  {resultado.detalle[:80]}",
+            silencioso,
+        )
+        if pausa_ms > 0 and indice < len(claves):
+            time.sleep(pausa_ms / 1000.0)
+
+
+def ejecutar_secuencia_legacy(
+    config: dict,
+    rut: str,
+    claves: list[str],
+    timeout: float,
+    ctx,
+    inicio: float,
+    silencioso: bool,
+    informe: Informe,
+    paralelo: int,
+) -> None:
+    if paralelo <= 1:
+
+        def un_intento(emparejado: tuple[int, str]) -> None:
+            indice, clave = emparejado
+            resultado = intentar_legacy(config, rut, clave, indice, timeout, ctx)
+            resultado.instante = time.perf_counter() - inicio
+            informe.agregar(resultado)
+            log_linea(
+                f"[LEG {indice:03d}] {resultado.milisegundos:6.0f} ms  {resultado.categoria:24s}  {resultado.detalle[:80]}",
+                silencioso,
+            )
+
+        for item in enumerate(claves, start=1):
+            un_intento(item)
+        return
+
+    def tarea(emparejado: tuple[int, str]):
+        indice, clave = emparejado
+        resultado = intentar_legacy(config, rut, clave, indice, timeout, ctx)
+        resultado.instante = time.perf_counter() - inicio
+        return resultado
+
+    with ThreadPoolExecutor(max_workers=paralelo) as pool:
+        futuros = [pool.submit(tarea, (i, c)) for i, c in enumerate(claves, start=1)]
+        for futuro in as_completed(futuros):
+            resultado = futuro.result()
+            informe.agregar(resultado)
+            log_linea(
+                f"[LEG {resultado.numero:03d}] {resultado.milisegundos:6.0f} ms  {resultado.categoria:24s}  {resultado.detalle[:80]}",
+                silencioso,
+            )
+
+
+def main(argv: Iterable[str] | None = None) -> int:
+    args = parsear_args(argv)
+    if not args.acepto_laboratorio:
+        raise SystemExit(
+            "Debe indicar --acepto-laboratorio (ataque simulado solo en QA/staging autorizado)."
+        )
+    if args.cantidad < 1 or args.cantidad > 500:
+        raise SystemExit("--cantidad debe estar entre 1 y 500.")
+
+    config = cargar_config(args.config)
+    demo = config.get("demo", {})
+    timeout = float(demo.get("timeoutSegundos", 30))
+    base_claves = cargar_claves(args.diccionario, None)
+    claves = expandir_claves(base_claves, args.cantidad)
+
+    ctx_legacy = contexto_ssl(config.get("legacy", {}).get("verificarCertificadoTls", True))
+    ctx_sgh = contexto_ssl(config.get("sgh", {}).get("verificarCertificadoTls", True))
+
+    informe = Informe(rut=args.rut)
+    inicio = time.perf_counter()
+
+    log_linea(
+        f"=== Ataque simulado: {args.cantidad} claves | objetivo={args.objetivo} | pausa={args.pausa_ms} ms ===",
+        args.silencioso,
+    )
+
+    if args.objetivo in ("legacy", "ambos"):
+        ejecutar_secuencia_legacy(
+            config["legacy"],
+            args.rut,
+            claves,
+            timeout,
+            ctx_legacy,
+            inicio,
+            args.silencioso,
+            informe,
+            args.paralelo_legacy if args.objetivo == "legacy" else 1,
+        )
+
+    if args.objetivo in ("sgh", "ambos"):
+        if args.pausa_ms > 0:
+            time.sleep(args.pausa_ms / 1000.0)
+        ejecutar_secuencia_sgh(
+            config["sgh"],
+            args.rut,
+            claves,
+            timeout,
+            ctx_sgh,
+            inicio,
+            args.silencioso,
+            informe,
+            args.pausa_ms,
+        )
+
+    resumen = resumir(informe)
+    print(json.dumps(resumen, indent=2, ensure_ascii=False))
+
+    informe_path = args.informe or Path("informe-ataque-fuerza-bruta.md")
+    escribir_informe_markdown(informe, informe_path)
+    log_linea(f"\nInforme guardado: {informe_path.resolve()}", args.silencioso)
+
+    veredicto = resumen.get("veredicto_demo", {}).get("mensaje")
+    if veredicto:
+        log_linea(f"\n>>> {veredicto}", args.silencioso)
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

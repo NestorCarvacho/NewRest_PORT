@@ -31,6 +31,7 @@ class IntentoResultado:
     milisegundos: float
     categoria: str
     detalle: str
+    instante: float = 0.0  # segundos desde inicio del ataque (monotonic)
 
 
 @dataclass
@@ -306,24 +307,56 @@ def enmascarar_clave(clave: str) -> str:
     return clave[0] + "*" * (len(clave) - 2) + clave[-1]
 
 
+def es_defensa_activa(categoria: str) -> bool:
+    return "bloqueo" in categoria or "limite" in categoria
+
+
+def metricas_por_objetivo(filas: list[IntentoResultado]) -> dict[str, Any]:
+    if not filas:
+        return {}
+    inicio = min(r.instante for r in filas)
+    fin = max(r.instante for r in filas)
+    duracion = max(fin - inicio, 0.001)
+    primer_defensa = next((r for r in filas if es_defensa_activa(r.categoria)), None)
+    rechazados_sin_defensa = sum(
+        1 for r in filas if r.categoria.startswith("intento_fallido") or r.categoria == "rechazado"
+    )
+    return {
+        "intentos": len(filas),
+        "duracion_segundos": round(duracion, 2),
+        "intentos_por_segundo": round(len(filas) / duracion, 2),
+        "primer_bloqueo_cuenta": next((r.numero for r in filas if "bloqueo" in r.categoria), None),
+        "primer_limite_velocidad": next((r.numero for r in filas if "limite" in r.categoria), None),
+        "segundos_hasta_primera_defensa": round(primer_defensa.instante - inicio, 2) if primer_defensa else None,
+        "intentos_antes_defensa": (primer_defensa.numero - 1) if primer_defensa else len(filas),
+        "defensa_observada": primer_defensa is not None,
+        "rechazos_sin_barrera": rechazados_sin_defensa,
+        "categorias": {},
+    }
+
+
 def resumir(informe: Informe) -> dict[str, Any]:
     resumen: dict[str, Any] = {"rut": informe.rut, "por_objetivo": {}}
     for objetivo in ("legacy", "sgh"):
         filas = [r for r in informe.resultados if r.objetivo == objetivo]
         if not filas:
             continue
-        primer_bloqueo = next((r.numero for r in filas if "bloqueo" in r.categoria), None)
-        primer_limite = next((r.numero for r in filas if "limite" in r.categoria), None)
-        resumen["por_objetivo"][objetivo] = {
-            "intentos": len(filas),
-            "primer_bloqueo_cuenta": primer_bloqueo,
-            "primer_limite_velocidad": primer_limite,
-            "categorias": {},
-        }
+        datos = metricas_por_objetivo(filas)
         for fila in filas:
-            resumen["por_objetivo"][objetivo]["categorias"][fila.categoria] = (
-                resumen["por_objetivo"][objetivo]["categorias"].get(fila.categoria, 0) + 1
-            )
+            datos["categorias"][fila.categoria] = datos["categorias"].get(fila.categoria, 0) + 1
+        resumen["por_objetivo"][objetivo] = datos
+    legacy = resumen["por_objetivo"].get("legacy")
+    sgh = resumen["por_objetivo"].get("sgh")
+    if legacy and sgh:
+        resumen["veredicto_demo"] = {
+            "sgh_activo_defensa": sgh.get("defensa_observada", False),
+            "legacy_activo_defensa": legacy.get("defensa_observada", False),
+            "mensaje": (
+                "SGH frenó el ataque (límite por IP y/o bloqueo de cuenta); legacy siguió aceptando intentos."
+                if sgh.get("defensa_observada") and not legacy.get("defensa_observada")
+                else "Revisar métricas: se esperaba defensa en SGH y ausencia en legacy."
+            ),
+        }
     return resumen
 
 
@@ -351,13 +384,25 @@ def escribir_informe_markdown(informe: Informe, ruta: Path) -> None:
         lineas.append(
             f"| {r.objetivo} | {r.numero} | {r.clave_etiqueta} | {r.estado_http} | {r.milisegundos:.0f} | {r.categoria} | {detalle} |"
         )
+    veredicto = resumen.get("veredicto_demo")
+    if veredicto:
+        lineas.extend(
+            [
+                "",
+                "## Veredicto (demo)",
+                "",
+                f"- SGH activó defensa: **{veredicto.get('sgh_activo_defensa')}**",
+                f"- Legacy activó defensa: **{veredicto.get('legacy_activo_defensa')}**",
+                f"- {veredicto.get('mensaje')}",
+            ]
+        )
     lineas.extend(
         [
             "",
             "## Lectura para la demo",
             "",
             "- **Legacy:** suele aceptar ráfagas de `preauthenticate` sin límite por IP ni aviso de intentos restantes (RN-01 MD5 en servidor).",
-            "- **SGH:** límite por IP (`RegistroVentanaIngreso`, 8 en 10 min) y bloqueo de cuenta tras 5 claves incorrectas (`ReglasCuenta`).",
+            "- **SGH:** límite por IP (8 fallos / 10 min, `RegistroVentanaIngreso`) y bloqueo de cuenta (5 fallos / 30 min, `ReglasCuenta`).",
             "- Usá solo usuarios de prueba y restablecé bloqueos con `he_sp_usuario_reiniciar_intentos` si aplica.",
             "",
         ]
@@ -397,7 +442,7 @@ def main(argv: Iterable[str] | None = None) -> int:
             )
         if args.objetivo in ("sgh", "ambos"):
             informe.agregar(
-                intentar_sgh(config["sgh"], args.rut, clave, indice, timeout, ctx_sgh, cookies_sgh.copy())
+                intentar_sgh(config["sgh"], args.rut, clave, indice, timeout, ctx_sgh, cookies_sgh)
             )
         if pausa_ms > 0 and indice < len(claves):
             time.sleep(pausa_ms / 1000.0)

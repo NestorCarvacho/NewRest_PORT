@@ -21,7 +21,24 @@ Variables recomendadas (no commitear):
 - Usuario de prueba con RUT conocido en QA.
 - Tras la demo, ejecutar `he_sp_usuario_reiniciar_intentos` si la cuenta quedó bloqueada.
 
-## Uso
+## Demo de fuerza bruta (prueba real HTTP)
+
+Para la presentación usá **`ataque_fuerza_bruta.py`**: ráfaga de POST (sin pausa), salida en vivo y veredicto automático. Guion paso a paso: [`DEMO-FUERZA-BRUTA.md`](DEMO-FUERZA-BRUTA.md).
+
+```bash
+cd tools/comparador-seguridad-ingreso
+python3 ataque_fuerza_bruta.py --acepto-laboratorio \
+  --config config.local.json \
+  --rut 12345678-9 \
+  --cantidad 30 \
+  --objetivo ambos \
+  --paralelo-legacy 4 \
+  --informe informe-demo.md
+```
+
+Diccionario por defecto: `diccionario_demo_fuerza_bruta.txt` (claves débiles típicas + sufijos si pedís más de `--cantidad`).
+
+## Uso (comparador simple)
 
 ```bash
 python3 tools/comparador-seguridad-ingreso/comparador_ingreso.py \

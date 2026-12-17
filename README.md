@@ -33,6 +33,8 @@ SGH.sln
 
 Las reglas de negocio, la orquestación (Mid), la persistencia por SP y la presentación están separadas. Lecturas con Dapper; escrituras con `AD_Global` y SP donde aplica el legado. Contraseñas nuevas con BCrypt.
 
+**Demo de seguridad (solo laboratorio):** el script [`tools/comparador-seguridad-ingreso/`](tools/comparador-seguridad-ingreso/README.md) envía claves inventadas al login legacy (`/api/usuarios/preauthenticate`) y al login SGH para contrastar límites por IP y bloqueo de cuenta.
+
 ## Requisitos
 
 - [.NET SDK 10](https://dotnet.microsoft.com/download)
