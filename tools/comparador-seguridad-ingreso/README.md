@@ -1,0 +1,63 @@
+# Comparador de seguridad — ingreso legacy vs SGH
+
+Herramienta de **laboratorio** para demostrar que el sistema nuevo (SGH / NewRest_PORT) responde mejor que el legacy ante intentos repetidos de ingreso con claves incorrectas.
+
+## Qué hace
+
+1. Lee una lista de **claves inventadas** (nunca incluyas contraseñas reales en el repositorio).
+2. Para cada clave, llama al **legacy** (`POST /api/usuarios/preauthenticate` por defecto) y/o al **login Razor** de SGH (`POST /Cuenta/Login`, paso `credenciales`).
+3. Clasifica la respuesta: intento fallido, contador de intentos, bloqueo de cuenta, límite por IP, etc.
+4. Opcionalmente genera un informe Markdown para presentaciones.
+
+## Preparación
+
+```bash
+cp tools/comparador-seguridad-ingreso/config.ejemplo.json tools/comparador-seguridad-ingreso/config.local.json
+# Editar baseUrl del legacy y de SGH (QA / staging).
+```
+
+Variables recomendadas (no commitear):
+
+- Usuario de prueba con RUT conocido en QA.
+- Tras la demo, ejecutar `he_sp_usuario_reiniciar_intentos` si la cuenta quedó bloqueada.
+
+## Uso
+
+```bash
+python3 tools/comparador-seguridad-ingreso/comparador_ingreso.py \
+  --config tools/comparador-seguridad-ingreso/config.local.json \
+  --rut 12345678-9 \
+  --claves tools/comparador-seguridad-ingreso/claves.demo.txt \
+  --objetivo ambos \
+  --informe /tmp/comparacion-ingreso.md
+```
+
+Solo legacy:
+
+```bash
+python3 tools/comparador-seguridad-ingreso/comparador_ingreso.py \
+  --config config.local.json --rut 12345678-9 --claves claves.demo.txt --objetivo legacy
+```
+
+## Ajustar el contrato del legacy
+
+Si el API legacy usa otros nombres de campo JSON, editá `legacy.campos` en el config:
+
+```json
+"campos": { "rut": "usuario", "clave": "password" }
+```
+
+La documentación as-is del legacy está en `Docs/as-is/as-is/DOC_MODULO_AUTENTICACION.md` (`preauthenticate` / `authenticate`).
+
+## Qué destacar en la demo
+
+| Control | Legacy (típico) | SGH (NewRest_PORT) |
+|--------|------------------|---------------------|
+| Hash de clave en reposo | MD5 (`CryptoService.MD5Hash`) | BCrypt + retiro progresivo de MD5 |
+| Límite por IP en login | No documentado en RN | 8 intentos / 10 min (`RegistroVentanaIngreso`) |
+| Bloqueo por RUT | Depende del SP legacy | 5 fallos → 30 min (`ReglasCuenta`) |
+| Clave en memoria tras paso 1 | Flujo SPA | Servidor (`ClavePendienteAlmacen`), no reenvío al cliente |
+
+## Autorización
+
+Ejecutar **solo** en entornos controlados, con permiso del dueño del sistema y usuarios de prueba. No usar contra producción ni listas de contraseñas filtradas.

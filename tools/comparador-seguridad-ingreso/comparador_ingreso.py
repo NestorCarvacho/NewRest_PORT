@@ -1,0 +1,414 @@
+#!/usr/bin/env python3
+"""
+Comparador de resistencia del ingreso: legacy (API React) vs SGH (Razor Login).
+
+Uso exclusivo en entornos de laboratorio / QA con autorización. No incluye claves reales.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import ssl
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from html import unescape
+from pathlib import Path
+from typing import Any, Iterable
+
+
+@dataclass
+class IntentoResultado:
+    objetivo: str
+    numero: int
+    clave_etiqueta: str
+    estado_http: int
+    milisegundos: float
+    categoria: str
+    detalle: str
+
+
+@dataclass
+class Informe:
+    rut: str
+    resultados: list[IntentoResultado] = field(default_factory=list)
+
+    def agregar(self, item: IntentoResultado) -> None:
+        self.resultados.append(item)
+
+
+def cargar_config(ruta: Path) -> dict[str, Any]:
+    with ruta.open(encoding="utf-8") as fuente:
+        return json.load(fuente)
+
+
+def cargar_claves(ruta: Path, limite: int | None) -> list[str]:
+    claves: list[str] = []
+    for linea in ruta.read_text(encoding="utf-8").splitlines():
+        texto = linea.strip()
+        if not texto or texto.startswith("#"):
+            continue
+        claves.append(texto)
+        if limite is not None and len(claves) >= limite:
+            break
+    if not claves:
+        raise SystemExit(f"No hay claves en {ruta}")
+    return claves
+
+
+def contexto_ssl(verificar: bool) -> ssl.SSLContext | None:
+    if verificar:
+        return None
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    return ctx
+
+
+def http_json(
+    url: str,
+    cuerpo: dict[str, Any],
+    headers: dict[str, str],
+    timeout: float,
+    ctx: ssl.SSLContext | None,
+) -> tuple[int, float, Any, str]:
+    datos = json.dumps(cuerpo).encode("utf-8")
+    cabeceras = dict(headers)
+    if "Content-Type" not in cabeceras:
+        cabeceras["Content-Type"] = "application/json"
+    solicitud = urllib.request.Request(url, data=datos, headers=cabeceras, method="POST")
+    inicio = time.perf_counter()
+    try:
+        with urllib.request.urlopen(solicitud, timeout=timeout, context=ctx) as respuesta:
+            crudo = respuesta.read().decode("utf-8", errors="replace")
+            estado = respuesta.getcode()
+    except urllib.error.HTTPError as error:
+        crudo = error.read().decode("utf-8", errors="replace")
+        estado = error.code
+    except urllib.error.URLError as error:
+        return 0, (time.perf_counter() - inicio) * 1000, None, str(error.reason)
+    duracion = (time.perf_counter() - inicio) * 1000
+    try:
+        parseado = json.loads(crudo) if crudo else None
+    except json.JSONDecodeError:
+        parseado = None
+    return estado, duracion, parseado, crudo[:500]
+
+
+def http_form(
+    url: str,
+    campos: dict[str, str],
+    cookies: dict[str, str],
+    timeout: float,
+    ctx: ssl.SSLContext | None,
+) -> tuple[int, float, str, dict[str, str]]:
+    datos = urllib.parse.urlencode(campos).encode("utf-8")
+    cabeceras = {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Cookie": "; ".join(f"{k}={v}" for k, v in cookies.items()),
+    }
+    solicitud = urllib.request.Request(url, data=datos, headers=cabeceras, method="POST")
+    inicio = time.perf_counter()
+    try:
+        with urllib.request.urlopen(solicitud, timeout=timeout, context=ctx) as respuesta:
+            html = respuesta.read().decode("utf-8", errors="replace")
+            estado = respuesta.getcode()
+            nuevas = parsear_cookies(respuesta.headers)
+    except urllib.error.HTTPError as error:
+        html = error.read().decode("utf-8", errors="replace")
+        estado = error.code
+        nuevas = parsear_cookies(error.headers)
+    except urllib.error.URLError as error:
+        return 0, (time.perf_counter() - inicio) * 1000, "", {"_error": str(error.reason)}
+    duracion = (time.perf_counter() - inicio) * 1000
+    cookies.update(nuevas)
+    return estado, duracion, html, cookies
+
+
+def http_get(
+    url: str,
+    cookies: dict[str, str],
+    timeout: float,
+    ctx: ssl.SSLContext | None,
+) -> tuple[int, str, dict[str, str]]:
+    cabeceras = {"Cookie": "; ".join(f"{k}={v}" for k, v in cookies.items())} if cookies else {}
+    solicitud = urllib.request.Request(url, headers=cabeceras, method="GET")
+    with urllib.request.urlopen(solicitud, timeout=timeout, context=ctx) as respuesta:
+        html = respuesta.read().decode("utf-8", errors="replace")
+        estado = respuesta.getcode()
+        nuevas = parsear_cookies(respuesta.headers)
+    cookies.update(nuevas)
+    return estado, html, cookies
+
+
+def parsear_cookies(headers: Any) -> dict[str, str]:
+    salida: dict[str, str] = {}
+    if headers is None:
+        return salida
+    for cabecera, valor in headers.items():
+        if cabecera.lower() != "set-cookie":
+            continue
+        parte = valor.split(";", 1)[0]
+        if "=" not in parte:
+            continue
+        nombre, contenido = parte.split("=", 1)
+        salida[nombre.strip()] = contenido.strip()
+    return salida
+
+
+def extraer_token_antifalsificacion(html: str) -> str | None:
+    coincidencia = re.search(
+        r'name="__RequestVerificationToken"[^>]*value="([^"]+)"',
+        html,
+        flags=re.IGNORECASE,
+    )
+    if coincidencia:
+        return unescape(coincidencia.group(1))
+    coincidencia = re.search(
+        r'value="([^"]+)"[^>]*name="__RequestVerificationToken"',
+        html,
+        flags=re.IGNORECASE,
+    )
+    return unescape(coincidencia.group(1)) if coincidencia else None
+
+
+def extraer_avisos_login(html: str) -> list[str]:
+    mensajes: list[str] = []
+    for bloque in re.finditer(
+        r'<li class="aviso aviso-error[^"]*"[^>]*>.*?<span>([^<]+)</span>',
+        html,
+        flags=re.DOTALL | re.IGNORECASE,
+    ):
+        mensajes.append(unescape(re.sub(r"\s+", " ", bloque.group(1)).strip()))
+    for bloque in re.finditer(r'class="login-field-error"[^>]*>([^<]+)<', html, flags=re.IGNORECASE):
+        mensajes.append(unescape(bloque.group(1).strip()))
+    return mensajes
+
+
+def tiene_espera_ingreso(html: str) -> bool:
+    return "data-espera-segundos" in html or "Demasiados intentos" in html
+
+
+def clasificar_legacy(estado: int, cuerpo: Any, crudo: str) -> tuple[str, str]:
+    if estado == 0:
+        return "error_red", crudo or "sin respuesta"
+    texto = json.dumps(cuerpo, ensure_ascii=False) if cuerpo is not None else crudo
+    bajo = texto.lower()
+    if estado in (200, 201) and cuerpo is not None:
+        if isinstance(cuerpo, dict):
+            if cuerpo.get("success") is True or cuerpo.get("exito") is True:
+                return "exito", "preauthenticate aceptó credenciales"
+            token = cuerpo.get("token") or cuerpo.get("jwt")
+            if token:
+                return "exito", "token emitido"
+            if "perfiles" in bajo or "profiles" in bajo or "campamentos" in bajo:
+                return "exito", "perfiles/campamentos devueltos"
+        return "rechazado", recortar(texto, 200)
+    if "bloque" in bajo or "block" in bajo or "intentos" in bajo:
+        return "bloqueo_cuenta", recortar(texto, 200)
+    if estado == 429:
+        return "limite_velocidad", recortar(texto, 200)
+    return "rechazado", recortar(texto, 200)
+
+
+def clasificar_sgh(estado: int, html: str, cookies: dict[str, str]) -> tuple[str, str]:
+    if "_error" in cookies:
+        return "error_red", cookies["_error"]
+    avisos = extraer_avisos_login(html)
+    texto = " | ".join(avisos) if avisos else ""
+    if tiene_espera_ingreso(html):
+        return "limite_velocidad_ip", texto or "cookie o UI de espera activa"
+    if any(c.startswith("sgh.espera") for c in cookies.keys()):
+        return "limite_velocidad_ip", texto or "cookie sgh.espera"
+    bajo = texto.lower()
+    if "bloqueada" in bajo and "30 minutos" in bajo:
+        return "bloqueo_cuenta", texto
+    if "quedan" in bajo or "queda 1 intento" in bajo:
+        return "intento_fallido_contado", texto
+    if "credenciales inválidas" in bajo or "clave incorrecta" in bajo:
+        return "intento_fallido", texto
+    if "perfil" in html.lower() and 'name="AsignacionPerfilId"' in html:
+        return "exito_preauthenticate", "formulario en paso perfil (clave válida)"
+    if estado in (301, 302):
+        return "redireccion", "posible ingreso (revisar manualmente)"
+    return "indefinido", texto or recortar(html, 120)
+
+
+def recortar(texto: str, maximo: int) -> str:
+    limpio = re.sub(r"\s+", " ", texto).strip()
+    return limpio if len(limpio) <= maximo else limpio[: maximo - 1] + "…"
+
+
+def intentar_legacy(
+    cfg: dict[str, Any],
+    rut: str,
+    clave: str,
+    numero: int,
+    timeout: float,
+    ctx: ssl.SSLContext | None,
+) -> IntentoResultado:
+    base = cfg["baseUrl"].rstrip("/")
+    ruta = cfg.get("preauthenticatePath", "/api/usuarios/preauthenticate")
+    url = base + ruta
+    campos = cfg.get("campos", {"rut": "rut", "clave": "password"})
+    cuerpo = {
+        campos["rut"]: rut,
+        campos["clave"]: clave,
+    }
+    headers = cfg.get("headers", {})
+    estado, ms, parseado, crudo = http_json(url, cuerpo, headers, timeout, ctx)
+    categoria, detalle = clasificar_legacy(estado, parseado, crudo)
+    return IntentoResultado("legacy", numero, enmascarar_clave(clave), estado, ms, categoria, detalle)
+
+
+def intentar_sgh(
+    cfg: dict[str, Any],
+    rut: str,
+    clave: str,
+    numero: int,
+    timeout: float,
+    ctx: ssl.SSLContext | None,
+    cookies: dict[str, str],
+) -> IntentoResultado:
+    base = cfg["baseUrl"].rstrip("/")
+    login = base + cfg.get("loginPath", "/Cuenta/Login")
+    _, html, cookies = http_get(login, cookies, timeout, ctx)
+    token = extraer_token_antifalsificacion(html)
+    if not token:
+        return IntentoResultado(
+            "sgh",
+            numero,
+            enmascarar_clave(clave),
+            0,
+            0,
+            "error_config",
+            "No se encontró __RequestVerificationToken en la página de login",
+        )
+    campos = {
+        "__RequestVerificationToken": token,
+        "Rut": rut,
+        "Contrasena": clave,
+        "Paso": "credenciales",
+    }
+    estado, ms, html_post, cookies = http_form(login, campos, cookies, timeout, ctx)
+    categoria, detalle = clasificar_sgh(estado, html_post, cookies)
+    return IntentoResultado("sgh", numero, enmascarar_clave(clave), estado, ms, categoria, detalle)
+
+
+def enmascarar_clave(clave: str) -> str:
+    if len(clave) <= 2:
+        return "***"
+    return clave[0] + "*" * (len(clave) - 2) + clave[-1]
+
+
+def resumir(informe: Informe) -> dict[str, Any]:
+    resumen: dict[str, Any] = {"rut": informe.rut, "por_objetivo": {}}
+    for objetivo in ("legacy", "sgh"):
+        filas = [r for r in informe.resultados if r.objetivo == objetivo]
+        if not filas:
+            continue
+        primer_bloqueo = next((r.numero for r in filas if "bloqueo" in r.categoria), None)
+        primer_limite = next((r.numero for r in filas if "limite" in r.categoria), None)
+        resumen["por_objetivo"][objetivo] = {
+            "intentos": len(filas),
+            "primer_bloqueo_cuenta": primer_bloqueo,
+            "primer_limite_velocidad": primer_limite,
+            "categorias": {},
+        }
+        for fila in filas:
+            resumen["por_objetivo"][objetivo]["categorias"][fila.categoria] = (
+                resumen["por_objetivo"][objetivo]["categorias"].get(fila.categoria, 0) + 1
+            )
+    return resumen
+
+
+def escribir_informe_markdown(informe: Informe, ruta: Path) -> None:
+    resumen = resumir(informe)
+    lineas = [
+        "# Comparación de ingreso (laboratorio)",
+        "",
+        f"Generado: {datetime.now(timezone.utc).isoformat()}",
+        f"RUT probado: `{informe.rut}`",
+        "",
+        "## Resumen",
+        "",
+        "```json",
+        json.dumps(resumen, indent=2, ensure_ascii=False),
+        "```",
+        "",
+        "## Detalle por intento",
+        "",
+        "| Objetivo | # | Clave (enmascarada) | HTTP | ms | Categoría | Detalle |",
+        "|---|---:|---|---:|---:|---|---|",
+    ]
+    for r in informe.resultados:
+        detalle = r.detalle.replace("|", "\\|")
+        lineas.append(
+            f"| {r.objetivo} | {r.numero} | {r.clave_etiqueta} | {r.estado_http} | {r.milisegundos:.0f} | {r.categoria} | {detalle} |"
+        )
+    lineas.extend(
+        [
+            "",
+            "## Lectura para la demo",
+            "",
+            "- **Legacy:** suele aceptar ráfagas de `preauthenticate` sin límite por IP ni aviso de intentos restantes (RN-01 MD5 en servidor).",
+            "- **SGH:** límite por IP (`RegistroVentanaIngreso`, 8 en 10 min) y bloqueo de cuenta tras 5 claves incorrectas (`ReglasCuenta`).",
+            "- Usá solo usuarios de prueba y restablecé bloqueos con `he_sp_usuario_reiniciar_intentos` si aplica.",
+            "",
+        ]
+    )
+    ruta.write_text("\n".join(lineas), encoding="utf-8")
+
+
+def parsear_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Inyecta claves de prueba contra legacy y SGH para comparar defensas.")
+    parser.add_argument("--config", type=Path, default=Path(__file__).with_name("config.ejemplo.json"))
+    parser.add_argument("--rut", required=True, help="RUT de usuario de laboratorio (no producción).")
+    parser.add_argument("--claves", type=Path, required=True, help="Archivo de claves inventadas, una por línea.")
+    parser.add_argument("--objetivo", choices=("legacy", "sgh", "ambos"), default="ambos")
+    parser.add_argument("--max", type=int, default=None, help="Máximo de claves a probar.")
+    parser.add_argument("--pausa-ms", type=int, default=None, help="Pausa entre intentos (sobreescribe config).")
+    parser.add_argument("--informe", type=Path, default=None, help="Ruta .md de salida.")
+    return parser.parse_args(list(argv) if argv is not None else None)
+
+
+def main(argv: Iterable[str] | None = None) -> int:
+    args = parsear_args(argv)
+    config = cargar_config(args.config)
+    claves = cargar_claves(args.claves, args.max)
+    demo = config.get("demo", {})
+    pausa_ms = args.pausa_ms if args.pausa_ms is not None else demo.get("pausaMsEntreIntentos", 0)
+    timeout = float(demo.get("timeoutSegundos", 30))
+
+    informe = Informe(rut=args.rut)
+    cookies_sgh: dict[str, str] = {}
+    ctx_legacy = contexto_ssl(config.get("legacy", {}).get("verificarCertificadoTls", True))
+    ctx_sgh = contexto_ssl(config.get("sgh", {}).get("verificarCertificadoTls", True))
+
+    for indice, clave in enumerate(claves, start=1):
+        if args.objetivo in ("legacy", "ambos"):
+            informe.agregar(
+                intentar_legacy(config["legacy"], args.rut, clave, indice, timeout, ctx_legacy)
+            )
+        if args.objetivo in ("sgh", "ambos"):
+            informe.agregar(
+                intentar_sgh(config["sgh"], args.rut, clave, indice, timeout, ctx_sgh, cookies_sgh.copy())
+            )
+        if pausa_ms > 0 and indice < len(claves):
+            time.sleep(pausa_ms / 1000.0)
+
+    resumen = resumir(informe)
+    print(json.dumps(resumen, indent=2, ensure_ascii=False))
+    if args.informe:
+        escribir_informe_markdown(informe, args.informe)
+        print(f"Informe: {args.informe}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,25 @@
+{
+  "legacy": {
+    "baseUrl": "https://TU-SERVIDOR-LEGACY",
+    "preauthenticatePath": "/api/usuarios/preauthenticate",
+    "authenticatePath": "/api/usuarios/authenticate",
+    "usarSoloPreauthenticate": true,
+    "campos": {
+      "rut": "rut",
+      "clave": "password"
+    },
+    "headers": {
+      "Accept": "application/json",
+      "Content-Type": "application/json"
+    }
+  },
+  "sgh": {
+    "baseUrl": "https://localhost:7xxx",
+    "loginPath": "/Cuenta/Login",
+    "verificarCertificadoTls": false
+  },
+  "demo": {
+    "pausaMsEntreIntentos": 0,
+    "timeoutSegundos": 30
+  }
+}

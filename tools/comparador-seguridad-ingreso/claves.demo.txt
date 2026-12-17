@@ -1,0 +1,13 @@
+# Lista de claves de prueba (solo laboratorio). Una por línea. Líneas con # se ignoran.
+clave-inventada-01
+clave-inventada-02
+clave-inventada-03
+clave-inventada-04
+clave-inventada-05
+clave-inventada-06
+clave-inventada-07
+clave-inventada-08
+clave-inventada-09
+clave-inventada-10
+clave-inventada-11
+clave-inventada-12
