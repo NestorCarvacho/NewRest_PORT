@@ -73,7 +73,11 @@ BEGIN
       AND (@Id = 0 OR r.Id = @Id)
       AND (@AreaId = 0 OR r.AreaEmpresaContratistaId = @AreaId)
       AND (@Origen = '0' OR r.OrigenReserva = @Origen)
-      AND (@SolicitudId = 0 OR r.SolicitudAlojamientoId = @SolicitudId)
+      AND (
+            @SolicitudId = 0
+            OR r.SolicitudAlojamientoId = @SolicitudId
+            OR r.Id = @SolicitudId
+          )
       AND (
             @Estado = '0'
             OR (@Estado = 'I' AND r.Estado = 'A' AND r.CheckIn IS NOT NULL AND r.CheckOut IS NULL)

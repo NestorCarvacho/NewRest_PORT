@@ -42,7 +42,7 @@ export function crearReserva(dependencias) {
         }).concat([
             dependencias.campo("grupo", "Grupo Empresa", "select", dependencias.aOpcion(catalogo.grupos)),
             dependencias.campo("origen", "Origen reserva", "select", dependencias.aOpcion(catalogo.origenes)),
-            dependencias.campo("solicitud", "# Solicitud"),
+            dependencias.campo("solicitud", "# Solicitud o N° reserva"),
             dependencias.campo("estado", "Estado", "select", [
                 { value: "A", text: "Asignada" },
                 { value: "I", text: "Asignada con Checkin" },

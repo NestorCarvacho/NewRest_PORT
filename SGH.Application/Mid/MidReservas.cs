@@ -101,7 +101,18 @@ public sealed class MidReservas(
         var checkIn = FechaDia(LecturaPeticion.Texto(filtro, "checkIn"));
         var checkOut = FechaDia(LecturaPeticion.Texto(filtro, "checkOut"));
 
+        var id = LecturaPeticion.Entero(filtro, "id");
+        var solicitudId = LecturaPeticion.Entero(filtro, "solicitudId");
         var habitacionId = LecturaPeticion.Entero(filtro, "habitacionId");
+
+        var busquedaPorNumero = id > 0 || solicitudId > 0;
+        if (busquedaPorNumero)
+        {
+            fechaReserva = null;
+            fechaReservaDesde = null;
+            fechaReservaHasta = null;
+        }
+
         var sinFechasListado = ReglasConsultaListado.RangoReservaVacío(
             fechaReserva, fechaReservaDesde, fechaReservaHasta, fechaLlegada, fechaSalida, checkIn, checkOut);
 
@@ -110,14 +121,15 @@ public sealed class MidReservas(
             fechaReservaDesde = null;
             fechaReservaHasta = null;
         }
-        else if (sinFechasListado
-            || (fechaReservaDesde is null && fechaReservaHasta is null && fechaReserva is null))
+        else if (!busquedaPorNumero
+                 && (sinFechasListado
+                     || (fechaReservaDesde is null && fechaReservaHasta is null && fechaReserva is null)))
         {
             var rango = ReglasConsultaListado.NormalizarRango(null, null);
             fechaReservaDesde = rango.Desde;
             fechaReservaHasta = rango.Hasta;
         }
-        else if (fechaReservaDesde is null || fechaReservaHasta is null)
+        else if (!busquedaPorNumero && (fechaReservaDesde is null || fechaReservaHasta is null))
         {
             var rango = ReglasConsultaListado.NormalizarRango(fechaReservaDesde, fechaReservaHasta);
             fechaReservaDesde = rango.Desde;
@@ -127,10 +139,10 @@ public sealed class MidReservas(
         var resultado = await buscar.EjecutarAsync(new SolicitudBuscarReservas(
             sesion.EmpresaMandanteId,
             sesion.CampamentoId,
-            LecturaPeticion.Entero(filtro, "id"),
+            id,
             LecturaPeticion.Entero(filtro, "areaId"),
             LecturaPeticion.Texto(filtro, "origen") ?? "0",
-            LecturaPeticion.Entero(filtro, "solicitudId"),
+            solicitudId,
             LecturaPeticion.Texto(filtro, "estado") ?? "0",
             fechaReserva,
             fechaReservaDesde,
