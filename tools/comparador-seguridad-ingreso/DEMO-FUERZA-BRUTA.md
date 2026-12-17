@@ -6,8 +6,8 @@ Audiencia: mostrar en vivo que un atacante puede **seguir probando claves** cont
 
 1. Usuario de prueba en HOTELDB QA (RUT conocido, **sin** ser un usuario real de producción).
 2. `config.local.json` con URLs reales:
-   - `legacy.baseUrl` → API React (ej. `https://qa-legacy...`)
-   - `sgh.baseUrl` → NewRest_PORT (ej. `https://qa-sgh...`)
+   - `legacy.baseUrl` → host del API React (en muchos QA es `https://sghqa.nwr-it.cl` + `POST /api/usuarios/preauthenticate`).
+   - `sgh.baseUrl` → **solo** el sitio donde corre **NewRest_PORT (Razor)**, no el mismo SPA: en `sghqa` la ruta `/Cuenta/Login` suele ser React (sin token). Usar `https://localhost:7079` en local o la URL del despliegue .NET si existe.
 3. Ejecutar una vez en seco y guardar el informe de referencia:
    ```bash
    cd tools/comparador-seguridad-ingreso

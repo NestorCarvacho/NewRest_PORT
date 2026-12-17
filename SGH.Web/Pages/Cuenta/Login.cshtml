@@ -8,6 +8,7 @@
 }
 
 <form method="post" class="login-form" novalidate>
+    @Html.AntiForgeryToken()
     <input type="hidden" asp-for="ReturnUrl" />
     <input type="hidden" asp-for="Paso" />
 

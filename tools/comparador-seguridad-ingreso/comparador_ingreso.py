@@ -137,12 +137,24 @@ def http_get(
     timeout: float,
     ctx: ssl.SSLContext | None,
 ) -> tuple[int, str, dict[str, str]]:
-    cabeceras = {"Cookie": "; ".join(f"{k}={v}" for k, v in cookies.items())} if cookies else {}
+    cabeceras = {
+        "User-Agent": "SGH-ComparadorSeguridad/1.0 (laboratorio)",
+        "Accept": "text/html,application/xhtml+xml",
+    }
+    if cookies:
+        cabeceras["Cookie"] = "; ".join(f"{k}={v}" for k, v in cookies.items())
     solicitud = urllib.request.Request(url, headers=cabeceras, method="GET")
-    with urllib.request.urlopen(solicitud, timeout=timeout, context=ctx) as respuesta:
-        html = respuesta.read().decode("utf-8", errors="replace")
-        estado = respuesta.getcode()
-        nuevas = parsear_cookies(respuesta.headers)
+    try:
+        with urllib.request.urlopen(solicitud, timeout=timeout, context=ctx) as respuesta:
+            html = respuesta.read().decode("utf-8", errors="replace")
+            estado = respuesta.getcode()
+            nuevas = parsear_cookies(respuesta.headers)
+    except urllib.error.HTTPError as error:
+        html = error.read().decode("utf-8", errors="replace")
+        estado = error.code
+        nuevas = parsear_cookies(error.headers)
+    except urllib.error.URLError as error:
+        return 0, "", {**cookies, "_error": str(error.reason)}
     cookies.update(nuevas)
     return estado, html, cookies
 
@@ -162,20 +174,24 @@ def parsear_cookies(headers: Any) -> dict[str, str]:
     return salida
 
 
+def parece_spa_legacy_react(html: str) -> bool:
+    bajo = html.lower()
+    return "webpackjsonphotel-web-app" in bajo or (
+        'id="root"' in bajo and "login-form" not in bajo and "__requestverificationtoken" not in bajo
+    )
+
+
 def extraer_token_antifalsificacion(html: str) -> str | None:
-    coincidencia = re.search(
-        r'name="__RequestVerificationToken"[^>]*value="([^"]+)"',
-        html,
-        flags=re.IGNORECASE,
+    patrones = (
+        r'name=["\']__RequestVerificationToken["\'][^>]*value=["\']([^"\']+)["\']',
+        r'value=["\']([^"\']+)["\'][^>]*name=["\']__RequestVerificationToken["\']',
+        r'name=["\']__RequestVerificationToken["\'][^>]*value=([^ >]+)',
     )
-    if coincidencia:
-        return unescape(coincidencia.group(1))
-    coincidencia = re.search(
-        r'value="([^"]+)"[^>]*name="__RequestVerificationToken"',
-        html,
-        flags=re.IGNORECASE,
-    )
-    return unescape(coincidencia.group(1)) if coincidencia else None
+    for patron in patrones:
+        coincidencia = re.search(patron, html, flags=re.IGNORECASE)
+        if coincidencia:
+            return unescape(coincidencia.group(1).strip("\"'"))
+    return None
 
 
 def extraer_avisos_login(html: str) -> list[str]:
@@ -278,17 +294,37 @@ def intentar_sgh(
 ) -> IntentoResultado:
     base = cfg["baseUrl"].rstrip("/")
     login = base + cfg.get("loginPath", "/Cuenta/Login")
-    _, html, cookies = http_get(login, cookies, timeout, ctx)
-    token = extraer_token_antifalsificacion(html)
-    if not token:
+    estado_get, html, cookies = http_get(login, cookies, timeout, ctx)
+    if cookies.get("_error"):
         return IntentoResultado(
             "sgh",
             numero,
             enmascarar_clave(clave),
             0,
             0,
+            "error_red",
+            f"No se pudo abrir {login}: {cookies['_error']}",
+        )
+    token = extraer_token_antifalsificacion(html)
+    if not token:
+        detalle = "No se encontró __RequestVerificationToken en la página de login."
+        if parece_spa_legacy_react(html):
+            detalle = (
+                "La URL devuelve el SPA React legacy (IIS), no el login Razor de SGH. "
+                "Use la URL donde corre NewRest_PORT (ej. https://localhost:7079) o despliegue .NET aparte."
+            )
+        elif estado_get and estado_get != 200:
+            detalle += f" HTTP GET={estado_get}."
+        elif "localhost:7xxx" in login:
+            detalle += " Reemplace localhost:7xxx en config.local.json."
+        return IntentoResultado(
+            "sgh",
+            numero,
+            enmascarar_clave(clave),
+            estado_get,
+            0,
             "error_config",
-            "No se encontró __RequestVerificationToken en la página de login",
+            detalle,
         )
     campos = {
         "__RequestVerificationToken": token,
