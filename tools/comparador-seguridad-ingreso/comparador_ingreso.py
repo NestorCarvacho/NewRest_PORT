@@ -200,6 +200,30 @@ def legacy_base_url_parece_spa_iis(base_url: str) -> bool:
     return "sghqa.nwr-it.cl" in bajo and "apisghqa" not in bajo
 
 
+def normalizar_legacy_base_url(base_url: str) -> tuple[str, str | None]:
+    """Si baseUrl es el SPA QA conocido, devuelve el host del API .NET."""
+    original = (base_url or "").rstrip("/")
+    if not original:
+        return original, None
+    if legacy_base_url_parece_spa_iis(original):
+        api = QA_LEGACY_API_BASE.rstrip("/")
+        return api, (
+            f"AVISO: legacy.baseUrl en config es {original} (SPA IIS). "
+            f"Se usará {api} para POST. Corrija config.local.json (o copie config.qa.ejemplo.json)."
+        )
+    return original, None
+
+
+def aplicar_correccion_legacy_qa_en_config(config: dict[str, Any]) -> str | None:
+    legacy = config.get("legacy")
+    if not isinstance(legacy, dict) or legacy.get("noCorregirBaseUrlQa"):
+        return None
+    nueva, aviso = normalizar_legacy_base_url(str(legacy.get("baseUrl", "")))
+    if aviso:
+        legacy["baseUrl"] = nueva
+    return aviso
+
+
 def http_get_simple(
     url: str,
     timeout: float,
@@ -225,13 +249,9 @@ def validar_legacy_api(cfg: dict[str, Any], timeout: float, ctx: ssl.SSLContext 
     base = cfg.get("baseUrl", "").rstrip("/")
     if not base:
         return False, "Falta legacy.baseUrl en el config."
-    if legacy_base_url_parece_spa_iis(base):
-        return (
-            False,
-            f"legacy.baseUrl={base} es el SPA React en IIS, no el API .NET. "
-            f"Use legacy.baseUrl: {QA_LEGACY_API_BASE} "
-            f"(mismo contrato que el front en {QA_LEGACY_SPA_BASE}).",
-        )
+    base, aviso_spa = normalizar_legacy_base_url(base)
+    if aviso_spa:
+        cfg = {**cfg, "baseUrl": base}
     ruta_probe = "/api/usuarios/mensajeAutorizacion"
     url_get = base + ruta_probe
     estado, cuerpo = http_get_simple(url_get, timeout, ctx)
@@ -251,10 +271,11 @@ def validar_legacy_api(cfg: dict[str, Any], timeout: float, ctx: ssl.SSLContext 
         parseado = json.loads(cuerpo) if cuerpo else None
     except json.JSONDecodeError:
         parseado = None
+    prefijo = f"{aviso_spa} " if aviso_spa else ""
     if estado == 200 and isinstance(parseado, dict) and parseado.get("mensajeTitulo"):
-        detalle_get = "GET mensajeAutorizacion OK (API legado)."
+        detalle_get = prefijo + "GET mensajeAutorizacion OK (API legado)."
     elif estado == 200 and parseado is not None:
-        detalle_get = f"GET {ruta_probe} HTTP 200 JSON."
+        detalle_get = prefijo + f"GET {ruta_probe} HTTP 200 JSON."
     else:
         return False, f"GET {url_get} HTTP {estado}: no parece API legado ({recortar(cuerpo, 120)})."
 
@@ -297,9 +318,12 @@ def validar_config_demo(
 ) -> dict[str, Any]:
     salida: dict[str, Any] = {"objetivo": objetivo, "legacy": None, "sgh": None, "listo_para_demo": False}
     ok_todo = True
+    aviso_correccion = aplicar_correccion_legacy_qa_en_config(config)
+    if aviso_correccion:
+        salida["aviso_legacy_base_url"] = aviso_correccion
     if objetivo in ("legacy", "ambos"):
         ctx = contexto_ssl(config.get("legacy", {}).get("verificarCertificadoTls", True))
-        ok, detalle = validar_legacy_api(config.get("legacy", {}), timeout, ctx)
+        ok, detalle = validar_legacy_api(dict(config.get("legacy", {})), timeout, ctx)
         salida["legacy"] = {"ok": ok, "detalle": detalle}
         ok_todo = ok_todo and ok
     if objetivo in ("sgh", "ambos"):
@@ -430,7 +454,7 @@ def intentar_legacy(
     timeout: float,
     ctx: ssl.SSLContext | None,
 ) -> IntentoResultado:
-    base = cfg["baseUrl"].rstrip("/")
+    base, _ = normalizar_legacy_base_url(cfg.get("baseUrl", ""))
     ruta = cfg.get("preauthenticatePath", "/api/usuarios/preauthenticate")
     url = base + ruta
     campos = cfg.get("campos", {"rut": "rut", "clave": "password"})

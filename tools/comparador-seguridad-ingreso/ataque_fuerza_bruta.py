@@ -17,6 +17,7 @@ from typing import Iterable
 
 from comparador_ingreso import (
     Informe,
+    aplicar_correccion_legacy_qa_en_config,
     cargar_claves,
     cargar_config,
     contexto_ssl,
@@ -221,6 +222,10 @@ def main(argv: Iterable[str] | None = None) -> int:
     config = cargar_config(args.config)
     demo = config.get("demo", {})
     timeout = float(demo.get("timeoutSegundos", 30))
+
+    aviso_legacy = aplicar_correccion_legacy_qa_en_config(config)
+    if aviso_legacy:
+        log_linea(aviso_legacy, args.silencioso)
 
     if args.validar_config:
         informe_val = validar_config_demo(config, objetivo=args.objetivo, timeout=timeout)

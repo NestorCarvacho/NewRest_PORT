@@ -17,7 +17,7 @@ Copy-Item config.qa.ejemplo.json config.local.json   # PowerShell
 # o: cp config.qa.ejemplo.json config.local.json
 ```
 
-**QA Newrest (dic 2025):** el SPA abre en `https://sghqa.nwr-it.cl`, pero los POST de login van al **API** en `https://apisghqa.nwr-it.cl`. Si `legacy.baseUrl` es `sghqa`, verá IIS **405** o `error_config`.
+**QA Newrest (dic 2025):** el SPA abre en `https://sghqa.nwr-it.cl`, pero los POST de login van al **API** en `https://apisghqa.nwr-it.cl`. Si `config.local.json` aún dice `sghqa`, el script **redirige solo en memoria** a `apisghqa` y muestra un AVISO (desde el último `git pull`); conviene corregir el archivo con `Copy-Item config.qa.ejemplo.json config.local.json -Force`.
 
 Comprobar URLs antes del demo:
 
