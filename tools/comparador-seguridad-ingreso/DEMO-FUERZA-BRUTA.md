@@ -2,6 +2,15 @@
 
 Audiencia: mostrar en vivo que un atacante puede **seguir probando claves** contra el legacy, mientras **SGH corta** el ataque por IP y por cuenta.
 
+## Objetivo del ataque
+
+Probar **un RUT** con un **diccionario** (lista de claves posibles). El script:
+
+- Reintenta hasta que la clave correcta **esté en el archivo** → entonces detecta **paso perfil** (`exito_preauthenticate`) y se detiene (`--hasta-perfil`, por defecto activo).
+- No “adivina” contraseñas que no estén en el diccionario; para la demo, use un usuario QA con clave débil **incluida al final** del listado (`diccionario_con_clave_lab.ejemplo.txt`).
+
+Con `--mostrar-clave` el JSON final incluye la clave en claro (solo laboratorio).
+
 ## Antes de la reunión (QA)
 
 1. Usuario de prueba en HOTELDB QA (RUT conocido, **sin** ser un usuario real de producción).

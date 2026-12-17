@@ -1,0 +1,13 @@
+# Copie a claves-lab.txt y agregue AL FINAL la clave real del usuario de QA de prueba.
+# El script probará en orden; cuando llegue a la correcta verá selección de perfil (legacy o SGH).
+clave-inventada-01
+clave-inventada-02
+clave-inventada-03
+clave-inventada-04
+clave-inventada-05
+clave-inventada-06
+clave-inventada-07
+clave-inventada-08
+clave-inventada-09
+clave-inventada-10
+# MiClaveDePruebaQA-2026
