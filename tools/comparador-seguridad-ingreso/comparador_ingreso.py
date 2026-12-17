@@ -38,9 +38,15 @@ class IntentoResultado:
 class Informe:
     rut: str
     resultados: list[IntentoResultado] = field(default_factory=list)
+    intento_acierto: int | None = None
+    clave_acertada: str | None = None
 
     def agregar(self, item: IntentoResultado) -> None:
         self.resultados.append(item)
+
+    def registrar_acierto(self, numero: int, clave: str) -> None:
+        self.intento_acierto = numero
+        self.clave_acertada = clave
 
 
 def cargar_config(ruta: Path) -> dict[str, Any]:
@@ -211,20 +217,44 @@ def tiene_espera_ingreso(html: str) -> bool:
     return "data-espera-segundos" in html or "Demasiados intentos" in html
 
 
+def _json_indica_paso_perfil_legacy(valor: Any) -> bool:
+    if valor is None:
+        return False
+    if isinstance(valor, dict):
+        for clave, contenido in valor.items():
+            clave_b = str(clave).lower()
+            if clave_b in ("perfiles", "profiles", "campamentos", "asignaciones", "asignacionperfil"):
+                if isinstance(contenido, list) and len(contenido) > 0:
+                    return True
+            if clave_b in ("success", "exito", "ok") and contenido is True:
+                return True
+            if _json_indica_paso_perfil_legacy(contenido):
+                return True
+    if isinstance(valor, list):
+        return any(_json_indica_paso_perfil_legacy(item) for item in valor)
+    return False
+
+
 def clasificar_legacy(estado: int, cuerpo: Any, crudo: str) -> tuple[str, str]:
     if estado == 0:
         return "error_red", crudo or "sin respuesta"
     texto = json.dumps(cuerpo, ensure_ascii=False) if cuerpo is not None else crudo
     bajo = texto.lower()
+    if estado == 405 or (crudo and "not allowed" in crudo.lower() and "<html" in crudo.lower()):
+        return (
+            "error_config",
+            "El servidor no acepta POST en preauthenticate (IIS/405). "
+            "Apunte legacy.baseUrl al API .NET del legado, no solo al SPA.",
+        )
     if estado in (200, 201) and cuerpo is not None:
         if isinstance(cuerpo, dict):
             if cuerpo.get("success") is True or cuerpo.get("exito") is True:
-                return "exito", "preauthenticate aceptó credenciales"
+                return "exito_preauthenticate", "preauthenticate aceptó credenciales"
             token = cuerpo.get("token") or cuerpo.get("jwt")
             if token:
                 return "exito", "token emitido"
-            if "perfiles" in bajo or "profiles" in bajo or "campamentos" in bajo:
-                return "exito", "perfiles/campamentos devueltos"
+            if _json_indica_paso_perfil_legacy(cuerpo):
+                return "exito_preauthenticate", "perfiles/campamentos devueltos"
         return "rechazado", recortar(texto, 200)
     if "bloque" in bajo or "block" in bajo or "intentos" in bajo:
         return "bloqueo_cuenta", recortar(texto, 200)
@@ -347,6 +377,10 @@ def es_defensa_activa(categoria: str) -> bool:
     return "bloqueo" in categoria or "limite" in categoria
 
 
+def es_exito_hasta_perfil(categoria: str) -> bool:
+    return categoria in ("exito_preauthenticate", "exito") or categoria.startswith("exito")
+
+
 def metricas_por_objetivo(filas: list[IntentoResultado]) -> dict[str, Any]:
     if not filas:
         return {}
@@ -371,7 +405,7 @@ def metricas_por_objetivo(filas: list[IntentoResultado]) -> dict[str, Any]:
     }
 
 
-def resumir(informe: Informe) -> dict[str, Any]:
+def resumir(informe: Informe, incluir_clave_plana: bool = False) -> dict[str, Any]:
     resumen: dict[str, Any] = {"rut": informe.rut, "por_objetivo": {}}
     for objetivo in ("legacy", "sgh"):
         filas = [r for r in informe.resultados if r.objetivo == objetivo]
@@ -383,6 +417,17 @@ def resumir(informe: Informe) -> dict[str, Any]:
         resumen["por_objetivo"][objetivo] = datos
     legacy = resumen["por_objetivo"].get("legacy")
     sgh = resumen["por_objetivo"].get("sgh")
+    if informe.intento_acierto is not None and informe.clave_acertada is not None:
+        entrada = {
+            "intento": informe.intento_acierto,
+            "llego_a_seleccion_perfil": True,
+        }
+        entrada["clave"] = (
+            informe.clave_acertada if incluir_clave_plana else enmascarar_clave(informe.clave_acertada)
+        )
+        resumen["clave_encontrada_en_diccionario"] = entrada
+    else:
+        resumen["clave_encontrada_en_diccionario"] = None
     if legacy and sgh:
         resumen["veredicto_demo"] = {
             "sgh_activo_defensa": sgh.get("defensa_observada", False),
