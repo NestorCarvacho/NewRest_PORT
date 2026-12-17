@@ -55,6 +55,13 @@ def cargar_config(ruta: Path) -> dict[str, Any]:
 
 
 def cargar_claves(ruta: Path, limite: int | None) -> list[str]:
+    if not ruta.is_file():
+        ejemplo = Path(__file__).with_name("diccionario_con_clave_lab.ejemplo.txt")
+        pista = (
+            f"No existe {ruta}. Cree el archivo (una clave por línea). "
+            f"Ejemplo: Copy-Item {ejemplo.name} claves-lab.txt y agregue la clave QA al final."
+        )
+        raise SystemExit(pista)
     claves: list[str] = []
     for linea in ruta.read_text(encoding="utf-8").splitlines():
         texto = linea.strip()
