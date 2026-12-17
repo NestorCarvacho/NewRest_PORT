@@ -25,6 +25,7 @@ from comparador_ingreso import (
     intentar_legacy,
     intentar_sgh,
     resumir,
+    validar_config_demo,
 )
 from generador_claves import ALFABETO_DEMO, generar_candidatos, md5_hex_legado
 
@@ -45,7 +46,12 @@ def parsear_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
         description="Simulación de fuerza bruta contra login legacy y/o SGH (solo QA)."
     )
     parser.add_argument("--config", type=Path, default=Path(__file__).with_name("config.ejemplo.json"))
-    parser.add_argument("--rut", required=True, help="RUT de usuario de prueba en QA.")
+    parser.add_argument(
+        "--validar-config",
+        action="store_true",
+        help="Comprueba legacy.baseUrl (API) y sgh.baseUrl (Razor) sin atacar; requiere --acepto-laboratorio.",
+    )
+    parser.add_argument("--rut", default=None, help="RUT de usuario de prueba en QA.")
     parser.add_argument(
         "--diccionario",
         type=Path,
@@ -170,7 +176,8 @@ def ejecutar_secuencia_legacy(
             )
             if resultado.categoria == "error_config":
                 log_linea(
-                    "\nLegacy: revise legacy.baseUrl (API .NET con POST, no SPA IIS / 405).\n",
+                    "\nLegacy detenido: legacy.baseUrl debe ser https://apisghqa.nwr-it.cl "
+                    "(no https://sghqa.nwr-it.cl). Pruebe --validar-config --objetivo legacy\n",
                     silencioso,
                 )
                 return False
@@ -211,16 +218,23 @@ def main(argv: Iterable[str] | None = None) -> int:
         raise SystemExit(
             "Debe indicar --acepto-laboratorio (ataque simulado solo en QA/staging autorizado)."
         )
+    config = cargar_config(args.config)
+    demo = config.get("demo", {})
+    timeout = float(demo.get("timeoutSegundos", 30))
+
+    if args.validar_config:
+        informe_val = validar_config_demo(config, objetivo=args.objetivo, timeout=timeout)
+        print(json.dumps(informe_val, indent=2, ensure_ascii=False))
+        return 0 if informe_val.get("listo_para_demo") else 2
+
+    if not args.rut:
+        raise SystemExit("Indique --rut o use --validar-config para probar URLs sin atacar.")
     if args.cantidad < 1 or args.cantidad > 5000:
         raise SystemExit("--cantidad debe estar entre 1 y 5000.")
     if args.longitud_min < 1 or args.longitud_max > 10:
         raise SystemExit("--longitud-max no puede superar 10; --longitud-min debe ser >= 1.")
     if args.longitud_max < args.longitud_min:
         raise SystemExit("--longitud-max debe ser >= --longitud-min.")
-
-    config = cargar_config(args.config)
-    demo = config.get("demo", {})
-    timeout = float(demo.get("timeoutSegundos", 30))
 
     if args.generar_claves:
         claves = generar_candidatos(

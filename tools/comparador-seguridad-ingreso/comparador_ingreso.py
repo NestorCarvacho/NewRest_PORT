@@ -188,6 +188,129 @@ def parsear_cookies(headers: Any) -> dict[str, str]:
     return salida
 
 
+QA_LEGACY_API_BASE = "https://apisghqa.nwr-it.cl"
+QA_LEGACY_SPA_BASE = "https://sghqa.nwr-it.cl"
+
+
+def legacy_base_url_parece_spa_iis(base_url: str) -> bool:
+    """True cuando baseUrl es el front React en IIS (POST /api/* → 405)."""
+    bajo = base_url.lower().rstrip("/")
+    if bajo == QA_LEGACY_SPA_BASE.lower():
+        return True
+    return "sghqa.nwr-it.cl" in bajo and "apisghqa" not in bajo
+
+
+def http_get_simple(
+    url: str,
+    timeout: float,
+    ctx: ssl.SSLContext | None,
+    *,
+    accept: str = "application/json",
+) -> tuple[int, str]:
+    cabeceras = {
+        "User-Agent": "SGH-ComparadorSeguridad/1.0 (laboratorio)",
+        "Accept": accept,
+    }
+    solicitud = urllib.request.Request(url, headers=cabeceras, method="GET")
+    try:
+        with urllib.request.urlopen(solicitud, timeout=timeout, context=ctx) as respuesta:
+            return respuesta.getcode(), respuesta.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as error:
+        return error.code, error.read().decode("utf-8", errors="replace")
+    except urllib.error.URLError as error:
+        return 0, str(error.reason)
+
+
+def validar_legacy_api(cfg: dict[str, Any], timeout: float, ctx: ssl.SSLContext | None) -> tuple[bool, str]:
+    base = cfg.get("baseUrl", "").rstrip("/")
+    if not base:
+        return False, "Falta legacy.baseUrl en el config."
+    if legacy_base_url_parece_spa_iis(base):
+        return (
+            False,
+            f"legacy.baseUrl={base} es el SPA React en IIS, no el API .NET. "
+            f"Use legacy.baseUrl: {QA_LEGACY_API_BASE} "
+            f"(mismo contrato que el front en {QA_LEGACY_SPA_BASE}).",
+        )
+    ruta_probe = "/api/usuarios/mensajeAutorizacion"
+    url_get = base + ruta_probe
+    estado, cuerpo = http_get_simple(url_get, timeout, ctx)
+    if estado == 405 or (cuerpo and "<html" in cuerpo.lower() and "not allowed" in cuerpo.lower()):
+        return (
+            False,
+            f"GET {url_get} devolvió IIS/405 (HTML). Apunte legacy.baseUrl al API .NET "
+            f"(QA: {QA_LEGACY_API_BASE}), no al SPA.",
+        )
+    if parece_spa_legacy_react(cuerpo):
+        return (
+            False,
+            f"GET {url_get} devolvió HTML del SPA. legacy.baseUrl debe ser el host del API "
+            f"(QA: {QA_LEGACY_API_BASE}).",
+        )
+    try:
+        parseado = json.loads(cuerpo) if cuerpo else None
+    except json.JSONDecodeError:
+        parseado = None
+    if estado == 200 and isinstance(parseado, dict) and parseado.get("mensajeTitulo"):
+        detalle_get = "GET mensajeAutorizacion OK (API legado)."
+    elif estado == 200 and parseado is not None:
+        detalle_get = f"GET {ruta_probe} HTTP 200 JSON."
+    else:
+        return False, f"GET {url_get} HTTP {estado}: no parece API legado ({recortar(cuerpo, 120)})."
+
+    sondeo = intentar_legacy(cfg, "00000000-0", "probe-comparador", 0, timeout, ctx)
+    if sondeo.categoria == "error_config":
+        return False, sondeo.detalle
+    if sondeo.estado_http in (400, 401, 403) or sondeo.categoria == "rechazado":
+        return True, f"{detalle_get} POST preauthenticate HTTP {sondeo.estado_http} (rechazo esperado en sondeo)."
+    if sondeo.categoria.startswith("exito"):
+        return True, f"{detalle_get} POST preauthenticate respondió éxito en sondeo (revisar RUT de prueba)."
+    return True, f"{detalle_get} POST preauthenticate HTTP {sondeo.estado_http} ({sondeo.categoria})."
+
+
+def validar_sgh_login(cfg: dict[str, Any], timeout: float, ctx: ssl.SSLContext | None) -> tuple[bool, str]:
+    base = cfg.get("baseUrl", "").rstrip("/")
+    if not base:
+        return False, "Falta sgh.baseUrl en el config."
+    login = base + cfg.get("loginPath", "/Cuenta/Login")
+    estado, html, _cookies = http_get(login, {}, timeout, ctx)
+    if legacy_base_url_parece_spa_iis(base) or (
+        parece_spa_legacy_react(html) and "__requestverificationtoken" not in html.lower()
+    ):
+        return (
+            False,
+            f"GET {login} es SPA legacy, no login Razor SGH. Use NewRest local (ej. https://localhost:7079).",
+        )
+    token = extraer_token_antifalsificacion(html)
+    if token:
+        return True, f"GET {login} incluye __RequestVerificationToken (login Razor SGH)."
+    if "localhost:7xxx" in login:
+        return False, "Reemplace sgh.baseUrl (localhost:7xxx) por el puerto de dotnet run."
+    return False, f"GET {login} HTTP {estado}: sin token antifalsificación ({recortar(html, 100)})."
+
+
+def validar_config_demo(
+    config: dict[str, Any],
+    *,
+    objetivo: str = "ambos",
+    timeout: float = 30.0,
+) -> dict[str, Any]:
+    salida: dict[str, Any] = {"objetivo": objetivo, "legacy": None, "sgh": None, "listo_para_demo": False}
+    ok_todo = True
+    if objetivo in ("legacy", "ambos"):
+        ctx = contexto_ssl(config.get("legacy", {}).get("verificarCertificadoTls", True))
+        ok, detalle = validar_legacy_api(config.get("legacy", {}), timeout, ctx)
+        salida["legacy"] = {"ok": ok, "detalle": detalle}
+        ok_todo = ok_todo and ok
+    if objetivo in ("sgh", "ambos"):
+        ctx = contexto_ssl(config.get("sgh", {}).get("verificarCertificadoTls", True))
+        ok, detalle = validar_sgh_login(config.get("sgh", {}), timeout, ctx)
+        salida["sgh"] = {"ok": ok, "detalle": detalle}
+        ok_todo = ok_todo and ok
+    salida["listo_para_demo"] = ok_todo
+    return salida
+
+
 def parece_spa_legacy_react(html: str) -> bool:
     bajo = html.lower()
     return "webpackjsonphotel-web-app" in bajo or (
@@ -252,7 +375,7 @@ def clasificar_legacy(estado: int, cuerpo: Any, crudo: str) -> tuple[str, str]:
         return (
             "error_config",
             "El servidor no acepta POST en preauthenticate (IIS/405). "
-            "Apunte legacy.baseUrl al API .NET del legado, no solo al SPA.",
+            f"legacy.baseUrl debe ser el API .NET (QA: {QA_LEGACY_API_BASE}), no {QA_LEGACY_SPA_BASE}.",
         )
     if estado in (200, 201) and cuerpo is not None:
         if isinstance(cuerpo, dict):

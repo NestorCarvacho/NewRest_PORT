@@ -14,9 +14,11 @@ Con `--mostrar-clave` el JSON final incluye la clave en claro (solo laboratorio)
 ## Antes de la reunión (QA)
 
 1. Usuario de prueba en HOTELDB QA (RUT conocido, **sin** ser un usuario real de producción).
-2. `config.local.json` con URLs reales:
-   - `legacy.baseUrl` → host del API React (en muchos QA es `https://sghqa.nwr-it.cl` + `POST /api/usuarios/preauthenticate`).
-   - `sgh.baseUrl` → **solo** el sitio donde corre **NewRest_PORT (Razor)**, no el mismo SPA: en `sghqa` la ruta `/Cuenta/Login` suele ser React (sin token). Usar `https://localhost:7079` en local o la URL del despliegue .NET si existe.
+2. `config.local.json` (partir de `config.qa.ejemplo.json`):
+   - **Navegador legacy:** `https://sghqa.nwr-it.cl`
+   - **API legacy (script):** `legacy.baseUrl` = `https://apisghqa.nwr-it.cl` + `POST /api/usuarios/preauthenticate` (clave en texto plano; MD5 en servidor).
+   - **SGH:** `sgh.baseUrl` = `https://localhost:7079` (Razor con `dotnet run`), nunca el SPA `sghqa`.
+   - Validación rápida: `python3 ataque_fuerza_bruta.py --acepto-laboratorio --validar-config --config config.local.json --objetivo ambos`
 3. Ejecutar una vez en seco y guardar el informe de referencia:
    ```bash
    cd tools/comparador-seguridad-ingreso

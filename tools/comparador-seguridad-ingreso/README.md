@@ -12,9 +12,21 @@ Herramienta de **laboratorio** para demostrar que el sistema nuevo (SGH / NewRes
 ## Preparación
 
 ```bash
-cp tools/comparador-seguridad-ingreso/config.ejemplo.json tools/comparador-seguridad-ingreso/config.local.json
-# Editar baseUrl del legacy y de SGH (QA / staging).
+cd tools/comparador-seguridad-ingreso
+Copy-Item config.qa.ejemplo.json config.local.json   # PowerShell
+# o: cp config.qa.ejemplo.json config.local.json
 ```
+
+**QA Newrest (dic 2025):** el SPA abre en `https://sghqa.nwr-it.cl`, pero los POST de login van al **API** en `https://apisghqa.nwr-it.cl`. Si `legacy.baseUrl` es `sghqa`, verá IIS **405** o `error_config`.
+
+Comprobar URLs antes del demo:
+
+```bash
+python3 ataque_fuerza_bruta.py --acepto-laboratorio --validar-config \
+  --config config.local.json --objetivo ambos
+```
+
+Legacy aprobado si `GET .../mensajeAutorizacion` devuelve JSON y `POST preauthenticate` responde 400 con credenciales inventadas. SGH requiere `dotnet run` y token en `/Cuenta/Login`.
 
 Variables recomendadas (no commitear):
 

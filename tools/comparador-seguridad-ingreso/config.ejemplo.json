@@ -1,6 +1,6 @@
 {
   "legacy": {
-    "baseUrl": "https://TU-SERVIDOR-LEGACY",
+    "baseUrl": "https://apisghqa.nwr-it.cl",
     "preauthenticatePath": "/api/usuarios/preauthenticate",
     "authenticatePath": "/api/usuarios/authenticate",
     "usarSoloPreauthenticate": true,
@@ -13,10 +13,11 @@
       "Content-Type": "application/json"
     },
     "enviarHashMd5": false,
-    "_comentario_md5": "Si el API legacy espera el hash en el JSON, ponga enviarHashMd5 true. SGH siempre recibe texto plano."
+    "_nota_hosts": "SPA navegador: https://sghqa.nwr-it.cl — API POST: https://apisghqa.nwr-it.cl (no intercambiar con sgh).",
+    "_comentario_md5": "El API hace MD5 en servidor (Auth.Password en claro). enviarHashMd5 true solo si un proxy exige hash en JSON."
   },
   "sgh": {
-    "baseUrl": "https://localhost:7xxx",
+    "baseUrl": "https://localhost:7079",
     "loginPath": "/Cuenta/Login",
     "verificarCertificadoTls": false
   },

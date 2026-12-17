@@ -1,0 +1,26 @@
+{
+  "legacy": {
+    "baseUrl": "https://apisghqa.nwr-it.cl",
+    "preauthenticatePath": "/api/usuarios/preauthenticate",
+    "authenticatePath": "/api/usuarios/authenticate",
+    "usarSoloPreauthenticate": true,
+    "campos": {
+      "rut": "rut",
+      "clave": "password"
+    },
+    "headers": {
+      "Accept": "application/json",
+      "Content-Type": "application/json"
+    },
+    "enviarHashMd5": false
+  },
+  "sgh": {
+    "baseUrl": "https://localhost:7079",
+    "loginPath": "/Cuenta/Login",
+    "verificarCertificadoTls": false
+  },
+  "demo": {
+    "pausaMsEntreIntentos": 0,
+    "timeoutSegundos": 30
+  }
+}
