@@ -91,9 +91,16 @@ def ejecutar_secuencia_sgh(
         resultado.instante = time.perf_counter() - inicio
         informe.agregar(resultado)
         log_linea(
-            f"[SGH {indice:03d}] {resultado.milisegundos:6.0f} ms  {resultado.categoria:24s}  {resultado.detalle[:80]}",
+            f"[SGH {indice:03d}] {resultado.milisegundos:6.0f} ms  {resultado.categoria:24s}  {resultado.detalle[:120]}",
             silencioso,
         )
+        if resultado.categoria == "error_config":
+            log_linea(
+                "\nAtaque SGH detenido: corrija sgh.baseUrl en config.local.json "
+                "(login Razor, no sghqa React). Ver DEMO-FUERZA-BRUTA.md.\n",
+                silencioso,
+            )
+            break
         if pausa_ms > 0 and indice < len(claves):
             time.sleep(pausa_ms / 1000.0)
 
