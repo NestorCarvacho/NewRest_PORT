@@ -348,11 +348,12 @@ def intentar_sgh(
         )
     token = extraer_token_antifalsificacion(html)
     if not token:
-        detalle = "No se encontró __RequestVerificationToken en la página de login."
+        detalle = f"No se encontró __RequestVerificationToken en {login}."
         if parece_spa_legacy_react(html):
             detalle = (
-                "La URL devuelve el SPA React legacy (IIS), no el login Razor de SGH. "
-                "Use la URL donde corre NewRest_PORT (ej. https://localhost:7079) o despliegue .NET aparte."
+                f"GET {login} devuelve el SPA React legacy (IIS), no el login Razor de SGH. "
+                f"En config.local.json use sgh.baseUrl del sitio NewRest_PORT (ej. https://localhost:7079), "
+                f"no el mismo host que legacy (sghqa)."
             )
         elif estado_get and estado_get != 200:
             detalle += f" HTTP GET={estado_get}."

@@ -21,6 +21,23 @@ Variables recomendadas (no commitear):
 - Usuario de prueba con RUT conocido en QA.
 - Tras la demo, ejecutar `he_sp_usuario_reiniciar_intentos` si la cuenta quedó bloqueada.
 
+### `error_config` en objetivo SGH
+
+Si aparece *SPA React legacy* o *sin `__RequestVerificationToken`*, `sgh.baseUrl` apunta al mismo IIS que el frontend React (p. ej. `https://sghqa.nwr-it.cl`). Ese host **no** es NewRest_PORT.
+
+1. Levantar SGH en tu PC: desde `SGH.Web`, `dotnet run` (HTTPS suele ser `https://localhost:7079`).
+2. En `config.local.json`:
+
+```json
+"sgh": {
+  "baseUrl": "https://localhost:7079",
+  "loginPath": "/Cuenta/Login",
+  "verificarCertificadoTls": false
+}
+```
+
+`legacy.baseUrl` puede seguir siendo QA; **SGH en la demo local casi siempre es localhost**, salvo que exista un despliegue .NET aparte con login Razor.
+
 ## Generar claves (longitud 3–10, MD5 legacy)
 
 Sin archivo de diccionario:
