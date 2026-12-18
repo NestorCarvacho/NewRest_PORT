@@ -4248,26 +4248,55 @@ BEGIN
         THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;
 
     /*
-      Legado V2: @empresaContratista = 0 incluye habitaciones sin contratista fijo (areaEmpresaContratista = 0),
-      de libre uso para @grupoEmpresa. Usar a.EmpresaId (p. ej. 465) restringe a cupos exclusivos del contratista.
+      Legado React: grupo = AreaEmpresaSolicitanteId y empresaContratista = AreasEmpresa.EmpresaId.
+      V2 con solo @empresaContratista = 0 devuelve el mismo inventario “libre” del campamento para
+      distintos grupos (misma fecha). Se unen cupo del contratista (@Empresa) + libre uso (0).
     */
-    DECLARE @EmpresaContratistaLegado int = 0;
+    DECLARE @Disp TABLE (
+        pabellonId int, pabellonName nvarchar(100), moduloId int, moduloName nvarchar(100),
+        habitacionId int, habitacionName nvarchar(100), totalCamas int, sexo nvarchar(100),
+        tipoInstalacion nvarchar(100), StandardHabitacion nvarchar(100),
+        areaEmpresaContratista int, cantidadCamasAsignadas int, cantidadCamasDisponibles int);
+    DECLARE @TieneSolicitudEmpresaId bit =
+        CASE WHEN EXISTS (
+            SELECT 1 FROM sys.parameters AS p
+            WHERE p.object_id = OBJECT_ID(N'dbo.HAB_ObtieneHabitacionesDisponiblesV2', N'P')
+              AND p.name = N'@solicitudEmpresaId') THEN 1 ELSE 0 END;
+    DECLARE @EmpresaContratista int = @Empresa;
+    WHILE @EmpresaContratista IS NOT NULL
+    BEGIN
+        IF @TieneSolicitudEmpresaId = 1
+            INSERT INTO @Disp
+            EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
+                @grupoEmpresa = @Grupo, @empresaContratista = @EmpresaContratista, @modulo = 0, @piso = 0,
+                @habitacion = 0, @fechaLlegada = @Desde, @fechaSalida = @Hasta,
+                @EmpresaMandante = @EmpresaMandanteId, @Campamento = @CampamentoId,
+                @solicitudEmpresaId = @SolicitudId;
+        ELSE
+            INSERT INTO @Disp
+            EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
+                @grupoEmpresa = @Grupo, @empresaContratista = @EmpresaContratista, @modulo = 0, @piso = 0,
+                @habitacion = 0, @fechaLlegada = @Desde, @fechaSalida = @Hasta,
+                @EmpresaMandante = @EmpresaMandanteId, @Campamento = @CampamentoId;
+        IF @EmpresaContratista = 0
+            SET @EmpresaContratista = NULL;
+        ELSE
+            SET @EmpresaContratista = 0;
+    END
 
-    IF EXISTS (
-        SELECT 1
-        FROM sys.parameters AS p
-        WHERE p.object_id = OBJECT_ID(N'dbo.HAB_ObtieneHabitacionesDisponiblesV2', N'P')
-          AND p.name = N'@solicitudEmpresaId')
-        EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
-            @grupoEmpresa = @Grupo, @empresaContratista = @EmpresaContratistaLegado, @modulo = 0, @piso = 0,
-            @habitacion = 0, @fechaLlegada = @Desde, @fechaSalida = @Hasta,
-            @EmpresaMandante = @EmpresaMandanteId, @Campamento = @CampamentoId,
-            @solicitudEmpresaId = @SolicitudId;
-    ELSE
-        EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
-            @grupoEmpresa = @Grupo, @empresaContratista = @EmpresaContratistaLegado, @modulo = 0, @piso = 0,
-            @habitacion = 0, @fechaLlegada = @Desde, @fechaSalida = @Hasta,
-            @EmpresaMandante = @EmpresaMandanteId, @Campamento = @CampamentoId;
+    ;WITH Unicas AS (
+        SELECT d.*,
+            ROW_NUMBER() OVER (
+                PARTITION BY d.habitacionId
+                ORDER BY d.cantidadCamasDisponibles DESC, d.areaEmpresaContratista DESC) AS rn
+        FROM @Disp AS d
+    )
+    SELECT pabellonId, pabellonName, moduloId, moduloName, habitacionId, habitacionName,
+           totalCamas, sexo, tipoInstalacion, StandardHabitacion, areaEmpresaContratista,
+           cantidadCamasAsignadas, cantidadCamasDisponibles
+    FROM Unicas
+    WHERE rn = 1
+    ORDER BY pabellonName, moduloName, habitacionName;
 END
 GO
 

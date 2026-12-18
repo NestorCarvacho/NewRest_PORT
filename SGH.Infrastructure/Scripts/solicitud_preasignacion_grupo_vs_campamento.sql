@@ -5,7 +5,7 @@
   Regla NewRest (he_sp_solicitud_habitaciones_disponibles):
     - Ubicación física: solo habitaciones del @Campamento de la solicitud/sesión
       (Pabellones → Módulos → Habitaciones).
-    - Filtro legado V2: @grupoEmpresa (área solicitante), @empresaContratista=0,
+    - Filtro legado V2: @grupoEmpresa (área solicitante), @empresaContratista = EmpresaId y 0 (unión),
       @EmpresaMandante, @Campamento (+ @solicitudEmpresaId si el V2 lo tiene).
     - Cada fila del V2 trae areaEmpresaContratista: cupo asociado a contratista (0 = libre uso).
 

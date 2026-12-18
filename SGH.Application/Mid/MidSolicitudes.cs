@@ -223,8 +223,8 @@ public sealed class MidSolicitudes(IGestionSolicitudes gestion, INotificadorSoli
                     RegistrosDepuracion.Invocacion("dbo.HAB_ObtieneHabitacionesDisponiblesV2", new
                     {
                         grupoEmpresa = detalle.AreaEmpresaSolicitanteId,
-                        empresaContratista = 0,
-                        empresaContratistaIdAreaSolicitante = detalle.EmpresaContratistaId,
+                        empresaContratista = detalle.EmpresaContratistaId,
+                        empresaContratistaLibreUso = 0,
                         modulo = 0,
                         piso = 0,
                         habitacion = 0,
@@ -237,7 +237,7 @@ public sealed class MidSolicitudes(IGestionSolicitudes gestion, INotificadorSoli
                         tipoModuloId = 0,
                         tipoInstalacion = 0,
                         grupoServicioId = 0,
-                        nota = "he_sp_solicitud_habitaciones_disponibles pasa @empresaContratista=0 (habitaciones libre uso del grupo sin contratista fijo). @solicitudEmpresaId es el id de solicitud si el V2 lo expone."
+                        nota = "he_sp_solicitud_habitaciones_disponibles invoca V2 dos veces (@empresaContratista = EmpresaId del área y 0) y une por habitacionId. @solicitudEmpresaId es el id de solicitud si el V2 lo expone."
                     })
                 }
             }

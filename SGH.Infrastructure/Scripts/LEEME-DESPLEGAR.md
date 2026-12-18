@@ -42,7 +42,7 @@ El flujo conserva los SP legados en HOTELDB (`HAB_ObtieneHabitacionesDisponibles
 
 | Paso | Legado (React + API) | NewRest (`he_sp_*`) |
 |------|----------------------|---------------------|
-| Listado disponibles | `areaEmpresaContratistaId` = grupo de la solicitud + `empresaContratistaId` = empresa del área (`AreasEmpresa.EmpresaId`) | `he_sp_solicitud_habitaciones_disponibles` → V2 con `@grupoEmpresa` y `@empresaContratista=0` (incluye habitaciones de libre uso del grupo; ver comentario en `005_sp_habitaciones_solicitud.sql`). Opcional `@solicitudEmpresaId` si el V2 lo expone. |
+| Listado disponibles | `areaEmpresaContratistaId` = grupo de la solicitud + `empresaContratistaId` = empresa del área (`AreasEmpresa.EmpresaId`) | `he_sp_solicitud_habitaciones_disponibles` → dos llamadas a V2 (`@empresaContratista` = `EmpresaId` y `0`) unidas por `habitacionId`, con `@grupoEmpresa` distinto por solicitud. Opcional `@solicitudEmpresaId` si el V2 lo expone. |
 | Preasignación | `SOL_AsignaHabitacionPasajeroSolicitudEmpresa` en `PasajerosSolicitudAlojamiento.HabitacionId` antes de generar reservas | Igual vía `he_sp_solicitud_asignar_habitacion` |
 | Generar reservas | Tras validar que todos los pasajeros tienen habitación | `he_sp_solicitud_generar_reservas` → `RES_CreaReserva` |
 

@@ -147,8 +147,8 @@ WHERE rel.EmpresaMandanteId = @EmpresaMandanteId
 /* Parámetros exactos que NewRest pasa a HAB_ObtieneHabitacionesDisponiblesV2 */
 SELECT
     @Grupo AS Param_grupoEmpresa,
-    0 AS Param_empresaContratista_NewRest,
-    @EmpresaContratista AS Param_empresaId_del_area_solicitante,
+    @EmpresaContratista AS Param_empresaContratista_legado_y_union,
+    0 AS Param_empresaContratista_libre_uso_segunda_llamada,
     @Desde AS Param_fechaLlegada,
     @Hasta AS Param_fechaSalida,
     @EmpresaMandanteId AS Param_EmpresaMandante,
