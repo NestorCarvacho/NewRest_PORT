@@ -1,8 +1,13 @@
 # Despliegue SQL en un solo archivo (HOTELDB)
 
-## Archivo
+## Archivos conglomerado
 
-`HOTELDB_desplegar_todo.sql` — concatena todos los scripts modulares de `SGH.Infrastructure/**/Persistence/` en el orden correcto (login → menú → censo → habitación → reserva → solicitud), incluyendo parches incrementales y turnos (T2 parcial).
+| Archivo | Uso |
+|---------|-----|
+| `ejecucionLimpia20261218.sql` | **QA 2026-12-18** — un solo script para instalar o actualizar todos los `he_sp_*` desde cero (recomendado en HOTELDB existente). |
+| `HOTELDB_desplegar_todo.sql` | Mismo contenido que el anterior; se regenera junto con él. |
+
+Ambos concatenan los scripts modulares de `SGH.Infrastructure/**/Persistence/` en orden (login → menú → censo → habitación → reserva → solicitud), incluyendo parches incrementales y turnos (T2 parcial).
 
 ## Cómo ejecutar
 
@@ -28,9 +33,20 @@ Commiteá el `.sql` generado si querés que quien haga pull ejecute la versión 
 
 ## Qué no incluye
 
-- `**/20261120_*.sql` (bundles equivalentes; redundantes con `001` + incrementales).
-- `001_sp_login_borrador.sql`
 - `Scripts/T2_investigacion_local.sql` (solo consultas de diagnóstico).
+- `Scripts/solicitud_diagnostico_habitacion_disponible.sql` (diagnóstico asignación solicitud).
+
+## Asignación de habitaciones (solicitud) — legado vs NewRest
+
+El flujo conserva los SP legados en HOTELDB (`HAB_ObtieneHabitacionesDisponiblesV2`, `SOL_AsignaHabitacionPasajeroSolicitudEmpresa`, `RES_CreaReserva`).
+
+| Paso | Legado (React + API) | NewRest (`he_sp_*`) |
+|------|----------------------|---------------------|
+| Listado disponibles | `areaEmpresaContratistaId` = grupo de la solicitud + `empresaContratistaId` = empresa del área (`AreasEmpresa.EmpresaId`) | `he_sp_solicitud_habitaciones_disponibles` → V2 con `@grupoEmpresa` y `@empresaContratista=0` (incluye habitaciones de libre uso del grupo; ver comentario en `005_sp_habitaciones_solicitud.sql`). Opcional `@solicitudEmpresaId` si el V2 lo expone. |
+| Preasignación | `SOL_AsignaHabitacionPasajeroSolicitudEmpresa` en `PasajerosSolicitudAlojamiento.HabitacionId` antes de generar reservas | Igual vía `he_sp_solicitud_asignar_habitacion` |
+| Generar reservas | Tras validar que todos los pasajeros tienen habitación | `he_sp_solicitud_generar_reservas` → `RES_CreaReserva` |
+
+Si una habitación preasignada no aparece en el listado, ejecutar `solicitud_diagnostico_habitacion_disponible.sql`.
 
 ## Después del script
 

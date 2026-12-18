@@ -17,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 INFRA = ROOT / "SGH.Infrastructure"
 OUT = INFRA / "Scripts" / "HOTELDB_desplegar_todo.sql"
+OUT_LIMPIO = INFRA / "Scripts" / "ejecucionLimpia20261218.sql"
 
 # Orden de despliegue (sin 20261120_* ni borradores; idempotente con CREATE OR ALTER).
 MANIFEST = [
@@ -63,19 +64,20 @@ def normalizar_lotes(contenido: str) -> str:
     return texto + "\n"
 
 
-def main() -> None:
-    hoy = date.today().isoformat()
-    partes = [
+def _encabezado(titulo: str, nombre_archivo: str, hoy: str) -> list[str]:
+    return [
         "/*",
-        f"  HOTELDB — despliegue SGH (un solo archivo)",
+        f"  {titulo}",
         f"  Generado: {hoy} — tools/generar-hotldb-desplegar-todo.py",
         "  Base: HOTELDB (legado + procedimientos he_sp_*)",
         "",
         "  SSMS: abrir este archivo, USE HOTELDB, ejecutar todo.",
-        "  sqlcmd: sqlcmd -S <servidor> -d HOTELDB -i HOTELDB_desplegar_todo.sql",
+        f"  sqlcmd: sqlcmd -S <servidor> -d HOTELDB -i SGH.Infrastructure/Scripts/{nombre_archivo}",
         "",
-        "  Idempotente: CREATE OR ALTER / parches repetidos son seguros.",
-        "  No incluye: 20261120_* (bundles QA), login borrador, T2_investigacion_local.sql.",
+        "  Idempotente: CREATE OR ALTER. Solo scripts modulares en Persistence/ (sin bundles 20261120_*).",
+        "  No incluye: login borrador, T2_investigacion_local.sql, solicitud_diagnostico_*.sql.",
+        "  Parches puntuales (opcionales): PATCH_anular_reserva_finalizada_51025.sql,",
+        "  PATCH_reserva_catalogo_habitaciones_historial.sql",
         "*/",
         "",
         "USE HOTELDB;",
@@ -83,19 +85,48 @@ def main() -> None:
         "",
     ]
 
+
+def main() -> None:
+    hoy = date.today().isoformat()
+    cuerpos: list[str] = []
+
     for rel in MANIFEST:
         ruta = INFRA / rel
         if not ruta.is_file():
             raise SystemExit(f"Falta archivo del manifiesto: {rel}")
         cuerpo = ruta.read_text(encoding="utf-8")
-        partes.append(f"/******************************************************************************")
-        partes.append(f" * {rel}")
-        partes.append(f" ******************************************************************************/")
-        partes.append(normalizar_lotes(cuerpo))
+        cuerpos.append(f"/******************************************************************************")
+        cuerpos.append(f" * {rel}")
+        cuerpos.append(f" ******************************************************************************/")
+        cuerpos.append(normalizar_lotes(cuerpo))
+
+    salidas = [
+        (
+            OUT,
+            _encabezado(
+                "HOTELDB — despliegue SGH (un solo archivo)",
+                "HOTELDB_desplegar_todo.sql",
+                hoy,
+            ),
+        ),
+        (
+            OUT_LIMPIO,
+            _encabezado(
+                "HOTELDB — ejecución limpia QA 2026-12-18 (conglomerado único)",
+                "ejecucionLimpia20261218.sql",
+                hoy,
+            ),
+        ),
+    ]
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text("\n".join(partes), encoding="utf-8")
-    print(f"Escrito: {OUT.relative_to(ROOT)} ({OUT.stat().st_size // 1024} KiB, {len(MANIFEST)} archivos)")
+    for ruta, encabezado in salidas:
+        texto = "\n".join(encabezado + cuerpos)
+        ruta.write_text(texto, encoding="utf-8")
+        print(
+            f"Escrito: {ruta.relative_to(ROOT)} "
+            f"({ruta.stat().st_size // 1024} KiB, {len(MANIFEST)} archivos)"
+        )
 
 
 if __name__ == "__main__":

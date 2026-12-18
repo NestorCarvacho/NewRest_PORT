@@ -1,13 +1,15 @@
 /*
   HOTELDB — despliegue SGH (un solo archivo)
-  Generado: 2026-12-10 — tools/generar-hotldb-desplegar-todo.py
+  Generado: 2026-12-18 — tools/generar-hotldb-desplegar-todo.py
   Base: HOTELDB (legado + procedimientos he_sp_*)
 
   SSMS: abrir este archivo, USE HOTELDB, ejecutar todo.
-  sqlcmd: sqlcmd -S <servidor> -d HOTELDB -i HOTELDB_desplegar_todo.sql
+  sqlcmd: sqlcmd -S <servidor> -d HOTELDB -i SGH.Infrastructure/Scripts/HOTELDB_desplegar_todo.sql
 
-  Idempotente: CREATE OR ALTER / parches repetidos son seguros.
-  No incluye: 20261120_* (bundles QA), login borrador, T2_investigacion_local.sql.
+  Idempotente: CREATE OR ALTER. Solo scripts modulares en Persistence/ (sin bundles 20261120_*).
+  No incluye: login borrador, T2_investigacion_local.sql, solicitud_diagnostico_*.sql.
+  Parches puntuales (opcionales): PATCH_anular_reserva_finalizada_51025.sql,
+  PATCH_reserva_catalogo_habitaciones_historial.sql
 */
 
 USE HOTELDB;
@@ -1191,6 +1193,7 @@ BEGIN
         h.Id,
         h.Nombre,
         h.Sexo,
+        ls.Descripcion AS SexoEtiqueta,
         h.Estado,
         ISNULL((SELECT COUNT(*) FROM dbo.Camas AS c WITH (NOLOCK) WHERE c.HabitacionId = h.Id AND c.IsActive = 1), h.CantidadCamas) AS CantidadCamas,
         ISNULL((SELECT COUNT(*) FROM dbo.Camas AS c WITH (NOLOCK) WHERE c.HabitacionId = h.Id AND c.IsActive = 1 AND c.Habilitada = 1),
@@ -1204,11 +1207,23 @@ BEGIN
         h.BanoId,
         b.CodigoNombre AS BanoNombre,
         CAST(ISNULL(h.PermiteUsoPorTurnos, CASE WHEN h.MinutosMin > 0 OR h.MinutosMax > 0 THEN 1 ELSE 0 END) AS bit) AS PermiteUsoPorTurnos,
-        CAST(ISNULL(h.PermiteUsoExclusivo, CASE WHEN h.PersonasCantidadMax >= h.CantidadCamas AND h.CantidadCamas > 0 THEN 1 ELSE 0 END) AS bit) AS PermiteUsoExclusivo
+        CAST(ISNULL(h.PermiteUsoExclusivo, CASE WHEN h.PersonasCantidadMax >= h.CantidadCamas AND h.CantidadCamas > 0 THEN 1 ELSE 0 END) AS bit) AS PermiteUsoExclusivo,
+        (
+            SELECT TOP 1 RTRIM(ISNULL(e.Nombre, N'')) + N' - ' + RTRIM(ISNULL(a.Nombre, N''))
+            FROM dbo.Reservas AS r WITH (NOLOCK)
+            INNER JOIN dbo.AreasEmpresa AS a WITH (NOLOCK) ON a.Id = r.AreaEmpresaContratistaId
+            INNER JOIN dbo.Empresas AS e WITH (NOLOCK) ON e.Id = a.EmpresaId
+            WHERE r.HabitacionId = h.Id
+              AND r.CampamentoId = @CampamentoId
+              AND r.Estado IN (N'A', N'P')
+            ORDER BY r.FechaLlegada DESC, r.Id DESC
+        ) AS GrupoEmpresa
     FROM dbo.Habitaciones AS h WITH (NOLOCK)
     INNER JOIN dbo.Modulos AS m WITH (NOLOCK) ON m.Id = h.ModuloId
     INNER JOIN dbo.Pabellones AS p WITH (NOLOCK) ON p.Id = m.PabellonId
     LEFT JOIN dbo.Banos AS b WITH (NOLOCK) ON b.Id = h.BanoId
+    LEFT JOIN dbo.Listas AS ls WITH (NOLOCK)
+        ON ls.IdTabla = 11 AND ls.Tipo = N'Detalle' AND ls.Valor1 = h.Sexo
     WHERE p.CampamentoId = @CampamentoId
       AND (@PabellonId = 0 OR p.Id = @PabellonId)
       AND (@ModuloId = 0 OR m.Id = @ModuloId)
@@ -1369,9 +1384,10 @@ BEGIN
             SELECT 1 FROM dbo.Banos AS b
             WHERE b.Id = @BanoId
               AND NOT (
-                    b.TipoSexo IN ('MIXTO', 'M', 'F')
-                    OR (b.TipoSexo IN ('HOMBRE', 'M') AND @Sexo IN ('M', 'MIXTO', 'HOMBRE'))
-                    OR (b.TipoSexo IN ('MUJER', 'F') AND @Sexo IN ('F', 'MIXTO', 'MUJER'))
+                    (UPPER(b.TipoSexo) = N'MIXTO' AND UPPER(@Sexo) IN (N'M', N'F', N'MIXTO', N'O', N'HOMBRE', N'MUJER', N'OTROS'))
+                    OR (UPPER(@Sexo) IN (N'O', N'MIXTO', N'OTROS') AND UPPER(b.TipoSexo) = N'MIXTO')
+                    OR (UPPER(b.TipoSexo) IN (N'HOMBRE', N'M') AND UPPER(@Sexo) IN (N'M', N'MIXTO', N'HOMBRE'))
+                    OR (UPPER(b.TipoSexo) IN (N'MUJER', N'F') AND UPPER(@Sexo) IN (N'F', N'MIXTO', N'MUJER'))
                   ))
         BEGIN
             SET @Mensaje = N'RN-02: El sexo de la habitación no es compatible con el baño.';
@@ -1448,6 +1464,19 @@ BEGIN
           AND SCHEMA_NAME(s.schema_id) = N'files'
           AND OBJECT_ID(s.base_object_name) IS NULL)
         SET @UsarNativo = 1;
+
+    /* QA / entornos sin permiso en HOTELDB_FILES: no llamar al legado (evita error 916). */
+    IF @UsarNativo = 0
+    BEGIN
+        DECLARE @FilesDb sysname = N'HOTELDB_FILES';
+        SELECT TOP 1 @FilesDb = NULLIF(PARSENAME(s.base_object_name, 3), N'')
+        FROM sys.synonyms AS s
+        WHERE s.name = N'HabitacionFiles'
+          AND SCHEMA_NAME(s.schema_id) = N'files';
+
+        IF @FilesDb IS NOT NULL AND HAS_DBACCESS(@FilesDb) = 0
+            SET @UsarNativo = 1;
+    END
 
     IF @UsarNativo = 0
     BEGIN
@@ -1670,6 +1699,7 @@ BEGIN
     BEGIN
         UPDATE dbo.Habitaciones
         SET ModuloId = CASE WHEN @ModuloId > 0 THEN @ModuloId ELSE ModuloId END,
+            CantidadCamas = @CantidadCamas,
             BanoId = @BanoId,
             PermiteUsoExclusivo = @PermiteUsoExclusivo,
             PermiteUsoPorTurnos = @PermiteUsoPorTurnos,
@@ -2054,8 +2084,12 @@ BEGIN
     SELECT @fisicas = COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1;
     SELECT @operativas = COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1 AND Habilitada = 1;
 
+    /* CantidadCamas alimenta el legado (solicitudes/reservas): priorizar plazas habilitadas. */
     UPDATE dbo.Habitaciones
-    SET CantidadCamas = CASE WHEN @fisicas > 0 THEN @fisicas ELSE CantidadCamas END
+    SET CantidadCamas = CASE
+            WHEN @operativas > 0 THEN @operativas
+            WHEN @fisicas > 0 THEN @fisicas
+            ELSE CantidadCamas END
     WHERE Id = @HabitacionId;
 END
 GO
@@ -2079,20 +2113,58 @@ BEGIN
         WHERE h.Id = @HabitacionId AND p.CampamentoId = @CampamentoId)
         THROW 51081, 'La habitación no pertenece al campamento.', 1;
 
+    DECLARE @reactivar int, @n int;
+
     WHILE (SELECT COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1) < @CantidadObjetivo
     BEGIN
-        DECLARE @n int = (SELECT COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1) + 1;
-        INSERT INTO dbo.Camas (HabitacionId, CodigoCama, Habilitada, Orden, IsActive, UsuarioCreacionId)
-        VALUES (@HabitacionId, CONCAT(N'Cama ', @n), 1, @n, 1, @UsuarioId);
+        SET @reactivar = NULL;
+        SELECT TOP (1) @reactivar = c.Id
+        FROM dbo.Camas AS c
+        WHERE c.HabitacionId = @HabitacionId AND c.IsActive = 0
+        ORDER BY c.Orden, c.Id;
+
+        IF @reactivar IS NOT NULL
+        BEGIN
+            UPDATE dbo.Camas
+            SET IsActive = 1,
+                Habilitada = 1,
+                FechaActualizacion = SYSUTCDATETIME(),
+                UsuarioActualizacionId = @UsuarioId
+            WHERE Id = @reactivar;
+        END
+        ELSE
+        BEGIN
+            SET @n = (SELECT COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1) + 1;
+            INSERT INTO dbo.Camas (HabitacionId, CodigoCama, Habilitada, Orden, IsActive, UsuarioCreacionId)
+            VALUES (@HabitacionId, CONCAT(N'Cama ', @n), 1, @n, 1, @UsuarioId);
+        END
     END
 
-    UPDATE dbo.Camas
-    SET IsActive = 0, FechaActualizacion = SYSUTCDATETIME(), UsuarioActualizacionId = @UsuarioId
-    WHERE HabitacionId = @HabitacionId
-      AND IsActive = 1
-      AND Orden > @CantidadObjetivo;
+    WHILE (SELECT COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1) > @CantidadObjetivo
+    BEGIN
+        ;WITH pick AS (
+            SELECT TOP (1) c.Id
+            FROM dbo.Camas AS c
+            WHERE c.HabitacionId = @HabitacionId AND c.IsActive = 1
+            ORDER BY c.Orden DESC, c.Id DESC)
+        UPDATE c
+        SET IsActive = 0,
+            FechaActualizacion = SYSUTCDATETIME(),
+            UsuarioActualizacionId = @UsuarioId
+        FROM dbo.Camas AS c
+        INNER JOIN pick AS p ON p.Id = c.Id;
+    END
 
-    UPDATE dbo.Habitaciones SET CantidadCamas = @CantidadObjetivo WHERE Id = @HabitacionId;
+    DECLARE @fisicas int, @operativas int;
+    SELECT @fisicas = COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1;
+    SELECT @operativas = COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1 AND Habilitada = 1;
+
+    UPDATE dbo.Habitaciones
+    SET CantidadCamas = CASE
+            WHEN @operativas > 0 THEN @operativas
+            WHEN @fisicas > 0 THEN @fisicas
+            ELSE @CantidadObjetivo END
+    WHERE Id = @HabitacionId;
 END
 GO
 
@@ -2407,7 +2479,10 @@ BEGIN
     SELECT @operativas = COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1 AND Habilitada = 1;
 
     UPDATE dbo.Habitaciones
-    SET CantidadCamas = CASE WHEN @fisicas > 0 THEN @fisicas ELSE CantidadCamas END
+    SET CantidadCamas = CASE
+            WHEN @operativas > 0 THEN @operativas
+            WHEN @fisicas > 0 THEN @fisicas
+            ELSE CantidadCamas END
     WHERE Id = @HabitacionId;
 END
 GO
@@ -2494,7 +2569,7 @@ GO
 /*
     Reserva. La búsqueda y el alta reproducen el repositorio legado:
     el listado era LINQ y el alta grababa estado P, origen R, tablas 6, 5 y 10.
-    Check-in y check-out envuelven RES_RealizaCheckX (operación I u O).
+    Check-in y check-out en he_sp_reserva_registrar_movimiento (comparación por día calendario de FechaSalida).
     Los nombres de columna salen del modelo EF del legado. Si HOTELDB difiere, se ajusta este script.
 */
 
@@ -2756,6 +2831,134 @@ BEGIN
 END
 GO
 
+CREATE OR ALTER FUNCTION dbo.he_fn_turno_dia_en_bloqueo (
+    @Ancla date,
+    @Dia date,
+    @DiasTrabajados int,
+    @DiasLibres int
+)
+RETURNS bit
+AS
+BEGIN
+    DECLARE @ciclo int = @DiasTrabajados + @DiasLibres;
+    IF @DiasTrabajados <= 0 OR @ciclo <= 0
+        RETURN 1;
+
+    DECLARE @offset int = DATEDIFF(day, @Ancla, @Dia);
+    IF @offset < 0
+        RETURN 0;
+
+    DECLARE @pos int = @offset % @ciclo;
+    RETURN CASE WHEN @pos < @DiasTrabajados THEN 1 ELSE 0 END;
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.he_sp_reserva_validar_cupo_habitacion
+    @ReservaId int,
+    @HabitacionId int,
+    @FechaLlegada datetime2,
+    @FechaSalida datetime2 = NULL,
+    @TurnoId int,
+    @EmpresaMandanteId int,
+    @CampamentoId int
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF @HabitacionId IS NULL
+        RETURN;
+
+    DECLARE @cap int;
+    SELECT @cap = CantidadCamas
+    FROM dbo.Habitaciones WITH (NOLOCK)
+    WHERE Id = @HabitacionId;
+    IF @cap IS NULL OR @cap <= 0
+        RETURN;
+
+    DECLARE @conTurno bit = 0;
+    DECLARE @diasT int = 0;
+    DECLARE @diasL int = 0;
+
+    SELECT @conTurno = CASE WHEN ISNULL(s.ConSistemaTurno, 0) = 1 THEN 1 ELSE 0 END
+    FROM dbo.Reservas r WITH (NOLOCK)
+    LEFT JOIN dbo.SolicitudesAlojamiento s ON s.Id = r.SolicitudAlojamientoId
+    WHERE r.Id = @ReservaId;
+
+    IF @conTurno = 1 AND @TurnoId IS NOT NULL
+        SELECT @diasT = DiasTrabajados, @diasL = DiasLibres
+        FROM dbo.Turnos WITH (NOLOCK)
+        WHERE Id = @TurnoId AND EmpresaMandanteId = @EmpresaMandanteId AND IsActive = 1;
+
+    DECLARE @desde date = CAST(@FechaLlegada AS date);
+    DECLARE @hasta date = CAST(ISNULL(@FechaSalida, @FechaLlegada) AS date);
+    IF @hasta < @desde
+        THROW 51023, 'La fecha de salida no puede ser anterior a la llegada.', 1;
+
+    DECLARE @anclaPropia date = @desde;
+    DECLARE @d date = @desde;
+
+    WHILE @d <= @hasta
+    BEGIN
+        DECLARE @cuentaPropia bit = CASE
+            WHEN @conTurno = 0 THEN 1
+            ELSE dbo.he_fn_turno_dia_en_bloqueo(@anclaPropia, @d, @diasT, @diasL)
+        END;
+
+        IF @cuentaPropia = 1
+        BEGIN
+            DECLARE @ocupadas int;
+
+            SELECT @ocupadas = COUNT(1)
+            FROM dbo.Reservas AS r WITH (NOLOCK)
+            INNER JOIN dbo.Turnos AS t WITH (NOLOCK) ON t.Id = r.TurnoId
+            LEFT JOIN dbo.SolicitudesAlojamiento AS s WITH (NOLOCK) ON s.Id = r.SolicitudAlojamientoId
+            WHERE r.HabitacionId = @HabitacionId
+              AND r.CampamentoId = @CampamentoId
+              AND r.Id <> @ReservaId
+              AND r.Estado NOT IN ('N', 'F')
+              AND @d >= CAST(r.FechaLlegada AS date)
+              AND @d <= CAST(ISNULL(r.FechaSalida, r.FechaLlegada) AS date)
+              AND (
+                  ISNULL(s.ConSistemaTurno, 0) = 0
+                  OR dbo.he_fn_turno_dia_en_bloqueo(
+                        CAST(r.FechaLlegada AS date),
+                        @d,
+                        t.DiasTrabajados,
+                        t.DiasLibres) = 1
+              );
+
+            IF @ocupadas >= @cap
+                THROW 51024, 'La habitacion no tiene camas disponibles para el periodo indicado.', 1;
+        END
+
+        SET @d = DATEADD(day, 1, @d);
+    END
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.he_sp_reserva_buscar_conflicto_pasajero
+    @ReservaId int,
+    @PasajeroId int,
+    @HabitacionId int,
+    @FechaLlegada datetime2,
+    @FechaSalida datetime2 = NULL,
+    @CampamentoId int
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT TOP 1 r.Id AS ReservaConflicto
+    FROM dbo.Reservas AS r WITH (NOLOCK)
+    WHERE r.CampamentoId = @CampamentoId
+      AND r.PasajeroId = @PasajeroId
+      AND r.HabitacionId = @HabitacionId
+      AND r.Id <> @ReservaId
+      AND r.Estado NOT IN ('N', 'F')
+      AND CAST(@FechaLlegada AS date) <= CAST(ISNULL(r.FechaSalida, r.FechaLlegada) AS date)
+      AND CAST(ISNULL(@FechaSalida, @FechaLlegada) AS date) >= CAST(r.FechaLlegada AS date);
+END
+GO
+
 CREATE OR ALTER PROCEDURE dbo.he_sp_reserva_actualizar
     @ReservaId int,
     @EmpresaMandanteId int,
@@ -2784,34 +2987,39 @@ BEGIN
         THROW 51022, 'El área no corresponde a la empresa.', 1;
     IF @FechaSalida IS NOT NULL AND @FechaSalida < @FechaLlegada
         THROW 51023, 'La fecha de salida no puede ser anterior a la llegada.', 1;
-    IF @HabitacionId IS NOT NULL
+    DECLARE @HabitacionEfectiva int = @HabitacionId;
+    DECLARE @PasajeroEfectivo int = @PasajeroId;
+    SELECT
+        @HabitacionEfectiva = COALESCE(@HabitacionEfectiva, HabitacionId),
+        @PasajeroEfectivo = COALESCE(@PasajeroEfectivo, PasajeroId)
+    FROM dbo.Reservas WITH (NOLOCK)
+    WHERE Id = @ReservaId AND CampamentoId = @CampamentoId;
+
+    IF @HabitacionEfectiva IS NOT NULL
     BEGIN
-        IF OBJECT_ID(N'dbo.he_sp_reserva_validar_cupo_habitacion', N'P') IS NOT NULL
-            EXEC dbo.he_sp_reserva_validar_cupo_habitacion
-                @ReservaId = @ReservaId,
-                @HabitacionId = @HabitacionId,
-                @FechaLlegada = @FechaLlegada,
-                @FechaSalida = @FechaSalida,
-                @TurnoId = @TurnoId,
-                @EmpresaMandanteId = @EmpresaMandanteId,
-                @CampamentoId = @CampamentoId;
-        ELSE IF EXISTS (
-            SELECT 1
-            FROM dbo.Habitaciones AS h WITH (NOLOCK)
-            WHERE h.Id = @HabitacionId
-              AND h.CantidadCamas IS NOT NULL
-              AND (
-                  SELECT COUNT_BIG(1)
-                  FROM dbo.Reservas AS r2 WITH (NOLOCK)
-                  WHERE r2.HabitacionId = @HabitacionId
-                    AND r2.Id <> @ReservaId
-                    AND r2.Estado NOT IN ('N', 'F')
-                    AND r2.FechaLlegada <= ISNULL(@FechaSalida, @FechaLlegada)
-                    AND ISNULL(r2.FechaSalida, r2.FechaLlegada) >= @FechaLlegada
-              ) >= h.CantidadCamas
-        )
-            THROW 51024, 'La habitacion no tiene camas disponibles para el periodo indicado.', 1;
+        EXEC dbo.he_sp_reserva_validar_cupo_habitacion
+            @ReservaId = @ReservaId,
+            @HabitacionId = @HabitacionEfectiva,
+            @FechaLlegada = @FechaLlegada,
+            @FechaSalida = @FechaSalida,
+            @TurnoId = @TurnoId,
+            @EmpresaMandanteId = @EmpresaMandanteId,
+            @CampamentoId = @CampamentoId;
     END
+
+    IF @PasajeroEfectivo IS NOT NULL AND @HabitacionEfectiva IS NOT NULL
+       AND EXISTS (
+            SELECT 1
+            FROM dbo.Reservas AS r WITH (NOLOCK)
+            WHERE r.CampamentoId = @CampamentoId
+              AND r.PasajeroId = @PasajeroEfectivo
+              AND r.HabitacionId = @HabitacionEfectiva
+              AND r.Id <> @ReservaId
+              AND r.Estado NOT IN ('N', 'F')
+              AND CAST(@FechaLlegada AS date) <= CAST(ISNULL(r.FechaSalida, r.FechaLlegada) AS date)
+              AND CAST(ISNULL(@FechaSalida, @FechaLlegada) AS date) >= CAST(r.FechaLlegada AS date)
+        )
+        THROW 51025, 'El pasajero ya tiene una reserva activa en la misma habitación y periodo.', 1;
 
     UPDATE dbo.Reservas
     SET EmpresaMandanteId = @EmpresaMandanteId,
@@ -2821,8 +3029,8 @@ BEGIN
         FechaSalida = @FechaSalida,
         Observacion = @Observacion,
         TurnoId = @TurnoId,
-        PasajeroId = @PasajeroId,
-        HabitacionId = @HabitacionId,
+        PasajeroId = @PasajeroEfectivo,
+        HabitacionId = @HabitacionEfectiva,
         Estado = @Estado,
         TieneAgua = @TieneAgua,
         UsuarioActualizacionId = @UsuarioId,
@@ -2842,25 +3050,104 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF NOT EXISTS (
-        SELECT 1
-        FROM dbo.Reservas WITH (NOLOCK)
-        WHERE Id = @ReservaId
-          AND CampamentoId = @CampamentoId)
+    DECLARE @Estado char(1);
+    DECLARE @CheckIn datetime;
+    DECLARE @CheckOut datetime;
+    DECLARE @FechaSalida datetime2;
+    DECLARE @HabitacionId int;
+    DECLARE @PendientesCheckout int;
+
+    SELECT @Estado = Estado,
+           @CheckIn = CheckIn,
+           @CheckOut = CheckOut,
+           @FechaSalida = FechaSalida,
+           @HabitacionId = HabitacionId
+    FROM dbo.Reservas WITH (UPDLOCK, HOLDLOCK)
+    WHERE Id = @ReservaId AND CampamentoId = @CampamentoId;
+
+    IF @Estado IS NULL
     BEGIN
         RAISERROR('La reserva no corresponde al campamento de la sesión.', 16, 1);
         RETURN;
     END
 
-    EXEC dbo.RES_RealizaCheckX
-        @reservaId = @ReservaId,
-        @fecha = @Fecha,
-        @usuario = @UsuarioId,
-        @operacion = @Operacion,
-        @ret = @Ret OUTPUT;
+    IF @Estado <> 'A'
+    BEGIN
+        RAISERROR('Solo se pueden registrar movimientos en reservas asignadas.', 16, 1);
+        RETURN;
+    END
 
-    IF @Operacion = 'O' AND ISNULL(@Ret, 0) > 0
+    IF @Operacion = 'I'
+    BEGIN
+        IF @CheckIn IS NOT NULL
+        BEGIN
+            RAISERROR('La reserva ya tiene check-in registrado.', 16, 1);
+            RETURN;
+        END
+
+        IF @FechaSalida IS NOT NULL AND CAST(@Fecha AS date) > CAST(@FechaSalida AS date)
+        BEGIN
+            RAISERROR('La fecha de check-in no puede ser posterior a la fecha de salida.', 16, 1);
+            RETURN;
+        END
+
+        UPDATE dbo.Reservas
+        SET CheckIn = @Fecha,
+            UsuarioActualizacionId = @UsuarioId,
+            FechaActualizacion = GETDATE()
+        WHERE Id = @ReservaId AND CampamentoId = @CampamentoId;
+
+        SET @Ret = @ReservaId;
+        RETURN;
+    END
+
+    IF @Operacion = 'O'
+    BEGIN
+        IF @CheckIn IS NULL
+        BEGIN
+            RAISERROR('Registre el check-in antes del check-out.', 16, 1);
+            RETURN;
+        END
+
+        IF @CheckOut IS NOT NULL
+        BEGIN
+            RAISERROR('La reserva ya tiene check-out registrado.', 16, 1);
+            RETURN;
+        END
+
+        IF CAST(@Fecha AS date) < CAST(@CheckIn AS date)
+        BEGIN
+            RAISERROR('La fecha de check-out no puede ser anterior al check-in.', 16, 1);
+            RETURN;
+        END
+
+        SELECT @PendientesCheckout = COUNT(*)
+        FROM dbo.Reservas WITH (NOLOCK)
+        WHERE Estado = 'A'
+          AND HabitacionId = @HabitacionId
+          AND CheckIn IS NOT NULL
+          AND CheckOut IS NULL;
+
+        UPDATE dbo.Reservas
+        SET CheckOut = @Fecha,
+            UsuarioActualizacionId = @UsuarioId,
+            FechaActualizacion = GETDATE()
+        WHERE Id = @ReservaId AND CampamentoId = @CampamentoId;
+
+        IF @HabitacionId IS NOT NULL AND @PendientesCheckout = 1
+        BEGIN
+            UPDATE dbo.Habitaciones
+            SET Estado = 'C'
+            WHERE Id = @HabitacionId;
+        END
+
+        SET @Ret = @ReservaId;
+
         EXEC dbo.he_sp_reserva_finalizar_checkout @ReservaId = @ReservaId, @UsuarioId = @UsuarioId;
+        RETURN;
+    END
+
+    RAISERROR('La operación no corresponde a un check-in ni a un check-out.', 16, 1);
 END
 GO
 
@@ -3770,7 +4057,7 @@ BEGIN
             @LockOwner = 'Transaction', @LockTimeout = 10000;
         IF @Bloqueo < 0
             THROW 51055, 'No se pudo bloquear la generación de reservas. Intente nuevamente.', 1;
-        DECLARE @Estado nvarchar(450), @ConTurno bit, @TurnoId int;
+        DECLARE @Estado nvarchar(450), @ConTurno bit, @TurnoId int, @Detalle51056 nvarchar(500);
         SELECT @Estado = Estado, @ConTurno = ConSistemaTurno, @TurnoId = TurnoId
         FROM dbo.SolicitudesAlojamiento WITH (UPDLOCK, HOLDLOCK)
         WHERE Id = @SolicitudId AND EmpresaMandanteId = @EmpresaMandanteId AND CampamentoId = @CampamentoId;
@@ -3806,7 +4093,36 @@ BEGIN
             WHERE p.SolicitudAlojamientoId = @SolicitudId
             GROUP BY p.HabitacionId, d.habitacionId, d.cantidadCamasDisponibles
             HAVING d.habitacionId IS NULL OR COUNT(*) > d.cantidadCamasDisponibles)
-            THROW 51056, 'La disponibilidad de las habitaciones cambió. Revise las asignaciones antes de generar reservas.', 1;
+        BEGIN
+            SET @Detalle51056 = NULL;
+            SELECT TOP (1) @Detalle51056 = CASE
+                WHEN d.habitacionId IS NULL THEN
+                    CONCAT(
+                        N'La habitación asignada ',
+                        COALESCE(NULLIF(LTRIM(RTRIM(h.Nombre)), N''), CONCAT(N'Id ', p.HabitacionId)),
+                        N' no está disponible para el período o grupo de esta solicitud. Desasígnela y elija una habitación del listado de asignación.')
+                ELSE
+                    CONCAT(
+                        N'La habitación ',
+                        COALESCE(d.habitacionName, CONCAT(N'Id ', p.HabitacionId)),
+                        N' no tiene cupo suficiente (',
+                        CAST(COUNT(*) AS nvarchar(10)),
+                        N' pasajero(s) asignados, ',
+                        CAST(d.cantidadCamasDisponibles AS nvarchar(10)),
+                        N' cama(s) disponibles).')
+            END
+            FROM dbo.PasajerosSolicitudAlojamiento p
+            LEFT JOIN @Disponibles d ON d.habitacionId = p.HabitacionId
+            LEFT JOIN dbo.Habitaciones h ON h.Id = p.HabitacionId
+            WHERE p.SolicitudAlojamientoId = @SolicitudId
+            GROUP BY p.HabitacionId, d.habitacionId, d.habitacionName, d.cantidadCamasDisponibles, h.Nombre
+            HAVING d.habitacionId IS NULL OR COUNT(*) > d.cantidadCamasDisponibles;
+
+            IF @Detalle51056 IS NULL OR @Detalle51056 = N''
+                SET @Detalle51056 = N'La disponibilidad de las habitaciones cambió. Revise las asignaciones antes de generar reservas.';
+
+            ;THROW 51056, @Detalle51056, 1;
+        END
 
         UPDATE r
         SET r.FechaSalida = COALESCE(r.FechaSalida, r.CheckOut),
@@ -3874,10 +4190,28 @@ BEGIN
     WHERE s.Id = @SolicitudId AND s.EmpresaMandanteId = @EmpresaMandanteId AND s.CampamentoId = @CampamentoId;
     IF @Grupo IS NULL
         THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;
-    EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
-        @grupoEmpresa = @Grupo, @empresaContratista = @Empresa, @modulo = 0, @piso = 0,
-        @habitacion = 0, @fechaLlegada = @Desde, @fechaSalida = @Hasta,
-        @EmpresaMandante = @EmpresaMandanteId, @Campamento = @CampamentoId;
+
+    /*
+      Legado V2: @empresaContratista = 0 incluye habitaciones sin contratista fijo (areaEmpresaContratista = 0),
+      de libre uso para @grupoEmpresa. Usar a.EmpresaId (p. ej. 465) restringe a cupos exclusivos del contratista.
+    */
+    DECLARE @EmpresaContratistaLegado int = 0;
+
+    IF EXISTS (
+        SELECT 1
+        FROM sys.parameters AS p
+        WHERE p.object_id = OBJECT_ID(N'dbo.HAB_ObtieneHabitacionesDisponiblesV2', N'P')
+          AND p.name = N'@solicitudEmpresaId')
+        EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
+            @grupoEmpresa = @Grupo, @empresaContratista = @EmpresaContratistaLegado, @modulo = 0, @piso = 0,
+            @habitacion = 0, @fechaLlegada = @Desde, @fechaSalida = @Hasta,
+            @EmpresaMandante = @EmpresaMandanteId, @Campamento = @CampamentoId,
+            @solicitudEmpresaId = @SolicitudId;
+    ELSE
+        EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
+            @grupoEmpresa = @Grupo, @empresaContratista = @EmpresaContratistaLegado, @modulo = 0, @piso = 0,
+            @habitacion = 0, @fechaLlegada = @Desde, @fechaSalida = @Hasta,
+            @EmpresaMandante = @EmpresaMandanteId, @Campamento = @CampamentoId;
 END
 GO
 
