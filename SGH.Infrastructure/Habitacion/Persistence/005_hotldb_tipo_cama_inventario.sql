@@ -21,10 +21,18 @@ BEGIN
         CONSTRAINT CK_TipoCama_AnchoPos CHECK (AnchoCm > 0),
         CONSTRAINT CK_TipoCama_LargoPos CHECK (LargoCm > 0)
     );
+END
+GO
 
-    CREATE UNIQUE NONCLUSTERED INDEX UX_TipoCama_Campamento_Nombre
-        ON dbo.TipoCama (CampamentoId, Nombre)
-        WHERE IsActive = 1;
+IF OBJECT_ID(N'dbo.TipoCama', N'U') IS NOT NULL
+BEGIN
+    EXEC dbo.he_sp_crear_indice_si_no_existe
+        @Tabla = N'TipoCama',
+        @Indice = N'UX_TipoCama_Campamento_Nombre',
+        @SqlCreacion = N'
+CREATE UNIQUE NONCLUSTERED INDEX UX_TipoCama_Campamento_Nombre
+    ON dbo.TipoCama (CampamentoId, Nombre)
+    WHERE IsActive = 1;';
 END
 GO
 

@@ -1730,6 +1730,38 @@ END
 GO
 
 /******************************************************************************
+ * Habitacion/Persistence/000_sp_crear_indice_si_no_existe.sql
+ ******************************************************************************/
+CREATE OR ALTER PROCEDURE dbo.he_sp_crear_indice_si_no_existe
+    @Esquema sysname = N'dbo',
+    @Tabla sysname,
+    @Indice sysname,
+    @SqlCreacion nvarchar(max)
+AS
+BEGIN
+    --======================================================
+    --  description: Ejecuta DDL de índice solo si @Indice no existe en @Esquema.@Tabla.
+    --  Uso: pasar el CREATE INDEX completo en @SqlCreacion (incluye nombre del índice).
+    --======================================================
+    SET NOCOUNT ON;
+
+    IF @Tabla IS NULL OR @Indice IS NULL OR @SqlCreacion IS NULL OR LTRIM(RTRIM(@SqlCreacion)) = N''
+        RETURN;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM sys.indexes AS i
+        INNER JOIN sys.tables AS t ON t.object_id = i.object_id
+        INNER JOIN sys.schemas AS s ON s.schema_id = t.schema_id
+        WHERE i.name = @Indice
+          AND t.name = @Tabla
+          AND s.name = @Esquema
+    )
+        EXEC sys.sp_executesql @SqlCreacion;
+END
+GO
+
+/******************************************************************************
  * Habitacion/Persistence/002_hotldb_cu_hab_extension.sql
  ******************************************************************************/
 /*
@@ -1755,10 +1787,18 @@ BEGIN
         CONSTRAINT PK_Banos PRIMARY KEY CLUSTERED (Id),
         CONSTRAINT FK_Banos_Campamento FOREIGN KEY (CampamentoId) REFERENCES dbo.Campamentos (Id)
     );
+END
+GO
 
-    CREATE UNIQUE NONCLUSTERED INDEX UX_Banos_Campamento_Codigo_Ubicacion
-        ON dbo.Banos (CampamentoId, CodigoNombre, Ubicacion)
-        WHERE IsActive = 1;
+IF OBJECT_ID(N'dbo.Banos', N'U') IS NOT NULL
+BEGIN
+    EXEC dbo.he_sp_crear_indice_si_no_existe
+        @Tabla = N'Banos',
+        @Indice = N'UX_Banos_Campamento_Codigo_Ubicacion',
+        @SqlCreacion = N'
+CREATE UNIQUE NONCLUSTERED INDEX UX_Banos_Campamento_Codigo_Ubicacion
+    ON dbo.Banos (CampamentoId, CodigoNombre, Ubicacion)
+    WHERE IsActive = 1;';
 END
 GO
 
@@ -1779,10 +1819,18 @@ BEGIN
         CONSTRAINT PK_Camas PRIMARY KEY CLUSTERED (Id),
         CONSTRAINT FK_Camas_Habitacion FOREIGN KEY (HabitacionId) REFERENCES dbo.Habitaciones (Id)
     );
+END
+GO
 
-    CREATE UNIQUE NONCLUSTERED INDEX UX_Camas_Habitacion_Codigo
-        ON dbo.Camas (HabitacionId, CodigoCama)
-        WHERE IsActive = 1;
+IF OBJECT_ID(N'dbo.Camas', N'U') IS NOT NULL
+BEGIN
+    EXEC dbo.he_sp_crear_indice_si_no_existe
+        @Tabla = N'Camas',
+        @Indice = N'UX_Camas_Habitacion_Codigo',
+        @SqlCreacion = N'
+CREATE UNIQUE NONCLUSTERED INDEX UX_Camas_Habitacion_Codigo
+    ON dbo.Camas (HabitacionId, CodigoCama)
+    WHERE IsActive = 1;';
 END
 GO
 
@@ -2204,10 +2252,18 @@ BEGIN
         CONSTRAINT CK_TipoCama_AnchoPos CHECK (AnchoCm > 0),
         CONSTRAINT CK_TipoCama_LargoPos CHECK (LargoCm > 0)
     );
+END
+GO
 
-    CREATE UNIQUE NONCLUSTERED INDEX UX_TipoCama_Campamento_Nombre
-        ON dbo.TipoCama (CampamentoId, Nombre)
-        WHERE IsActive = 1;
+IF OBJECT_ID(N'dbo.TipoCama', N'U') IS NOT NULL
+BEGIN
+    EXEC dbo.he_sp_crear_indice_si_no_existe
+        @Tabla = N'TipoCama',
+        @Indice = N'UX_TipoCama_Campamento_Nombre',
+        @SqlCreacion = N'
+CREATE UNIQUE NONCLUSTERED INDEX UX_TipoCama_Campamento_Nombre
+    ON dbo.TipoCama (CampamentoId, Nombre)
+    WHERE IsActive = 1;';
 END
 GO
 

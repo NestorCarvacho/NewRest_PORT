@@ -21,10 +21,18 @@ BEGIN
         CONSTRAINT PK_Banos PRIMARY KEY CLUSTERED (Id),
         CONSTRAINT FK_Banos_Campamento FOREIGN KEY (CampamentoId) REFERENCES dbo.Campamentos (Id)
     );
+END
+GO
 
-    CREATE UNIQUE NONCLUSTERED INDEX UX_Banos_Campamento_Codigo_Ubicacion
-        ON dbo.Banos (CampamentoId, CodigoNombre, Ubicacion)
-        WHERE IsActive = 1;
+IF OBJECT_ID(N'dbo.Banos', N'U') IS NOT NULL
+BEGIN
+    EXEC dbo.he_sp_crear_indice_si_no_existe
+        @Tabla = N'Banos',
+        @Indice = N'UX_Banos_Campamento_Codigo_Ubicacion',
+        @SqlCreacion = N'
+CREATE UNIQUE NONCLUSTERED INDEX UX_Banos_Campamento_Codigo_Ubicacion
+    ON dbo.Banos (CampamentoId, CodigoNombre, Ubicacion)
+    WHERE IsActive = 1;';
 END
 GO
 
@@ -45,10 +53,18 @@ BEGIN
         CONSTRAINT PK_Camas PRIMARY KEY CLUSTERED (Id),
         CONSTRAINT FK_Camas_Habitacion FOREIGN KEY (HabitacionId) REFERENCES dbo.Habitaciones (Id)
     );
+END
+GO
 
-    CREATE UNIQUE NONCLUSTERED INDEX UX_Camas_Habitacion_Codigo
-        ON dbo.Camas (HabitacionId, CodigoCama)
-        WHERE IsActive = 1;
+IF OBJECT_ID(N'dbo.Camas', N'U') IS NOT NULL
+BEGIN
+    EXEC dbo.he_sp_crear_indice_si_no_existe
+        @Tabla = N'Camas',
+        @Indice = N'UX_Camas_Habitacion_Codigo',
+        @SqlCreacion = N'
+CREATE UNIQUE NONCLUSTERED INDEX UX_Camas_Habitacion_Codigo
+    ON dbo.Camas (HabitacionId, CodigoCama)
+    WHERE IsActive = 1;';
 END
 GO
 

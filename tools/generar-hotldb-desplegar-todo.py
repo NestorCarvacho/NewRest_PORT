@@ -31,6 +31,7 @@ MANIFEST = [
     "Censo/Persistence/001_sp_censo.sql",
     "Censo/Persistence/005_sp_censo_qr.sql",
     "Habitacion/Persistence/001_sp_habitacion.sql",
+    "Habitacion/Persistence/000_sp_crear_indice_si_no_existe.sql",
     "Habitacion/Persistence/002_hotldb_cu_hab_extension.sql",
     "Habitacion/Persistence/003_sp_bano_cama.sql",
     "Habitacion/Persistence/004_banos_isactive_estado.sql",
