@@ -609,8 +609,8 @@ export function crearSolicitud(d) {
             var empresaInventario = campo(form, "Empresa", "_vistaEmpresaInventario", "select");
             llenarFijo(
                 empresaInventario,
-                detalle.areaEmpresaSolicitante || ("Id " + detalle.areaEmpresaSolicitanteId),
-                detalle.areaEmpresaSolicitanteId);
+                detalle.empresaContratistaNombre || ("Id " + (detalle.empresaContratistaId || "")),
+                detalle.empresaContratistaId || 0);
             empresaInventario.disabled = true;
             var modulo = campo(form, "Pabellón", "modulo", "select");
             var piso = campo(form, "Módulo", "piso", "select");
@@ -639,7 +639,7 @@ export function crearSolicitud(d) {
                 avisoPreasign.setAttribute("role", "alert");
                 avisoPreasign.textContent =
                     "Hay pasajeros con habitación que no está en el listado disponible para esta solicitud "
-                    + "(período o grupo empresa): "
+                    + "(período o empresa): "
                     + asignacionesFueraDeListado.map(function (p) {
                         var quien = p.nombrePasajero || p.rut || ("cupo " + p.id);
                         return quien + " → " + (p.habitacion || ("Id " + p.habitacionId));
