@@ -94,6 +94,15 @@ export function crearSolicitud(d) {
         var grupo = campo(form, "Grupo empresa", "grupoId", "select", null, true);
         llenar(grupo, catalogo.grupos, detalle && detalle.areaEmpresaSolicitanteId);
         grupo.disabled = edicion;
+        var empresaContratista = campo(form, "Empresa", "empresaContratista", "text",
+            detalle && (detalle.empresaContratistaNombre || ""));
+        empresaContratista.readOnly = true;
+        if (detalle && detalle.empresaContratistaNombre) {
+            empresaContratista.value = detalle.empresaContratistaNombre;
+        } else if (grupo.value) {
+            var grupoInicial = catalogo.grupos.find(function (g) { return String(g.id) === grupo.value; });
+            empresaContratista.value = grupoInicial && (grupoInicial.empresaNombre || grupoInicial.EmpresaNombre) || "";
+        }
         var solicitante = campo(form, "Solicitante", "solicitanteId", "select");
         llenar(solicitante, catalogo.solicitantes, detalle && detalle.usuarioSolicitanteId);
         solicitante.disabled = edicion || (!edicion && !(detalle && detalle.areaEmpresaSolicitanteId));
@@ -171,6 +180,7 @@ export function crearSolicitud(d) {
             turno.value = seleccionado && seleccionado.turnoId ? String(seleccionado.turnoId) : "";
             d.actualizarSelector(turno);
             contrato.value = seleccionado && seleccionado.contrato || "";
+            empresaContratista.value = (seleccionado && (seleccionado.empresaNombre || seleccionado.EmpresaNombre)) || "";
             if (!edicion && !grupo.value) {
                 [unidad, division, departamento].forEach(function (el) { el.disabled = true; });
                 llenar(unidad, [], null);
@@ -292,6 +302,7 @@ export function crearSolicitud(d) {
         [
             ["Estado", detalle.estadoNombre || detalle.estado],
             ["Grupo empresa", detalle.areaEmpresaSolicitante || "—"],
+            ["Empresa", detalle.empresaContratistaNombre || "—"],
             ["Check-in", fecha(detalle.fechaCheckIn) || "—"],
             ["Check-out", fecha(detalle.fechaCheckOut) || "—"]
         ].forEach(function (item) {

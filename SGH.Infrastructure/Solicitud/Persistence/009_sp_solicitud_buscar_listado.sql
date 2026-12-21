@@ -30,7 +30,7 @@ BEGIN
         SET @Hasta = CAST(GETDATE() AS date);
 
     SELECT TOP (@MaxFilas) s.Id AS Numero, s.FechaSolicitud AS Fecha,
-           a.Nombre + ' - ' + e.Nombre AS Empresa,
+           e.Nombre AS Empresa,
            u.Nombre + ' ' + u.Apellidos AS Solicitante,
            l.Descripcion AS Estado,
            s.Id AS SolicitudId,
