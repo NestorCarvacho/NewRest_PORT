@@ -1,5 +1,6 @@
 import { renderizadorCeldaTruncada } from "../core/celda-truncada.js";
 import { sincronizarSelectHabilitado } from "../core/periodo-filtro.js";
+import { etiquetaEstadoDesdeCodigo } from "./habitacion.js";
 
 export function crearCenso(dependencias) {
     function combinarFilas(respuestas) {
@@ -248,7 +249,14 @@ export function crearCenso(dependencias) {
         return null;
     }
 
+    function catalogoEstadosHabitacion() {
+        return dependencias.obtenerCatalogoHabitacion
+            ? dependencias.obtenerCatalogoHabitacion()
+            : null;
+    }
+
     function filaCenso(fila) {
+        var estadoHab = etiquetaEstadoDesdeCodigo(fila.estadoHabitacion, catalogoEstadosHabitacion());
         return {
             numero: fila.id,
             fecha: fila.fecha,
@@ -256,7 +264,7 @@ export function crearCenso(dependencias) {
             piso: fila.piso,
             habitacion: fila.habitacion,
             estadoCenso: fila.estadoCenso,
-            estadoHabitacion: fila.estadoHabitacion,
+            estadoHabitacion: estadoHab || fila.estadoHabitacion,
             camas: fila.numeroCamas,
             ocupadas: fila.camasOcupadas,
             ocupadasCheckIn: fila.camasCheckIn,

@@ -20,6 +20,7 @@ BEGIN
         h.Sexo,
         ls.Descripcion AS SexoEtiqueta,
         h.Estado,
+        le.Descripcion AS EstadoEtiqueta,
         ISNULL((SELECT COUNT(*) FROM dbo.Camas AS c WITH (NOLOCK) WHERE c.HabitacionId = h.Id AND c.IsActive = 1), h.CantidadCamas) AS CantidadCamas,
         ISNULL((SELECT COUNT(*) FROM dbo.Camas AS c WITH (NOLOCK) WHERE c.HabitacionId = h.Id AND c.IsActive = 1 AND c.Habilitada = 1),
                CASE WHEN h.IsActive = 1 THEN h.CantidadCamas ELSE 0 END) AS CamasHabilitadas,
@@ -49,6 +50,8 @@ BEGIN
     LEFT JOIN dbo.Banos AS b WITH (NOLOCK) ON b.Id = h.BanoId
     LEFT JOIN dbo.Listas AS ls WITH (NOLOCK)
         ON ls.IdTabla = 11 AND ls.Tipo = N'Detalle' AND ls.Valor1 = h.Sexo
+    LEFT JOIN dbo.Listas AS le WITH (NOLOCK)
+        ON le.IdTabla = 8 AND le.Tipo = N'Detalle' AND le.Valor1 = h.Estado
     WHERE p.CampamentoId = @CampamentoId
       AND (@PabellonId = 0 OR p.Id = @PabellonId)
       AND (@ModuloId = 0 OR m.Id = @ModuloId)

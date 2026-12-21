@@ -17,6 +17,7 @@ public sealed record HabitacionListada(
     string? Sexo,
     string? SexoEtiqueta,
     string? Estado,
+    string? EstadoEtiqueta,
     int CantidadCamas,
     int CamasHabilitadas,
     bool IsActive,

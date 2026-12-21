@@ -77,6 +77,32 @@ function etiquetaGeneroBano(tipoSexo, catalogo) {
     return etiquetaGeneroDesdeCodigo(tipoSexo, catalogo);
 }
 
+function mapaEtiquetasEstadoDesdeCatalogo(catalogo) {
+    var mapa = {};
+    (catalogo && catalogo.estadosHabitacion ? catalogo.estadosHabitacion : []).forEach(function (item) {
+        var codigo = codigoCatalogoLista(item);
+        var texto = item.etiqueta || item.text || codigo;
+        if (!codigo) return;
+        mapa[String(codigo).trim().toUpperCase()] = texto;
+    });
+    return mapa;
+}
+
+export function etiquetaEstadoDesdeCodigo(codigo, catalogo) {
+    if (codigo == null || String(codigo).trim() === "") return "";
+    var mapa = mapaEtiquetasEstadoDesdeCatalogo(catalogo);
+    var u = String(codigo).trim().toUpperCase();
+    if (mapa[u]) return mapa[u];
+    return String(codigo).trim();
+}
+
+export function etiquetaEstadoHabitacionParaFila(fila, catalogo) {
+    if (fila.estadoEtiqueta && String(fila.estadoEtiqueta).trim()) {
+        return String(fila.estadoEtiqueta).trim();
+    }
+    return etiquetaEstadoDesdeCodigo(fila.estado, catalogo);
+}
+
 
 export function crearHabitacion(dependencias) {
     function mid(opcion, datos, enviarMid) {
@@ -313,7 +339,7 @@ export function crearHabitacion(dependencias) {
             modulo: fila.moduloNombre || "",
             camas: fila.cantidadCamas,
             habilitadas: (fila.camasHabilitadas || 0) + " / " + (fila.cantidadCamas || 0),
-            estadoHab: fila.estado || "",
+            estadoHab: etiquetaEstadoHabitacionParaFila(fila, catalogo),
             activo: fila.isActive === false || fila.isActive === 0 ? "Inactivo" : "Activo",
             _fila: fila
         };
