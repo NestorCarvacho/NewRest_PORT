@@ -506,7 +506,7 @@ export function crearHabitacion(dependencias) {
             dependencias.campo("moduloId", "Módulo", "select", [], { requerido: true, valor: fila ? fila.moduloId : "" }),
             dependencias.campo("nombre", "Código / nombre", "text", [], { requerido: true, valor: fila ? fila.nombre : "" })
         );
-        var form = dependencias.formulario([
+        var seccionesFormulario = [
             dependencias.seccion("Ubicación", camposUbicacion),
             dependencias.seccion("Características", [
                 dependencias.campo("sexo", "Género", "select", opcionesSexo(catalogo), {
@@ -526,22 +526,36 @@ export function crearHabitacion(dependencias) {
                     soloLectura: esAlta
                 }),
                 dependencias.campo("minutosMin", "Minutos higienización", "number", [], { valor: 0 })
-            ]),
-            dependencias.seccion("Opciones", [
+            ])
+        ];
+        if (esAlta) {
+            seccionesFormulario.push(dependencias.seccion("Opciones", [
                 dependencias.campo("isReservable", "Reservable", "select", [
                     { value: "1", text: "Sí" },
                     { value: "0", text: "No" }
-                ], { valor: fila && fila.isReservable === false ? "0" : "1" }),
+                ], { valor: "1" }),
                 dependencias.campo("usoPorTurnos", "Uso por turnos", "select", [
                     { value: "0", text: "No" },
                     { value: "1", text: "Sí" }
-                ], { valor: fila && fila.permiteUsoPorTurnos ? "1" : "0" }),
+                ], { valor: "0" }),
                 dependencias.campo("usoExclusivo", "Uso exclusivo", "select", [
                     { value: "0", text: "No" },
                     { value: "1", text: "Sí" }
-                ], { valor: fila && fila.permiteUsoExclusivo ? "1" : "0" })
-            ])
-        ], "Guardar", true, function (datos) {
+                ], { valor: "0" })
+            ]));
+        }
+        var form = dependencias.formulario(seccionesFormulario, "Guardar", true, function (datos) {
+            var flagsUso = esAlta
+                ? {
+                    isReservable: datos.isReservable === "1",
+                    usoPorTurnos: datos.usoPorTurnos === "1",
+                    usoExclusivo: datos.usoExclusivo === "1"
+                }
+                : {
+                    isReservable: !fila || fila.isReservable !== false,
+                    usoPorTurnos: !!(fila && fila.permiteUsoPorTurnos),
+                    usoExclusivo: !!(fila && fila.permiteUsoExclusivo)
+                };
             var payload = {
                 opcion: opcion,
                 id: fila ? fila.id : 0,
@@ -552,9 +566,9 @@ export function crearHabitacion(dependencias) {
                 banoId: dependencias.numero(datos.banoId) || null,
                 cantidadCamas: dependencias.numero(datos.cantidadCamas) || 1,
                 estado: esAlta ? estadoDisponibleDefecto(catalogo) : datos.estado,
-                isReservable: datos.isReservable === "1",
-                usoPorTurnos: datos.usoPorTurnos === "1",
-                usoExclusivo: datos.usoExclusivo === "1",
+                isReservable: flagsUso.isReservable,
+                usoPorTurnos: flagsUso.usoPorTurnos,
+                usoExclusivo: flagsUso.usoExclusivo,
                 minutosMin: dependencias.numero(datos.minutosMin) || 0,
                 tiempoHigienizacionMin: dependencias.numero(datos.minutosMin) || 0
             };
