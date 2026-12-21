@@ -1,6 +1,8 @@
 # Sincronizar QA hacia `SGH_new`
 
-Volcado del árbol Git de **NewRest_PORT** (rama `fix/observaciones-qa-2026-12-16`) al repo de despliegue QA **francisco-palacios-newrest/SGH_new** (misma rama). Incluye habitaciones, solicitudes, scripts SQL y UI de la iteración QA (incluye el trabajo que antes vivía en ramas `cursor/*` de este repo).
+Volcado del árbol Git de **NestorCarvacho/NewRest_PORT** (rama `observacion-qa-2026-12-18`) al repo de despliegue QA **francisco-palacios-newrest/SGH_new** (rama `fix/observaciones-qa-2026-12-21`).
+
+Incluye solicitudes (habitaciones por empresa / grupos del mandante), habitación, censo, scripts SQL y UI de la iteración QA del 18-dic.
 
 No se copian `.cursor` ni `.vs` (solo desarrollo local / IDE).
 
@@ -8,7 +10,7 @@ No se copian `.cursor` ni `.vs` (solo desarrollo local / IDE).
 
 ```bat
 cd C:\Users\...\source\repos\NewRest_PORT
-git checkout fix/observaciones-qa-2026-12-16
+git checkout observacion-qa-2026-12-18
 git pull
 tools\sync-qa-a-SGH_new.bat
 ```
@@ -23,12 +25,18 @@ chmod +x tools/sync-qa-a-SGH_new.sh
 ./tools/sync-qa-a-SGH_new.sh
 ```
 
+Variables: `SYNC_SOURCE_BRANCH`, `SYNC_DEST_BRANCH`, `SYNC_DEST_DIR`, `SYNC_SKIP_PUSH=1`.
+
+## Rama espejo en NewRest_PORT
+
+Para comparar con el mismo nombre que en `SGH_new` existe **`fix/observaciones-qa-2026-12-21`** en NewRest_PORT (mismo commit que `observacion-qa-2026-12-18`).
+
 ## Después en HOTELDB QA
 
-1. Parche recomendado: `SGH.Infrastructure/Scripts/QA_HOTELDB_conglomerado_2026-12-16.sql`
-2. O scripts modulares bajo `SGH.Infrastructure/*/Persistence/` (orden en `Docs/datos/hoteldb-scripts-orden-ejecucion.md`).
+1. Script limpio de la rama: `SGH.Infrastructure/Scripts/ejecucionLimpia20261218.sql`
+2. O parche mínimo: `SGH.Infrastructure/Solicitud/Persistence/005_sp_habitaciones_solicitud.sql` y catálogo (`002`, `001`, `009` según lo ya aplicado).
 3. Publicar la web y recargar con Ctrl+F5.
 
-## Rama fuente vs `cursor/qa-reserva-habitacion-c73a`
+## Permisos
 
-Use siempre **`fix/observaciones-qa-2026-12-16`**: es la rama de integración QA y contiene los commits de reserva/habitación más los fixes posteriores (género, `empresaContratista=0`, tarjetas de asignación, etc.).
+El push a `francisco-palacios-newrest/SGH_new` debe hacerse desde una máquina con credenciales con acceso de escritura (el agente en la nube no tiene ese remoto).

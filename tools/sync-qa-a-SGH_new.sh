@@ -3,8 +3,8 @@
 # Equivalente a sync-qa-a-SGH_new.bat; no incluye .cursor ni .vs en el destino.
 set -euo pipefail
 
-SOURCE_BRANCH="${SYNC_SOURCE_BRANCH:-fix/observaciones-qa-2026-12-16}"
-DEST_BRANCH="${SYNC_DEST_BRANCH:-fix/observaciones-qa-2026-12-16}"
+SOURCE_BRANCH="${SYNC_SOURCE_BRANCH:-observacion-qa-2026-12-18}"
+DEST_BRANCH="${SYNC_DEST_BRANCH:-fix/observaciones-qa-2026-12-21}"
 DEST_REMOTE="${SYNC_DEST_REMOTE:-https://github.com/francisco-palacios-newrest/SGH_new.git}"
 COMMIT_MSG_PREFIX="${SYNC_COMMIT_MSG_PREFIX:-fix(qa): sync desde NewRest_PORT}"
 
