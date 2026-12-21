@@ -106,8 +106,11 @@ export function crearSolicitud(d) {
         var solicitante = campo(form, "Solicitante", "solicitanteId", "select");
         llenar(solicitante, catalogo.solicitantes, detalle && detalle.usuarioSolicitanteId);
         solicitante.disabled = edicion || (!edicion && !(detalle && detalle.areaEmpresaSolicitanteId));
-        var checkIn = campo(form, "Check In", "fechaCheckIn", "date", edicion ? fecha(detalle.fechaCheckIn) : "", true);
-        var checkOut = campo(form, "Check Out", "fechaCheckOut", "date", edicion ? fecha(detalle.fechaCheckOut) : "", true);
+        var filaCheckFechas = document.createElement("div");
+        filaCheckFechas.className = "formulario-solicitud-check-fechas";
+        form.append(filaCheckFechas);
+        var checkIn = campo(filaCheckFechas, "Check In", "fechaCheckIn", "date", edicion ? fecha(detalle.fechaCheckIn) : "", true);
+        var checkOut = campo(filaCheckFechas, "Check Out", "fechaCheckOut", "date", edicion ? fecha(detalle.fechaCheckOut) : "", true);
         var conTurno = campo(form, "Sistema de turno", "conSistemaTurno", "checkbox", edicion && detalle.conSistemaTurno);
         var turno = campo(form, "Turno", "turnoId", "select", null, true);
         llenar(turno, catalogo.turnos, detalle && detalle.turno);
