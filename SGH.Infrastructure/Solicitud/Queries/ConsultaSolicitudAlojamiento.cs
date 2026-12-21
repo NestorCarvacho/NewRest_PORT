@@ -176,7 +176,9 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
         using var multi = await conexion.QueryMultipleAsync(new CommandDefinition(
             "dbo.he_sp_solicitud_listar_catalogo", new { empresaMandanteId },
             commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
-        var grupos = (await multi.ReadAsync<GrupoSolicitudDto>()).AsList();
+        var grupos = (await multi.ReadAsync<GrupoSolicitudFila>())
+            .Select(MapearGrupoSolicitud)
+            .ToList();
         var estados = (await multi.ReadAsync<EstadoSolicitudDto>()).AsList();
         var turnos = (await multi.ReadAsync<TurnoSolicitudDto>()).AsList()
             .Select(turno => turno with
@@ -207,6 +209,33 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
         var emailEmpresa = (await correos.ReadAsync<EmailEmpresaFila>()).FirstOrDefault()?.EmailEmpresa;
         var emailCampamento = (await correos.ReadAsync<EmailCampamentoFila>()).FirstOrDefault()?.EmailCampamento;
         return new CatalogoSolicitudDto(grupos, estados, solicitantes, turnos, emailEmpresa, emailCampamento);
+    }
+
+    private sealed class GrupoSolicitudFila
+    {
+        public int Id { get; set; }
+        public string Nombre { get; set; } = "";
+        public string? EmpresaNombre { get; set; }
+        public int? TurnoId { get; set; }
+        public int? UnidadNegocioId { get; set; }
+        public string? Contrato { get; set; }
+    }
+
+    private static GrupoSolicitudDto MapearGrupoSolicitud(GrupoSolicitudFila fila)
+    {
+        var nombreGrupo = fila.Nombre;
+        var empresa = fila.EmpresaNombre;
+        if (string.IsNullOrWhiteSpace(empresa))
+        {
+            var separador = nombreGrupo.LastIndexOf(" - ", StringComparison.Ordinal);
+            if (separador > 0)
+            {
+                empresa = nombreGrupo[(separador + 3)..];
+                nombreGrupo = nombreGrupo[..separador];
+            }
+        }
+
+        return new GrupoSolicitudDto(fila.Id, nombreGrupo, empresa, fila.TurnoId, fila.UnidadNegocioId, fila.Contrato);
     }
 
     private sealed class EmailEmpresaFila
