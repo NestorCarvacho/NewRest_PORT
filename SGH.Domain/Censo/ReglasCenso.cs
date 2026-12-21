@@ -21,11 +21,20 @@ public static class ReglasCenso
         return valor >= 0 && valor <= cap;
     }
 
+    public static bool RadioDiaHabilitadoAmbos(int valor, int capacidadTotal, int camasNocheSeleccionadas)
+    {
+        var maxDia = Math.Max(0, CapacidadEfectiva(capacidadTotal) - camasNocheSeleccionadas);
+        return valor >= 0 && valor <= maxDia;
+    }
+
     public static bool RadioNocheHabilitado(int valor, int capacidadTotal, int camasDiaSeleccionadas)
     {
         var maxNoche = Math.Max(0, CapacidadEfectiva(capacidadTotal) - camasDiaSeleccionadas);
         return valor >= 0 && valor <= maxNoche;
     }
+
+    public static int AjustarCamasDia(int camasDia, int capacidadTotal, int camasNoche) =>
+        Math.Min(camasDia, Math.Max(0, CapacidadEfectiva(capacidadTotal) - camasNoche));
 
     public static int AjustarCamasNoche(int camasNoche, int capacidadTotal, int camasDia) =>
         Math.Min(camasNoche, Math.Max(0, CapacidadEfectiva(capacidadTotal) - camasDia));
@@ -51,8 +60,8 @@ public static class ReglasCenso
 
         if (turno == TurnoAmbos)
         {
-            if (!RadioDiaHabilitado(camasDia, capacidadTotal))
-                return $"Las camas ocupadas de día deben estar entre 0 y {cap}.";
+            if (!RadioDiaHabilitadoAmbos(camasDia, capacidadTotal, camasNoche))
+                return MensajeSumaCamasAmbos;
             if (!RadioNocheHabilitado(camasNoche, capacidadTotal, camasDia))
                 return MensajeSumaCamasAmbos;
             if (camasDia + camasNoche > cap)

@@ -32,6 +32,20 @@ public class ReglasCensoOcupacionTests
     }
 
     [Fact]
+    public void AmbosDosNocheDejaSoloCeroEnDia()
+    {
+        Assert.False(ReglasCenso.RadioDiaHabilitadoAmbos(1, 2, 2));
+        Assert.True(ReglasCenso.RadioDiaHabilitadoAmbos(0, 2, 2));
+    }
+
+    [Fact]
+    public void AjustarDiaTrasSubirNoche()
+    {
+        Assert.Equal(0, ReglasCenso.AjustarCamasDia(2, 2, 2));
+        Assert.Equal(1, ReglasCenso.AjustarCamasDia(2, 2, 1));
+    }
+
+    [Fact]
     public void AjustarNocheTrasSubirDia()
     {
         Assert.Equal(0, ReglasCenso.AjustarCamasNoche(2, 2, 2));

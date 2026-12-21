@@ -8,15 +8,28 @@ export function capacidadEfectiva(capacidadTotal) {
     return Math.min(MAX_CAMAS_ABSOLUTO, n);
 }
 
-/** Legacy «Ambos»: día deshabilitado si i > capacidadHabitacion */
+/** Turno solo día/noche: deshabilitado si i > capacidad */
 export function radioDiaDeshabilitado(valor, capacidadTotal) {
     return valor > capacidadEfectiva(capacidadTotal);
 }
 
-/** Legacy «Ambos»: noche deshabilitado si i > (capacidadHabitacion - camasDia) */
+/** Turno «Ambos»: día deshabilitado si i > (capacidad - camasNoche) */
+export function radioDiaDeshabilitadoAmbos(valor, capacidadTotal, camasNoche) {
+    var noche = parseInt(String(camasNoche), 10) || 0;
+    return valor > Math.max(0, capacidadEfectiva(capacidadTotal) - noche);
+}
+
+/** Turno «Ambos»: noche deshabilitado si i > (capacidad - camasDia) */
 export function radioNocheDeshabilitado(valor, capacidadTotal, camasDia) {
     var dia = parseInt(String(camasDia), 10) || 0;
     return valor > Math.max(0, capacidadEfectiva(capacidadTotal) - dia);
+}
+
+export function ajustarCamasDia(camasDia, capacidadTotal, camasNoche) {
+    var dia = parseInt(String(camasDia), 10) || 0;
+    var noche = parseInt(String(camasNoche), 10) || 0;
+    var maxDia = Math.max(0, capacidadEfectiva(capacidadTotal) - noche);
+    return Math.min(dia, maxDia);
 }
 
 export function ajustarCamasNoche(camasNoche, capacidadTotal, camasDia) {
@@ -43,8 +56,8 @@ export function validarOcupacionCamas(capacidadTotal, turno, camasDia, camasNoch
         return null;
     }
     if (turno === "A") {
-        if (radioDiaDeshabilitado(dia, capacidadTotal))
-            return "Las camas ocupadas de día deben estar entre 0 y " + cap + ".";
+        if (radioDiaDeshabilitadoAmbos(dia, capacidadTotal, noche))
+            return "La suma de camas día y noche no puede superar la capacidad de la habitación.";
         if (radioNocheDeshabilitado(noche, capacidadTotal, dia))
             return "La suma de camas día y noche no puede superar la capacidad de la habitación.";
         if (dia + noche > cap)
