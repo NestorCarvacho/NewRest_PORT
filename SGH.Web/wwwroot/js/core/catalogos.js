@@ -63,7 +63,11 @@ export function crearCatalogos(enviar) {
         }
         if (modo === "habitaciones" || modo === "banos" || modo === "tiposcama") return cargarHabitacion();
         if (modo === "misCensos") return Promise.resolve(null);
-        if (modo === "censo") return cargarCenso();
+        if (modo === "censo") {
+            return Promise.all([cargarCenso(), cargarHabitacion()]).then(function (resultados) {
+                return resultados[0];
+            });
+        }
         return cargarReserva();
     }
 
