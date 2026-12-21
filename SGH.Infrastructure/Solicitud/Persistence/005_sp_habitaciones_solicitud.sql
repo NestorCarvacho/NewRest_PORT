@@ -1,15 +1,17 @@
-CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_habitaciones_disponibles
+/*
+  #SGH_SolicitudDisponibles debe existir en la sesión antes de EXEC poblar_disponibles.
+  Evita INSERT EXEC anidado (8164) cuando asignar/generar validan contra el inventario.
+*/
+CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_poblar_disponibles
     @SolicitudId int,
     @EmpresaMandanteId int,
     @CampamentoId int
 AS
 BEGIN
-    --======================================================
-    --  author: Nestor Carvacho
-    --  date: 2026-11-23
-    --  description: Lista habitaciones disponibles para una solicitud de alojamiento.
-    --======================================================
     SET NOCOUNT ON;
+    IF OBJECT_ID(N'tempdb..#SGH_SolicitudDisponibles') IS NULL
+        THROW 51059, 'Falta la tabla temporal #SGH_SolicitudDisponibles.', 1;
+
     DECLARE @Grupo int, @Empresa int, @Desde datetime, @Hasta datetime;
     SELECT @Grupo = s.AreaEmpresaSolicitanteId, @Empresa = a.EmpresaId,
            @Desde = s.FechaCheckIn, @Hasta = s.FechaCheckOut
@@ -18,16 +20,6 @@ BEGIN
     WHERE s.Id = @SolicitudId AND s.EmpresaMandanteId = @EmpresaMandanteId AND s.CampamentoId = @CampamentoId;
     IF @Grupo IS NULL
         THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;
-
-    /*
-      Inventario por empresa contratista (EmpresaId), no solo por el grupo de la solicitud:
-      el legado V2 filtra por @grupoEmpresa; se consulta cada área del mandante con el mismo EmpresaId.
-    */
-    DECLARE @Disp TABLE (
-        pabellonId int, pabellonName nvarchar(100), moduloId int, moduloName nvarchar(100),
-        habitacionId int, habitacionName nvarchar(100), totalCamas int, sexo nvarchar(100),
-        tipoInstalacion nvarchar(100), StandardHabitacion nvarchar(100),
-        areaEmpresaContratista int, cantidadCamasAsignadas int, cantidadCamasDisponibles int);
 
     DECLARE @TieneSolicitudEmpresaId bit =
         CASE WHEN EXISTS (
@@ -48,14 +40,14 @@ BEGIN
     WHILE @@FETCH_STATUS = 0
     BEGIN
         IF @TieneSolicitudEmpresaId = 1
-            INSERT INTO @Disp
+            INSERT INTO #SGH_SolicitudDisponibles
             EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
                 @grupoEmpresa = @GrupoInventario, @empresaContratista = @Empresa, @modulo = 0, @piso = 0,
                 @habitacion = 0, @fechaLlegada = @Desde, @fechaSalida = @Hasta,
                 @EmpresaMandante = @EmpresaMandanteId, @Campamento = @CampamentoId,
                 @solicitudEmpresaId = @SolicitudId;
         ELSE
-            INSERT INTO @Disp
+            INSERT INTO #SGH_SolicitudDisponibles
             EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
                 @grupoEmpresa = @GrupoInventario, @empresaContratista = @Empresa, @modulo = 0, @piso = 0,
                 @habitacion = 0, @fechaLlegada = @Desde, @fechaSalida = @Hasta,
@@ -64,13 +56,35 @@ BEGIN
     END;
     CLOSE gruposEmpresa;
     DEALLOCATE gruposEmpresa;
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_habitaciones_disponibles
+    @SolicitudId int,
+    @EmpresaMandanteId int,
+    @CampamentoId int
+AS
+BEGIN
+    --======================================================
+    --  author: Nestor Carvacho
+    --  date: 2026-11-23
+    --  description: Lista habitaciones disponibles para una solicitud de alojamiento.
+    --======================================================
+    SET NOCOUNT ON;
+    CREATE TABLE #SGH_SolicitudDisponibles (
+        pabellonId int, pabellonName nvarchar(100), moduloId int, moduloName nvarchar(100),
+        habitacionId int, habitacionName nvarchar(100), totalCamas int, sexo nvarchar(100),
+        tipoInstalacion nvarchar(100), StandardHabitacion nvarchar(100),
+        areaEmpresaContratista int, cantidadCamasAsignadas int, cantidadCamasDisponibles int);
+
+    EXEC dbo.he_sp_solicitud_poblar_disponibles @SolicitudId, @EmpresaMandanteId, @CampamentoId;
 
     ;WITH Unicas AS (
         SELECT d.*,
             ROW_NUMBER() OVER (
                 PARTITION BY d.habitacionId
                 ORDER BY d.cantidadCamasDisponibles DESC, d.areaEmpresaContratista DESC) AS rn
-        FROM @Disp AS d
+        FROM #SGH_SolicitudDisponibles AS d
     )
     SELECT pabellonId, pabellonName, moduloId, moduloName, habitacionId, habitacionName,
            totalCamas, sexo, tipoInstalacion, StandardHabitacion, areaEmpresaContratista,
@@ -125,8 +139,28 @@ BEGIN
                 habitacionId int, habitacionName nvarchar(100), totalCamas int, sexo nvarchar(100),
                 tipoInstalacion nvarchar(100), StandardHabitacion nvarchar(100),
                 areaEmpresaContratista int, cantidadCamasAsignadas int, cantidadCamasDisponibles int);
-            INSERT INTO @Disponibles
-            EXEC dbo.he_sp_solicitud_habitaciones_disponibles @SolicitudId, @EmpresaMandanteId, @CampamentoId;
+            CREATE TABLE #SGH_SolicitudDisponibles (
+                pabellonId int, pabellonName nvarchar(100), moduloId int, moduloName nvarchar(100),
+                habitacionId int, habitacionName nvarchar(100), totalCamas int, sexo nvarchar(100),
+                tipoInstalacion nvarchar(100), StandardHabitacion nvarchar(100),
+                areaEmpresaContratista int, cantidadCamasAsignadas int, cantidadCamasDisponibles int);
+            EXEC dbo.he_sp_solicitud_poblar_disponibles @SolicitudId, @EmpresaMandanteId, @CampamentoId;
+            ;WITH Unicas AS (
+                SELECT d.*,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY d.habitacionId
+                        ORDER BY d.cantidadCamasDisponibles DESC, d.areaEmpresaContratista DESC) AS rn
+                FROM #SGH_SolicitudDisponibles AS d
+            )
+            INSERT INTO @Disponibles (
+                pabellonId, pabellonName, moduloId, moduloName, habitacionId, habitacionName,
+                totalCamas, sexo, tipoInstalacion, StandardHabitacion, areaEmpresaContratista,
+                cantidadCamasAsignadas, cantidadCamasDisponibles)
+            SELECT pabellonId, pabellonName, moduloId, moduloName, habitacionId, habitacionName,
+                   totalCamas, sexo, tipoInstalacion, StandardHabitacion, areaEmpresaContratista,
+                   cantidadCamasAsignadas, cantidadCamasDisponibles
+            FROM Unicas
+            WHERE rn = 1;
             IF NOT EXISTS (
                 SELECT 1 FROM @Disponibles d
                 WHERE d.habitacionId = @HabitacionId

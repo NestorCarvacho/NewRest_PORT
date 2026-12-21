@@ -48,8 +48,28 @@ BEGIN
             habitacionId int, habitacionName nvarchar(100), totalCamas int, sexo nvarchar(100),
             tipoInstalacion nvarchar(100), StandardHabitacion nvarchar(100),
             areaEmpresaContratista int, cantidadCamasAsignadas int, cantidadCamasDisponibles int);
-        INSERT INTO @Disponibles
-        EXEC dbo.he_sp_solicitud_habitaciones_disponibles @SolicitudId, @EmpresaMandanteId, @CampamentoId;
+        CREATE TABLE #SGH_SolicitudDisponibles (
+            pabellonId int, pabellonName nvarchar(100), moduloId int, moduloName nvarchar(100),
+            habitacionId int, habitacionName nvarchar(100), totalCamas int, sexo nvarchar(100),
+            tipoInstalacion nvarchar(100), StandardHabitacion nvarchar(100),
+            areaEmpresaContratista int, cantidadCamasAsignadas int, cantidadCamasDisponibles int);
+        EXEC dbo.he_sp_solicitud_poblar_disponibles @SolicitudId, @EmpresaMandanteId, @CampamentoId;
+        ;WITH Unicas AS (
+            SELECT d.*,
+                ROW_NUMBER() OVER (
+                    PARTITION BY d.habitacionId
+                    ORDER BY d.cantidadCamasDisponibles DESC, d.areaEmpresaContratista DESC) AS rn
+            FROM #SGH_SolicitudDisponibles AS d
+        )
+        INSERT INTO @Disponibles (
+            pabellonId, pabellonName, moduloId, moduloName, habitacionId, habitacionName,
+            totalCamas, sexo, tipoInstalacion, StandardHabitacion, areaEmpresaContratista,
+            cantidadCamasAsignadas, cantidadCamasDisponibles)
+        SELECT pabellonId, pabellonName, moduloId, moduloName, habitacionId, habitacionName,
+               totalCamas, sexo, tipoInstalacion, StandardHabitacion, areaEmpresaContratista,
+               cantidadCamasAsignadas, cantidadCamasDisponibles
+        FROM Unicas
+        WHERE rn = 1;
         IF EXISTS (
             SELECT 1
             FROM dbo.PasajerosSolicitudAlojamiento p
