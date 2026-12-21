@@ -1193,7 +1193,15 @@ BEGIN
         h.Id,
         h.Nombre,
         h.Sexo,
-        ls.Descripcion AS SexoEtiqueta,
+        CASE
+            WHEN UPPER(RTRIM(ISNULL(h.Sexo, N''))) IN (N'O', N'MIXTO', N'3', N'OTROS')
+                THEN CASE
+                    WHEN ls.Descripcion IS NULL OR LTRIM(RTRIM(ls.Descripcion)) IN (N'', N'Otros', N'Otro')
+                        THEN N'Mixto'
+                    ELSE RTRIM(ls.Descripcion)
+                END
+            ELSE ls.Descripcion
+        END AS SexoEtiqueta,
         h.Estado,
         le.Descripcion AS EstadoEtiqueta,
         ISNULL((SELECT COUNT(*) FROM dbo.Camas AS c WITH (NOLOCK) WHERE c.HabitacionId = h.Id AND c.IsActive = 1), h.CantidadCamas) AS CantidadCamas,
