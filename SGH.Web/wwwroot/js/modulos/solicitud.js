@@ -33,8 +33,7 @@ export function crearSolicitud(d) {
         el.addEventListener("click", accion);
         return el;
     }
-    function campo(form, etiqueta, nombre, tipo, valor, requerido, contenedorPadre) {
-        var destino = contenedorPadre || form;
+    function campo(form, etiqueta, nombre, tipo, valor, requerido) {
         var label = document.createElement("label");
         label.className = tipo === "checkbox" && (form.classList.contains("formulario-solicitud") || form.classList.contains("formulario-pasajero"))
             ? "campo-interruptor" : "campo";
@@ -51,7 +50,7 @@ export function crearSolicitud(d) {
         else if (valor != null) input.value = valor;
         input.required = !!requerido;
         label.append(texto, input);
-        destino.append(label);
+        form.append(label);
         return input;
     }
     function llenar(select, lista, seleccionado) {
@@ -68,14 +67,6 @@ export function crearSolicitud(d) {
         select.replaceChildren(new Option(etiqueta, valor));
         select.value = valor;
         d.actualizarSelector(select);
-    }
-    function campoEmpresaSoloLectura(form, contenedor, etiqueta, nombre, id, texto) {
-        var control = campo(form, etiqueta, nombre, "select", null, false, contenedor);
-        llenarFijo(control, texto, id);
-        control.disabled = true;
-        control.classList.add("campo-solo-lectura");
-        control.setAttribute("aria-readonly", "true");
-        return control;
     }
     function fecha(valor) { return valor ? String(valor).slice(0, 10) : ""; }
     function fechaPasajero(valor, defecto) {
@@ -604,36 +595,12 @@ export function crearSolicitud(d) {
         mid("habitaciones", { id: detalle.id }).then(function (resultado) {
             var form = document.createElement("form");
             form.className = "formulario solicitud-asignacion";
-            var contextoInventario = document.createElement("span");
-            contextoInventario.className = "solicitud-asignacion-contexto";
-            form.append(contextoInventario);
-            campoEmpresaSoloLectura(
-                form,
-                contextoInventario,
-                "Grupo empresa (inventario)",
-                "_vistaGrupoEmpresa",
-                detalle.areaEmpresaSolicitanteId,
-                detalle.areaEmpresaSolicitante || ("Id " + detalle.areaEmpresaSolicitanteId));
-            campoEmpresaSoloLectura(
-                form,
-                contextoInventario,
-                "Empresa contratista (cupo)",
-                "_vistaEmpresaContratista",
-                detalle.empresaContratistaId,
-                detalle.empresaContratistaNombre || ("Id " + detalle.empresaContratistaId));
-            var periodoInventario = document.createElement("p");
-            periodoInventario.className = "solicitud-asignacion-periodo";
-            periodoInventario.textContent = "Período de disponibilidad: "
-                + (fecha(detalle.fechaCheckIn) || "—")
-                + " → "
-                + (fecha(detalle.fechaCheckOut) || "—");
-            var criteriosCamas = document.createElement("p");
-            criteriosCamas.className = "solicitud-asignacion-criterios";
-            criteriosCamas.textContent =
-                "El inventario usa el grupo empresa de la solicitud, las fechas check-in/check-out y el cupo de la empresa contratista "
-                + "más habitaciones de libre uso del campamento. En cada tarjeta el contador muestra camas que aún puede asignar "
-                + "(cupo disponible) «de» el total de camas de la habitación; no es el mismo dato que «camas habilitadas» en el módulo Habitaciones.";
-            contextoInventario.append(periodoInventario, criteriosCamas);
+            var empresaInventario = campo(form, "Empresa", "_vistaEmpresaInventario", "select");
+            llenarFijo(
+                empresaInventario,
+                detalle.areaEmpresaSolicitante || ("Id " + detalle.areaEmpresaSolicitanteId),
+                detalle.areaEmpresaSolicitanteId);
+            empresaInventario.disabled = true;
             var modulo = campo(form, "Pabellón", "modulo", "select");
             var piso = campo(form, "Módulo", "piso", "select");
             var busqueda = campo(form, "Buscar habitaciones", "busquedaHabitaciones", "search");
@@ -822,8 +789,7 @@ export function crearSolicitud(d) {
                     var nombre = document.createElement("strong");
                     nombre.textContent = h.habitacionName || "—";
                     var ubicacion = document.createElement("span");
-                    ubicacion.textContent = [h.pabellonName, h.moduloName].filter(Boolean).join(" · ")
-                        + (h.areaEmpresaContratista != null ? " · Cupo área " + h.areaEmpresaContratista : "");
+                    ubicacion.textContent = [h.pabellonName, h.moduloName].filter(Boolean).join(" · ");
                     var disponibilidad = document.createElement("span");
                     disponibilidad.className = "habitacion-disponibilidad";
                     disponibilidad.setAttribute("aria-live", "polite");

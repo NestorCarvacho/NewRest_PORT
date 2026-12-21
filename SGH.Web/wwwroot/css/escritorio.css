@@ -1717,29 +1717,6 @@ html:not([data-tema="claro"]) .tabla-vacia {
   font-size: 0.85rem;
 }
 
-.solicitud-asignacion-contexto {
-  display: grid;
-  gap: 0.65rem;
-  margin-bottom: 0.85rem;
-  padding: 0.75rem 0.85rem;
-  border: 1px solid var(--blizzard);
-  border-radius: 0.7rem;
-  background: #faf9f8;
-}
-
-.solicitud-asignacion-periodo,
-.solicitud-asignacion-criterios {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--gray);
-}
-
-.solicitud-asignacion .campo-solo-lectura select:disabled {
-  opacity: 1;
-  cursor: default;
-  background: var(--blizzard);
-}
-
 .habitaciones-seleccion {
   display: grid;
   gap: 0.4rem;
