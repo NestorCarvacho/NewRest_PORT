@@ -54,7 +54,7 @@ public sealed record HabitacionDisponibleSolicitudDto(
     int CantidadCamasAsignadas, int CantidadCamasDisponibles);
 
 public sealed record OpcionSolicitudDto(int Id, string Nombre);
-public sealed record GrupoSolicitudDto(int Id, string Nombre, int? TurnoId, int? UnidadNegocioId, string? Contrato);
+public sealed record GrupoSolicitudDto(int Id, string Nombre, string? EmpresaNombre, int? TurnoId, int? UnidadNegocioId, string? Contrato);
 public sealed record EstadoSolicitudDto(string Id, string Nombre);
 public sealed record TurnoSolicitudDto(int Id, string Nombre, int DiasTrabajados, int DiasLibres, string? TipoTurno);
 public sealed record CatalogoSolicitudDto(

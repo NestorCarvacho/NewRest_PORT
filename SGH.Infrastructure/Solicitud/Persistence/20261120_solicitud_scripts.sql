@@ -33,7 +33,7 @@ IF @Desde IS NULL AND @Hasta IS NULL
         SET @Hasta = CAST(GETDATE() AS date);
 
     SELECT TOP (@MaxFilas) s.Id AS Numero, s.FechaSolicitud AS Fecha,
-           a.Nombre + ' - ' + e.Nombre AS Empresa,
+           e.Nombre AS Empresa,
            u.Nombre + ' ' + u.Apellidos AS Solicitante,
            l.Descripcion AS Estado,
            s.Id AS SolicitudId,
@@ -99,7 +99,7 @@ BEGIN
 
     SET NOCOUNT ON;
 
-SELECT a.Id, a.Nombre + ' - ' + e.Nombre AS Nombre, a.TurnoId, e.UnidadNegocioId, e.Contrato
+SELECT a.Id, a.Nombre AS Nombre, e.Nombre AS EmpresaNombre, a.TurnoId, e.UnidadNegocioId, e.Contrato
     FROM dbo.EmpresasMandanteAreasEmpresaContratista AS rel WITH (NOLOCK)
     INNER JOIN dbo.AreasEmpresa AS a WITH (NOLOCK) ON a.Id = rel.AreaEmpresaContratistaId
     INNER JOIN dbo.Empresas AS e WITH (NOLOCK) ON e.Id = a.EmpresaId
@@ -493,21 +493,19 @@ DECLARE @Grupo int, @Empresa int, @Desde datetime, @Hasta datetime;
     IF @Grupo IS NULL
         THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;
 
-    DECLARE @EmpresaContratistaLegado int = 0;
-
     IF EXISTS (
         SELECT 1
         FROM sys.parameters AS p
         WHERE p.object_id = OBJECT_ID(N'dbo.HAB_ObtieneHabitacionesDisponiblesV2', N'P')
           AND p.name = N'@solicitudEmpresaId')
         EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
-            @grupoEmpresa = @Grupo, @empresaContratista = @EmpresaContratistaLegado, @modulo = 0, @piso = 0,
+            @grupoEmpresa = @Grupo, @empresaContratista = @Empresa, @modulo = 0, @piso = 0,
             @habitacion = 0, @fechaLlegada = @Desde, @fechaSalida = @Hasta,
             @EmpresaMandante = @EmpresaMandanteId, @Campamento = @CampamentoId,
             @solicitudEmpresaId = @SolicitudId;
     ELSE
         EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
-            @grupoEmpresa = @Grupo, @empresaContratista = @EmpresaContratistaLegado, @modulo = 0, @piso = 0,
+            @grupoEmpresa = @Grupo, @empresaContratista = @Empresa, @modulo = 0, @piso = 0,
             @habitacion = 0, @fechaLlegada = @Desde, @fechaSalida = @Hasta,
             @EmpresaMandante = @EmpresaMandanteId, @Campamento = @CampamentoId;
 END

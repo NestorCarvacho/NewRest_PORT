@@ -23,7 +23,7 @@ BEGIN
         SET @Hasta = CAST(GETDATE() AS date);
 
     SELECT TOP (@MaxFilas) s.Id AS Numero, s.FechaSolicitud AS Fecha,
-           a.Nombre + ' - ' + e.Nombre AS Empresa,
+           e.Nombre AS Empresa,
            u.Nombre + ' ' + u.Apellidos AS Solicitante,
            l.Descripcion AS Estado,
            s.Id AS SolicitudId,
@@ -75,7 +75,7 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_listar_catalogo
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT a.Id, a.Nombre + ' - ' + e.Nombre AS Nombre, a.TurnoId, e.UnidadNegocioId, e.Contrato
+    SELECT a.Id, a.Nombre AS Nombre, e.Nombre AS EmpresaNombre, a.TurnoId, e.UnidadNegocioId, e.Contrato
     FROM dbo.EmpresasMandanteAreasEmpresaContratista AS rel
     INNER JOIN dbo.AreasEmpresa AS a ON a.Id = rel.AreaEmpresaContratistaId
     INNER JOIN dbo.Empresas AS e ON e.Id = a.EmpresaId

@@ -207,41 +207,7 @@ public sealed class MidSolicitudes(IGestionSolicitudes gestion, INotificadorSoli
         if (detalle is null)
             return EjecucionMid.Fallo(404, "Solicitud no encontrada.");
         var habitaciones = await gestion.HabitacionesDisponiblesAsync(solicitudId, sesion.EmpresaMandanteId, sesion.CampamentoId, cancellationToken);
-        return EjecucionMid.Ok(new
-        {
-            habitaciones,
-            depuracion = new
-            {
-                invocaciones = new object[]
-                {
-                    RegistrosDepuracion.Invocacion("dbo.he_sp_solicitud_habitaciones_disponibles", new
-                    {
-                        solicitudId,
-                        empresaMandanteId = sesion.EmpresaMandanteId,
-                        campamentoId = sesion.CampamentoId
-                    }),
-                    RegistrosDepuracion.Invocacion("dbo.HAB_ObtieneHabitacionesDisponiblesV2", new
-                    {
-                        grupoEmpresa = detalle.AreaEmpresaSolicitanteId,
-                        empresaContratista = 0,
-                        empresaContratistaIdAreaSolicitante = detalle.EmpresaContratistaId,
-                        modulo = 0,
-                        piso = 0,
-                        habitacion = 0,
-                        fechaLlegada = detalle.FechaCheckIn,
-                        fechaSalida = detalle.FechaCheckOut,
-                        empresaMandante = sesion.EmpresaMandanteId,
-                        campamento = sesion.CampamentoId,
-                        solicitudEmpresaId = solicitudId,
-                        minera = (int?)null,
-                        tipoModuloId = 0,
-                        tipoInstalacion = 0,
-                        grupoServicioId = 0,
-                        nota = "he_sp_solicitud_habitaciones_disponibles pasa @empresaContratista=0 (habitaciones libre uso del grupo sin contratista fijo). @solicitudEmpresaId es el id de solicitud si el V2 lo expone."
-                    })
-                }
-            }
-        });
+        return EjecucionMid.Ok(new { habitaciones });
     }
 
     /// <summary>

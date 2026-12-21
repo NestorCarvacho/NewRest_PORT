@@ -147,7 +147,7 @@ WHERE rel.EmpresaMandanteId = @EmpresaMandanteId
 /* Parámetros exactos que NewRest pasa a HAB_ObtieneHabitacionesDisponiblesV2 */
 SELECT
     @Grupo AS Param_grupoEmpresa,
-    0 AS Param_empresaContratista_NewRest,
+    @EmpresaContratista AS Param_empresaContratista_NewRest,
     @EmpresaContratista AS Param_empresaId_del_area_solicitante,
     @Desde AS Param_fechaLlegada,
     @Hasta AS Param_fechaSalida,
@@ -207,7 +207,7 @@ ELSE
 BEGIN
     DECLARE @SqlLegado nvarchar(max) = N'EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2 '
         + N'@grupoEmpresa=' + CAST(@Grupo AS nvarchar(20)) + N','
-        + N'@empresaContratista=0,'  /* mismo criterio que he_sp_solicitud_habitaciones_disponibles */
+        + N'@empresaContratista=' + CAST(@EmpresaContratista AS nvarchar(20)) + N','
         + N'@modulo=0,@piso=0,@habitacion=0,'
         + N'@fechaLlegada=''' + CONVERT(nvarchar(30), @Desde, 126) + N''','
         + N'@fechaSalida=''' + CONVERT(nvarchar(30), ISNULL(@Hasta, @Desde), 126) + N''','
