@@ -52,8 +52,11 @@ public sealed record HabitacionDisponibleSolicitudDto(
     int PabellonId, string? PabellonName, int ModuloId, string? ModuloName,
     int HabitacionId, string? HabitacionName, int TotalCamas, string? Sexo,
     string? TipoInstalacion, string? StandardHabitacion, int AreaEmpresaContratista,
-    int CantidadCamasAsignadas, int CantidadCamasDisponibles,
-    bool EsPreasignada = false);
+    int CantidadCamasAsignadas, int CantidadCamasDisponibles)
+{
+    /// <summary>No viene del SP legado; se asigna al enriquecer preasignaciones en consulta.</summary>
+    public bool EsPreasignada { get; init; }
+}
 
 public sealed record OpcionSolicitudDto(int Id, string Nombre);
 public sealed record SolicitanteCatalogoDto(int Id, string Nombre, string? Genero);

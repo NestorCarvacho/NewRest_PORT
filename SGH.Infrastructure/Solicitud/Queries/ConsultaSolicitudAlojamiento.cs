@@ -112,8 +112,10 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
             fila.StandardHabitacion,
             0,
             0,
-            camas,
-            true);
+            camas)
+        {
+            EsPreasignada = true
+        };
     }
 
     private sealed class HabitacionPreasignadaFila
