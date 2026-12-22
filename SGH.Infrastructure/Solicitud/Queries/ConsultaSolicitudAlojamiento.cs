@@ -89,7 +89,7 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
             FROM dbo.Habitaciones AS h
             INNER JOIN dbo.Modulos AS m ON m.Id = h.ModuloId
             INNER JOIN dbo.Pabellones AS p ON p.Id = m.PabellonId
-            LEFT JOIN dbo.StandardHabitaciones AS sh ON sh.Id = h.StandardHabitacionId
+            LEFT JOIN dbo.StandardsHabitacion AS sh ON sh.Id = h.StandardHabitacionId
             WHERE h.Id = @habitacionId
               AND p.CampamentoId = @campamentoId
               AND h.IsActive = 1
