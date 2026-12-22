@@ -55,12 +55,13 @@ public sealed record HabitacionDisponibleSolicitudDto(
     int CantidadCamasAsignadas, int CantidadCamasDisponibles);
 
 public sealed record OpcionSolicitudDto(int Id, string Nombre);
+public sealed record SolicitanteCatalogoDto(int Id, string Nombre, string? Genero);
 public sealed record GrupoSolicitudDto(int Id, string Nombre, string? EmpresaNombre, int? TurnoId, int? UnidadNegocioId, string? Contrato);
 public sealed record EstadoSolicitudDto(string Id, string Nombre);
 public sealed record TurnoSolicitudDto(int Id, string Nombre, int DiasTrabajados, int DiasLibres, string? TipoTurno);
 public sealed record CatalogoSolicitudDto(
     IReadOnlyList<GrupoSolicitudDto> Grupos, IReadOnlyList<EstadoSolicitudDto> Estados,
-    IReadOnlyList<OpcionSolicitudDto> Solicitantes, IReadOnlyList<TurnoSolicitudDto> Turnos,
+    IReadOnlyList<SolicitanteCatalogoDto> Solicitantes, IReadOnlyList<TurnoSolicitudDto> Turnos,
     string? EmailEmpresa, string? EmailCampamento);
 public sealed record CatalogoOrganizacionSolicitudDto(
     IReadOnlyList<OpcionSolicitudDto> UnidadesNegocio, IReadOnlyList<OpcionSolicitudDto> Divisiones,

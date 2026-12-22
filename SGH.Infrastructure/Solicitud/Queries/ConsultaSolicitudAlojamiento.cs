@@ -195,7 +195,7 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
         multi.Dispose();
         if (grupoId != 0 && !grupos.Any(grupo => grupo.Id == grupoId))
             throw new ArgumentException("El grupo no corresponde a la empresa de la sesión.");
-        IReadOnlyList<OpcionSolicitudDto> solicitantes = Array.Empty<OpcionSolicitudDto>();
+        IReadOnlyList<SolicitanteCatalogoDto> solicitantes = Array.Empty<SolicitanteCatalogoDto>();
         if (grupoId > 0)
         {
             var usuarios = await conexion.QueryAsync<UsuarioSolicitante>(new CommandDefinition(
@@ -206,7 +206,10 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
                     rut = "", nombre = "", apellidos = "", cargo = "", activo = 1, origen = "standard"
                 },
                 commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
-            solicitantes = usuarios.Select(u => new OpcionSolicitudDto(u.Id, $"{u.Nombre} {u.Apellidos}".Trim())).ToList();
+            solicitantes = usuarios.Select(u => new SolicitanteCatalogoDto(
+                u.Id,
+                $"{u.Nombre} {u.Apellidos}".Trim(),
+                NormalizarGeneroCatalogo(u.Genero))).ToList();
         }
         using var correos = await conexion.QueryMultipleAsync(new CommandDefinition(
             "dbo.he_sp_solicitud_contacto_correo",
@@ -227,11 +230,26 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
         public string? EmailCampamento { get; set; }
     }
 
+    private static string? NormalizarGeneroCatalogo(string? genero)
+    {
+        if (string.IsNullOrWhiteSpace(genero))
+            return null;
+        var codigo = genero.Trim().ToUpperInvariant();
+        if (codigo is "M" or "F")
+            return codigo;
+        if (codigo is "HOMBRE" or "MASCULINO")
+            return "M";
+        if (codigo is "MUJER" or "FEMENINO")
+            return "F";
+        return null;
+    }
+
     private sealed class UsuarioSolicitante
     {
         public int Id { get; set; }
         public string? Nombre { get; set; }
         public string? Apellidos { get; set; }
+        public string? Genero { get; set; }
     }
 
     public async Task<CatalogoOrganizacionSolicitudDto> OrganizacionAsync(
