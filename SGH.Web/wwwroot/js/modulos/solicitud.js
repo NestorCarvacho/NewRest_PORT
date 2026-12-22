@@ -743,8 +743,10 @@ export function crearSolicitud(d) {
                 if (!/^\d+$/.test(valor) || !Number.isSafeInteger(Number(valor)) ||
                     !cambiarCantidad(id, Number(valor))) {
                     d.mostrarAviso("La cantidad no es válida o supera las camas disponibles. Revise las selecciones anteriores.", "error");
+                    actualizarResumen();
+                    return;
                 }
-                actualizarResumen();
+                mostrarHabitaciones();
             }
             function camasDisponibles(h, ocupacion) {
                 return Math.max(0, Math.min(h.totalCamas, h.cantidadCamasDisponibles - (ocupacion.get(h.habitacionId) || 0)));
@@ -835,6 +837,7 @@ export function crearSolicitud(d) {
                 controlesHabitacion.clear();
                 var termino = normalizar(busqueda.value.trim());
                 var siguiente = pasajeros[seleccionadas.length];
+                var ocupacionListado = calcularOcupacion(seleccionadas);
                 var filtradas = habitaciones.filter(function (h) {
                     if (modulo.value && String(h.pabellonId) !== modulo.value) return false;
                     if (piso.value && String(h.moduloId) !== piso.value) return false;
@@ -844,8 +847,12 @@ export function crearSolicitud(d) {
                         var hs = normalizarCodigoSexo(h.sexo) || "MIXTO";
                         if (g !== hs) return false;
                     }
-                    if (soloCompatibles.checked && siguiente &&
-                        !sexoCompatiblePasajero(siguiente.genero, h.sexo)) return false;
+                    if (siguiente) {
+                        if (!ocupacionListado) return false;
+                        if (soloCompatibles.checked &&
+                            !sexoCompatiblePasajero(siguiente.genero, h.sexo)) return false;
+                        if (camasDisponibles(h, ocupacionListado) < 1) return false;
+                    }
                     return true;
                 });
                 filtradas.sort(function (a, b) {
