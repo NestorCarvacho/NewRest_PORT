@@ -281,10 +281,14 @@ export function crearSolicitud(d) {
             .catch(errorEn)
             .finally(function () { botonAccion.disabled = false; });
     }
+    function esPasajeroConPreasignacion(pasajero) {
+        return Number(pasajero.usuarioPasajeroId) > 0 && Number(pasajero.habitacionId) > 0;
+    }
     function pasajerosConHabitacionFueraDeDisponibles(pasajeros, habitaciones) {
         if (!habitaciones || !habitaciones.length) return [];
         var ids = new Set(habitaciones.map(function (h) { return h.habitacionId; }));
         return (pasajeros || []).filter(function (p) {
+            if (esPasajeroConPreasignacion(p)) return false;
             return Number(p.habitacionId) > 0 && !ids.has(p.habitacionId);
         });
     }
@@ -667,11 +671,8 @@ export function crearSolicitud(d) {
             var controlesHabitacion = new Map();
             var habitacionesPorId = new Map(habitaciones.map(function (h) { return [h.habitacionId, h]; }));
             var grupoEmpresaId = detalle.areaEmpresaSolicitanteId;
-            function esPreasignadaPasajero(p) {
-                return Number(p.usuarioPasajeroId) > 0 && Number(p.habitacionId) > 0;
-            }
             var asignacionesFueraDeListado = (todosPasajeros || []).filter(function (p) {
-                return Number(p.habitacionId) > 0 && !habitacionesPorId.has(p.habitacionId) && !esPreasignadaPasajero(p);
+                return Number(p.habitacionId) > 0 && !habitacionesPorId.has(p.habitacionId) && !esPasajeroConPreasignacion(p);
             });
             if (asignacionesFueraDeListado.length) {
                 var avisoPreasign = document.createElement("p");
