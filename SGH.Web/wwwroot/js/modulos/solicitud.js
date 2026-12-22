@@ -35,7 +35,10 @@ export function crearSolicitud(d) {
     }
     function campo(form, etiqueta, nombre, tipo, valor, requerido) {
         var label = document.createElement("label");
-        label.className = tipo === "checkbox" && (form.classList.contains("formulario-solicitud") || form.classList.contains("formulario-pasajero"))
+        label.className = tipo === "checkbox" && (
+            form.classList.contains("formulario-solicitud") ||
+            form.classList.contains("formulario-pasajero") ||
+            form.classList.contains("solicitud-asignacion"))
             ? "campo-interruptor" : "campo";
         var texto = document.createElement("span");
         texto.textContent = requerido ? etiqueta + " *" : etiqueta;
