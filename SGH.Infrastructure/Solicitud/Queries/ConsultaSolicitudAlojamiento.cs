@@ -176,7 +176,15 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
         using var multi = await conexion.QueryMultipleAsync(new CommandDefinition(
             "dbo.he_sp_solicitud_listar_catalogo", new { empresaMandanteId },
             commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
-        var grupos = (await multi.ReadAsync<GrupoSolicitudDto>()).AsList();
+        var grupos = (await multi.ReadAsync<GrupoSolicitudFila>())
+            .Select(fila => new GrupoSolicitudDto(
+                fila.Id,
+                fila.Nombre ?? "",
+                fila.EmpresaNombre,
+                fila.TurnoId,
+                fila.UnidadNegocioId,
+                fila.Contrato))
+            .ToList();
         var estados = (await multi.ReadAsync<EstadoSolicitudDto>()).AsList();
         var turnos = (await multi.ReadAsync<TurnoSolicitudDto>()).AsList()
             .Select(turno => turno with
@@ -282,5 +290,16 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
         public string? DepartamentoNombre { get; set; }
         public string? NumeroContrato { get; set; }
         public bool? ReservaVisita { get; set; }
+    }
+
+    /// <summary>Fila Dapper del catálogo de grupos (5 o 6 columnas según versión del SP).</summary>
+    private sealed class GrupoSolicitudFila
+    {
+        public int Id { get; set; }
+        public string? Nombre { get; set; }
+        public string? EmpresaNombre { get; set; }
+        public int? TurnoId { get; set; }
+        public int? UnidadNegocioId { get; set; }
+        public string? Contrato { get; set; }
     }
 }
