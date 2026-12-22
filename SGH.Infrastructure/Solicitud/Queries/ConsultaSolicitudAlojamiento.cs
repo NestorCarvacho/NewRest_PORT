@@ -41,15 +41,7 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
             reservasPorPasajero.GetValueOrDefault(p.Id),
             p.UsuarioPasajeroId is > 0
                 ? generosPorUsuario.GetValueOrDefault(p.UsuarioPasajeroId.Value)
-                : NormalizarGeneroFila(p.Genero))).ToList();
-    }
-
-    private static string? NormalizarGeneroFila(string? genero)
-    {
-        if (string.IsNullOrWhiteSpace(genero))
-            return null;
-        var normalizado = genero.Trim().ToUpperInvariant();
-        return normalizado is "M" or "F" or "O" ? normalizado : null;
+                : NormalizarGeneroUsuario(p.Genero))).ToList();
     }
 
     private static async Task<IReadOnlyDictionary<int, string?>> CargarGenerosPasajerosAsync(
@@ -62,7 +54,16 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
             .Select(f => f.UsuarioPasajeroId!.Value)
             .Distinct()
             .ToArray();
-        if (ids.Length == 0)
+        return await CargarGenerosUsuariosAsync(conexion, empresaMandanteId, ids, cancellationToken);
+    }
+
+    private static async Task<IReadOnlyDictionary<int, string?>> CargarGenerosUsuariosAsync(
+        IDbConnection conexion,
+        int empresaMandanteId,
+        IReadOnlyCollection<int> ids,
+        CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0)
             return new Dictionary<int, string?>();
         var generos = await conexion.QueryAsync<GeneroUsuarioFila>(new CommandDefinition(
             """
@@ -74,7 +75,7 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
             cancellationToken: cancellationToken));
         return generos.ToDictionary(
             g => g.Id,
-            g => NormalizarGeneroFila(g.Genero));
+            g => NormalizarGeneroUsuario(g.Genero));
     }
 
     private sealed class ReservaPasajeroFila
@@ -198,18 +199,21 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
         IReadOnlyList<SolicitanteCatalogoDto> solicitantes = Array.Empty<SolicitanteCatalogoDto>();
         if (grupoId > 0)
         {
-            var usuarios = await conexion.QueryAsync<UsuarioSolicitante>(new CommandDefinition(
+            var usuarios = (await conexion.QueryAsync<UsuarioSolicitante>(new CommandDefinition(
                 "dbo.USU_ObtieneUsuarios",
                 new
                 {
                     perfil = 2, empresaMandante = empresaMandanteId, empresaContratista = grupoId,
                     rut = "", nombre = "", apellidos = "", cargo = "", activo = 1, origen = "standard"
                 },
-                commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+                commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken))).ToList();
+            var generosPorUsuario = await CargarGenerosUsuariosAsync(
+                conexion, empresaMandanteId, usuarios.Select(u => u.Id).ToArray(), cancellationToken);
             solicitantes = usuarios.Select(u => new SolicitanteCatalogoDto(
                 u.Id,
                 $"{u.Nombre} {u.Apellidos}".Trim(),
-                NormalizarGeneroCatalogo(u.Genero))).ToList();
+                generosPorUsuario.GetValueOrDefault(u.Id)
+                    ?? NormalizarGeneroUsuario(u.Genero))).ToList();
         }
         using var correos = await conexion.QueryMultipleAsync(new CommandDefinition(
             "dbo.he_sp_solicitud_contacto_correo",
@@ -230,17 +234,19 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
         public string? EmailCampamento { get; set; }
     }
 
-    private static string? NormalizarGeneroCatalogo(string? genero)
+    private static string? NormalizarGeneroUsuario(string? genero)
     {
         if (string.IsNullOrWhiteSpace(genero))
             return null;
         var codigo = genero.Trim().ToUpperInvariant();
-        if (codigo is "M" or "F")
+        if (codigo is "M" or "F" or "O")
             return codigo;
-        if (codigo is "HOMBRE" or "MASCULINO")
+        if (codigo is "HOMBRE" or "MASCULINO" or "MALE")
             return "M";
-        if (codigo is "MUJER" or "FEMENINO")
+        if (codigo is "MUJER" or "FEMENINO" or "FEMALE")
             return "F";
+        if (codigo is "OTRO" or "OTROS" or "OTHER")
+            return "O";
         return null;
     }
 

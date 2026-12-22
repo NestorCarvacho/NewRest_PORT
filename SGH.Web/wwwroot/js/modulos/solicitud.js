@@ -556,17 +556,20 @@ export function crearSolicitud(d) {
             if (cantidad) { cantidad.min = "1"; cantidad.max = "999"; }
             var usuario = campo(form, "Pasajero", "usuario", "select", null, true);
             llenar(usuario, catalogo.solicitantes, pasajero && pasajero.usuarioPasajeroId);
-            var generoInicial = pasajero && pasajero.genero ? pasajero.genero : "";
+            function normalizarCodigoGenero(valor) {
+                var codigo = (valor || "").trim().toUpperCase();
+                if (codigo === "HOMBRE" || codigo === "MASCULINO" || codigo === "MALE") codigo = "M";
+                if (codigo === "MUJER" || codigo === "FEMENINO" || codigo === "FEMALE") codigo = "F";
+                return codigo === "M" || codigo === "F" ? codigo : "";
+            }
+            var generoInicial = pasajero ? normalizarCodigoGenero(pasajero.genero || pasajero.Genero) : "";
             var genero = campo(form, "Género", "genero", "select", generoInicial, true);
             llenar(genero, [
                 { id: "M", nombre: "Masculino" },
                 { id: "F", nombre: "Femenino" }
             ], generoInicial);
             var generosPorUsuario = new Map((catalogo.solicitantes || []).map(function (s) {
-                var codigo = (s.genero || s.Genero || "").trim().toUpperCase();
-                if (codigo === "HOMBRE" || codigo === "MASCULINO") codigo = "M";
-                if (codigo === "MUJER" || codigo === "FEMENINO") codigo = "F";
-                return [String(s.id), codigo];
+                return [String(s.id), normalizarCodigoGenero(s.genero || s.Genero)];
             }));
             function sincronizarGeneroDesdeUsuario() {
                 var codigo = generosPorUsuario.get(usuario.value);
@@ -576,9 +579,6 @@ export function crearSolicitud(d) {
                 }
             }
             usuario.addEventListener("change", sincronizarGeneroDesdeUsuario);
-            if (!generoInicial && pasajero && pasajero.usuarioPasajeroId) {
-                sincronizarGeneroDesdeUsuario();
-            }
             var desde = campo(form, "Check-in", "desde", "date", fechaPasajero(pasajero && pasajero.checkIn, detalle.fechaCheckIn), true);
             var hasta = campo(form, "Check-out", "hasta", "date", pasajero ? fechaPasajero(pasajero.checkOut, null) : fecha(detalle.fechaCheckOut));
             desde.readOnly = true;
@@ -622,6 +622,7 @@ export function crearSolicitud(d) {
                 ejecutar(guardar, "pasajero", payload, function () { abrirDetalle(detalle.id); });
             });
             d.inicializarSelectores(form);
+            if (!genero.value) sincronizarGeneroDesdeUsuario();
             d.abrirPanel("Pasajero de solicitud " + detalle.id, form);
         }).catch(function (ex) { d.mostrarAviso(ex.message, "error"); });
     }
