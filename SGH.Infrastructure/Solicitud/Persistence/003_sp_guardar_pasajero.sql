@@ -7,6 +7,7 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_guardar_pasajero
     @UsuarioId int,
     @FechaCheckIn datetime,
     @FechaCheckOut datetime = NULL,
+    @Genero varchar(10) = NULL,
     @Ret int OUTPUT
 AS
 BEGIN
@@ -41,6 +42,13 @@ BEGIN
             SELECT 1 FROM dbo.PasajerosSolicitudAlojamiento
             WHERE SolicitudAlojamientoId = @SolicitudId AND UsuarioPasajeroId = @UsuarioPasajeroId AND Id <> @PasajeroId)
             THROW 51047, 'El pasajero ya se encuentra en la solicitud.', 1;
+
+        IF @Genero IS NOT NULL AND LTRIM(RTRIM(@Genero)) <> ''
+        BEGIN
+            UPDATE dbo.Usuarios
+            SET Genero = UPPER(LTRIM(RTRIM(@Genero)))
+            WHERE Id = @UsuarioPasajeroId AND EmpresaMandanteId = @EmpresaMandanteId;
+        END
 
         DECLARE @Resultado TABLE (resultado int, mensaje varchar(1000));
         INSERT INTO @Resultado

@@ -294,12 +294,21 @@ public sealed class MidSolicitudes(IGestionSolicitudes gestion, INotificadorSoli
         if (llegada is null)
             return EjecucionMid.Fallo(400, "Ingrese la fecha de check-in del pasajero.");
 
+        var genero = LecturaPeticion.Texto(filtro, "genero");
+        if (!string.IsNullOrWhiteSpace(genero))
+        {
+            genero = genero.Trim().ToUpperInvariant();
+            if (genero is not ("M" or "F"))
+                return EjecucionMid.Fallo(400, "Seleccione un género válido (M o F).");
+        }
+
         var id = await gestion.GuardarPasajeroAsync(new GuardarPasajeroSolicitudDto(
             LecturaPeticion.Entero(filtro, "solicitudId"),
             LecturaPeticion.Entero(filtro, "pasajeroId"),
             LecturaPeticion.Entero(filtro, "usuarioPasajeroId"),
             sesion.EmpresaMandanteId, sesion.CampamentoId, sesion.UsuarioId,
-            llegada.Value, LecturaPeticion.Fecha(LecturaPeticion.Texto(filtro, "fechaCheckOut"))), cancellationToken);
+            llegada.Value, LecturaPeticion.Fecha(LecturaPeticion.Texto(filtro, "fechaCheckOut")),
+            genero), cancellationToken);
         return EjecucionMid.Ok(new { id });
     }
 

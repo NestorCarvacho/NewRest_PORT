@@ -40,7 +40,8 @@ public sealed record PasajeroSolicitudDto(
 
 public sealed record GuardarPasajeroSolicitudDto(
     int SolicitudId, int PasajeroId, int UsuarioPasajeroId, int EmpresaMandanteId,
-    int CampamentoId, int UsuarioId, DateTime FechaCheckIn, DateTime? FechaCheckOut);
+    int CampamentoId, int UsuarioId, DateTime FechaCheckIn, DateTime? FechaCheckOut,
+    string? Genero = null);
 
 public sealed record FilaCargaPasajeroDto(
     int NumeroFila, string Identificador, string TipoIdentificador, string Nombres, string Apellidos, string Genero);

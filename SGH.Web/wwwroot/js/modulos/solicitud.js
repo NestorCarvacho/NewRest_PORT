@@ -556,6 +556,13 @@ export function crearSolicitud(d) {
             if (cantidad) { cantidad.min = "1"; cantidad.max = "999"; }
             var usuario = campo(form, "Pasajero", "usuario", "select", null, true);
             llenar(usuario, catalogo.solicitantes, pasajero && pasajero.usuarioPasajeroId);
+            var genero = pasajero ? campo(form, "Género", "genero", "select", pasajero.genero || "", true) : null;
+            if (genero) {
+                llenar(genero, [
+                    { id: "M", nombre: "Masculino" },
+                    { id: "F", nombre: "Femenino" }
+                ], pasajero.genero);
+            }
             var desde = campo(form, "Check-in", "desde", "date", fechaPasajero(pasajero && pasajero.checkIn, detalle.fechaCheckIn), true);
             var hasta = campo(form, "Check-out", "hasta", "date", pasajero ? fechaPasajero(pasajero.checkOut, null) : fecha(detalle.fechaCheckOut));
             desde.readOnly = true;
@@ -586,9 +593,15 @@ export function crearSolicitud(d) {
                         function () { abrirDetalle(detalle.id); });
                     return;
                 }
-                ejecutar(guardar, "pasajero", { solicitudId: detalle.id, pasajeroId: pasajero ? pasajero.id : 0,
-                    usuarioPasajeroId: Number(usuario.value), fechaCheckIn: desde.value, fechaCheckOut: hasta.value || null },
-                    function () { abrirDetalle(detalle.id); });
+                var payload = {
+                    solicitudId: detalle.id,
+                    pasajeroId: pasajero ? pasajero.id : 0,
+                    usuarioPasajeroId: Number(usuario.value),
+                    fechaCheckIn: desde.value,
+                    fechaCheckOut: hasta.value || null
+                };
+                if (genero) payload.genero = genero.value;
+                ejecutar(guardar, "pasajero", payload, function () { abrirDetalle(detalle.id); });
             });
             d.inicializarSelectores(form);
             d.abrirPanel("Pasajero de solicitud " + detalle.id, form);
@@ -601,7 +614,22 @@ export function crearSolicitud(d) {
             var modulo = campo(form, "Pabellón", "modulo", "select");
             var piso = campo(form, "Módulo", "piso", "select");
             var busqueda = campo(form, "Buscar habitaciones", "busquedaHabitaciones", "search");
+            var filtroGenero = campo(form, "Género habitación", "filtroGeneroHab", "select");
+            llenar(filtroGenero, [
+                { id: "", nombre: "Todos" },
+                { id: "M", nombre: "Masculino" },
+                { id: "F", nombre: "Femenino" },
+                { id: "MIXTO", nombre: "Mixto" }
+            ]);
+            var soloCompatibles = campo(form, "Solo compatibles con el siguiente pasajero", "soloCompatibles", "checkbox", true);
             var habitaciones = resultado.habitaciones || [];
+            function etiquetaGeneroHabitacion(codigo) {
+                var c = normalizarCodigoSexo(codigo) || "MIXTO";
+                if (c === "M") return "Masculino";
+                if (c === "F") return "Femenino";
+                if (c === "O") return "Otros";
+                return "Mixto";
+            }
             function opcionesUnicas(lista, id, nombre) {
                 return Array.from(new Map(lista.map(function (h) { return [h[id], { id: h[id], nombre: h[nombre] }]; })).values());
             }
@@ -643,12 +671,12 @@ export function crearSolicitud(d) {
                 ocupacion.set(id, (ocupacion.get(id) || 0) + 1);
                 return true;
             }
+            var idsLote = new Set(pasajeros.map(function (p) { return p.id; }));
             function calcularOcupacion(seleccion) {
                 var ocupacion = new Map();
-                todosPasajeros.forEach(function (pasajero) {
-                    if (pasajero.habitacionId) {
-                        ocupacion.set(pasajero.habitacionId, (ocupacion.get(pasajero.habitacionId) || 0) + 1);
-                    }
+                (todosPasajeros || []).forEach(function (pasajero) {
+                    if (!pasajero.habitacionId || idsLote.has(pasajero.id)) return;
+                    ocupacion.set(pasajero.habitacionId, (ocupacion.get(pasajero.habitacionId) || 0) + 1);
                 });
                 for (var indice = 0; indice < seleccion.length; indice++) {
                     if (!aplicarOcupacion(ocupacion, seleccion[indice], pasajeros[indice])) return null;
@@ -756,10 +784,24 @@ export function crearSolicitud(d) {
                 lista.replaceChildren();
                 controlesHabitacion.clear();
                 var termino = normalizar(busqueda.value.trim());
+                var siguiente = pasajeros[seleccionadas.length];
                 var filtradas = habitaciones.filter(function (h) {
-                    return (!modulo.value || String(h.pabellonId) === modulo.value) &&
-                        (!piso.value || String(h.moduloId) === piso.value) &&
-                        normalizar(descripcionHabitacion(h)).includes(termino);
+                    if (modulo.value && String(h.pabellonId) !== modulo.value) return false;
+                    if (piso.value && String(h.moduloId) !== piso.value) return false;
+                    if (!normalizar(descripcionHabitacion(h)).includes(termino)) return false;
+                    if (filtroGenero.value) {
+                        var g = normalizarCodigoSexo(filtroGenero.value);
+                        var hs = normalizarCodigoSexo(h.sexo) || "MIXTO";
+                        if (g !== hs) return false;
+                    }
+                    if (soloCompatibles.checked && siguiente &&
+                        !sexoCompatiblePasajero(siguiente.genero, h.sexo)) return false;
+                    return true;
+                });
+                filtradas.sort(function (a, b) {
+                    if (!siguiente) return 0;
+                    return prioridadHabitacionParaPasajero(a, siguiente.genero) -
+                        prioridadHabitacionParaPasajero(b, siguiente.genero);
                 });
                 avisoVacio.hidden = filtradas.length > 0;
                 filtradas.forEach(function (h) {
@@ -787,6 +829,9 @@ export function crearSolicitud(d) {
                     nombre.textContent = h.habitacionName || "—";
                     var ubicacion = document.createElement("span");
                     ubicacion.textContent = [h.pabellonName, h.moduloName].filter(Boolean).join(" · ");
+                    var genero = document.createElement("span");
+                    genero.className = "habitacion-genero";
+                    genero.textContent = "Género: " + etiquetaGeneroHabitacion(h.sexo);
                     var disponibilidad = document.createElement("span");
                     disponibilidad.className = "habitacion-disponibilidad";
                     disponibilidad.setAttribute("aria-live", "polite");
@@ -798,7 +843,7 @@ export function crearSolicitud(d) {
                     var etiquetaDisponibilidad = document.createElement("span");
                     etiquetaDisponibilidad.textContent = " camas disponibles";
                     disponibilidad.append(cantidad, conector, total, etiquetaDisponibilidad);
-                    contenido.append(nombre, ubicacion, disponibilidad, controlCantidad);
+                    contenido.append(nombre, ubicacion, genero, disponibilidad, controlCantidad);
                     tarjeta.append(contenido);
                     lista.append(tarjeta);
                     controlesHabitacion.set(h.habitacionId, { input: input, menos: menos, mas: mas, disponibilidad: disponibilidad, cantidad: cantidad });
@@ -811,6 +856,8 @@ export function crearSolicitud(d) {
                 mostrarHabitaciones();
             });
             piso.addEventListener("change", mostrarHabitaciones);
+            filtroGenero.addEventListener("change", mostrarHabitaciones);
+            soloCompatibles.addEventListener("change", mostrarHabitaciones);
             busqueda.addEventListener("input", mostrarHabitaciones);
             busqueda.addEventListener("keydown", function (evento) {
                 if (evento.key === "Enter") evento.preventDefault();

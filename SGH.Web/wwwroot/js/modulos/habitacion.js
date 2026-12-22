@@ -519,38 +519,17 @@ export function crearHabitacion(dependencias) {
                 }),
                 dependencias.campo("banoId", "Baño", "select", [{ value: "", text: "—" }], { valor: fila && fila.banoId ? fila.banoId : "" }),
                 dependencias.campo("cantidadCamas", "N° camas", "number", [], { requerido: true, valor: fila ? fila.cantidadCamas : 1 }),
-                dependencias.campo("estado", "Estado", "select", estados, {
+                dependencias.campo("estado", "Estado habitación", "select", estados, {
                     sinVacio: estados.length > 0,
                     valor: estadoDefecto,
-                    deshabilitado: esAlta,
-                    soloLectura: esAlta
-                }),
-                dependencias.campo("minutosMin", "Minutos higienización", "number", [], { valor: 0 })
+                    deshabilitado: true,
+                    soloLectura: true
+                })
             ])
         ];
-        if (esAlta) {
-            seccionesFormulario.push(dependencias.seccion("Opciones", [
-                dependencias.campo("isReservable", "Reservable", "select", [
-                    { value: "1", text: "Sí" },
-                    { value: "0", text: "No" }
-                ], { valor: "1" }),
-                dependencias.campo("usoPorTurnos", "Uso por turnos", "select", [
-                    { value: "0", text: "No" },
-                    { value: "1", text: "Sí" }
-                ], { valor: "0" }),
-                dependencias.campo("usoExclusivo", "Uso exclusivo", "select", [
-                    { value: "0", text: "No" },
-                    { value: "1", text: "Sí" }
-                ], { valor: "0" })
-            ]));
-        }
         var form = dependencias.formulario(seccionesFormulario, "Guardar", true, function (datos) {
             var flagsUso = esAlta
-                ? {
-                    isReservable: datos.isReservable === "1",
-                    usoPorTurnos: datos.usoPorTurnos === "1",
-                    usoExclusivo: datos.usoExclusivo === "1"
-                }
+                ? { isReservable: true, usoPorTurnos: false, usoExclusivo: false }
                 : {
                     isReservable: !fila || fila.isReservable !== false,
                     usoPorTurnos: !!(fila && fila.permiteUsoPorTurnos),
@@ -565,12 +544,12 @@ export function crearHabitacion(dependencias) {
                 tipoInstalacionId: dependencias.numero(datos.tipoInstalacionId),
                 banoId: dependencias.numero(datos.banoId) || null,
                 cantidadCamas: dependencias.numero(datos.cantidadCamas) || 1,
-                estado: esAlta ? estadoDisponibleDefecto(catalogo) : datos.estado,
+                estado: esAlta ? estadoDisponibleDefecto(catalogo) : (fila ? fila.estado : estadoDisponibleDefecto(catalogo)),
                 isReservable: flagsUso.isReservable,
                 usoPorTurnos: flagsUso.usoPorTurnos,
                 usoExclusivo: flagsUso.usoExclusivo,
-                minutosMin: dependencias.numero(datos.minutosMin) || 0,
-                tiempoHigienizacionMin: dependencias.numero(datos.minutosMin) || 0
+                minutosMin: 0,
+                tiempoHigienizacionMin: 0
             };
             return mid(opcion, payload).then(function (resultado) {
                 if (dependencias.invalidarCatalogoHabitacion) dependencias.invalidarCatalogoHabitacion();
@@ -580,7 +559,9 @@ export function crearHabitacion(dependencias) {
                 dependencias.mostrarAviso("Habitación guardada.", "success");
             });
         });
-        enlazarPabellonModulo(form, catalogo, fila ? fila.pabellonId : null, fila ? fila.moduloId : null);
+        if (esAlta) {
+            enlazarPabellonModulo(form, catalogo, null, null);
+        }
         var sexoCampo = form.querySelector("[name='sexo']");
         function sincronizarBanosCompatibles(valorBano) {
             var sexo = sexoCampo ? sexoCampo.value : (fila ? fila.sexo : "");
@@ -599,6 +580,11 @@ export function crearHabitacion(dependencias) {
         });
         if (!esAlta && fila) {
             mid("obtener", { id: fila.id }).then(function (det) {
+                enlazarPabellonModulo(
+                    form,
+                    catalogo,
+                    det.pabellonId || fila.pabellonId || null,
+                    det.moduloId || fila.moduloId || null);
                 if (det.banoId) {
                     sincronizarBanosCompatibles(det.banoId).catch(function () { });
                 }
@@ -608,6 +594,11 @@ export function crearHabitacion(dependencias) {
                         tipoAloj.value = String(det.tipoInstalacionId);
                         dependencias.actualizarSelector(tipoAloj);
                     }
+                }
+                var estadoCampo = form.querySelector("[name='estado']");
+                if (estadoCampo && det.estado) {
+                    estadoCampo.value = det.estado;
+                    dependencias.actualizarSelector(estadoCampo);
                 }
             }).catch(function () { });
         }

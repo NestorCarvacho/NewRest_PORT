@@ -131,6 +131,14 @@ public sealed class MidHabitaciones(IGestionHabitaciones gestion, IPlanillaCamas
         var datos = LeerCuerpoHabitacion(filtro, sesion.UsuarioId, esAlta);
         if (datos is null)
             return EjecucionMid.Fallo(400, "Revise los datos del formulario.");
+        if (!esAlta)
+        {
+            var id = LecturaPeticion.Entero(filtro, "id");
+            var vigente = await gestion.ObtenerAsync(id, sesion.CampamentoId, cancellationToken);
+            if (vigente is null)
+                return EjecucionMid.Fallo(404, "La habitación no existe en el campamento.");
+            datos = datos with { IsActive = vigente.IsActive };
+        }
         var resultado = await gestion.GuardarAsync(
             datos, sesion.CampamentoId, sesion.EmpresaMandanteId, cancellationToken);
         if (!resultado.Exito)
