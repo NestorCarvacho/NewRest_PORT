@@ -56,7 +56,8 @@ BEGIN
             LEFT JOIN @Disponibles d ON d.habitacionId = p.HabitacionId
             WHERE p.SolicitudAlojamientoId = @SolicitudId
             GROUP BY p.HabitacionId, d.habitacionId, d.cantidadCamasDisponibles
-            HAVING d.habitacionId IS NULL OR COUNT(*) > d.cantidadCamasDisponibles)
+            HAVING (d.habitacionId IS NULL AND MAX(CASE WHEN ISNULL(p.UsuarioPasajeroId, 0) > 0 THEN 1 ELSE 0 END) = 0)
+                OR (d.habitacionId IS NOT NULL AND COUNT(*) > d.cantidadCamasDisponibles))
         BEGIN
             SET @Detalle51056 = NULL;
             SELECT TOP (1) @Detalle51056 = CASE
@@ -80,7 +81,8 @@ BEGIN
             LEFT JOIN dbo.Habitaciones h ON h.Id = p.HabitacionId
             WHERE p.SolicitudAlojamientoId = @SolicitudId
             GROUP BY p.HabitacionId, d.habitacionId, d.habitacionName, d.cantidadCamasDisponibles, h.Nombre
-            HAVING d.habitacionId IS NULL OR COUNT(*) > d.cantidadCamasDisponibles;
+            HAVING (d.habitacionId IS NULL AND MAX(CASE WHEN ISNULL(p.UsuarioPasajeroId, 0) > 0 THEN 1 ELSE 0 END) = 0)
+                OR (d.habitacionId IS NOT NULL AND COUNT(*) > d.cantidadCamasDisponibles);
 
             IF @Detalle51056 IS NULL OR @Detalle51056 = N''
                 SET @Detalle51056 = N'La disponibilidad de las habitaciones cambió. Revise las asignaciones antes de generar reservas.';

@@ -89,7 +89,15 @@ BEGIN
                   AND d.cantidadCamasDisponibles > (
                       SELECT COUNT(*) FROM dbo.PasajerosSolicitudAlojamiento p
                       WHERE p.SolicitudAlojamientoId = @SolicitudId AND p.HabitacionId = @HabitacionId))
-                THROW 51056, 'La habitación no está disponible para esta solicitud o no tiene camas disponibles.', 1;
+            BEGIN
+                IF NOT (
+                    EXISTS (
+                        SELECT 1 FROM dbo.PasajerosSolicitudAlojamiento p
+                        WHERE p.Id = @PasajeroId AND p.SolicitudAlojamientoId = @SolicitudId
+                          AND ISNULL(p.UsuarioPasajeroId, 0) > 0)
+                    AND NOT EXISTS (SELECT 1 FROM @Disponibles d WHERE d.habitacionId = @HabitacionId))
+                    THROW 51056, 'La habitación no está disponible para esta solicitud o no tiene camas disponibles.', 1;
+            END
 
             DECLARE @Ret int;
             EXEC dbo.SOL_AsignaHabitacionPasajeroSolicitudEmpresa

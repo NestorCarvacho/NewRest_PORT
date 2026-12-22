@@ -7,23 +7,20 @@ namespace SGH.Tests.Solicitud;
 public class AsignacionGeneracionTests
 {
     [Fact]
-    public void HabitacionPreasignadaFueraDeDisponiblesDevuelveMensajeClaro()
+    public void CupoSinPasajeroUsuarioRechazaHabitacionFueraDeListado()
     {
         var pasajeros = new List<PasajeroSolicitudDto>
         {
-            new(1, 99, "Nombre19001 Apellido91905", "100076683", "RUT", null, null,
-                "2026-01-01", null, 25, ".MOD-10 | MOD-10-PISO 2 | HAB-25", null, "M")
+            new(1, null, null, null, null, null, null,
+                "2026-01-01", null, 25, "HAB-25", null, null)
         };
         var disponibles = new List<HabitacionDisponibleSolicitudDto>
         {
-            new(1, ".MOD-01", 1, "MOD-1-PISO 1", 2, "HAB-2", 1, "Masculino", null, null, 0, 0, 1)
+            new(1, ".MOD-01", 1, "MOD-1", 2, "HAB-2", 1, "M", null, null, 0, 0, 1)
         };
-
         var mensaje = GestionSolicitudes.MensajeAsignacionesInvalidasParaGenerar(pasajeros, disponibles);
-
         Assert.NotNull(mensaje);
         Assert.Contains("HAB-25", mensaje);
-        Assert.Contains("Nombre19001", mensaje);
     }
 
     [Theory]

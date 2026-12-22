@@ -663,22 +663,29 @@ export function crearSolicitud(d) {
             var seleccionadas = [];
             var controlesHabitacion = new Map();
             var habitacionesPorId = new Map(habitaciones.map(function (h) { return [h.habitacionId, h]; }));
+            var grupoEmpresaId = detalle.areaEmpresaSolicitanteId;
+            function esPreasignadaPasajero(p) {
+                return Number(p.usuarioPasajeroId) > 0 && Number(p.habitacionId) > 0;
+            }
             var asignacionesFueraDeListado = (todosPasajeros || []).filter(function (p) {
-                return Number(p.habitacionId) > 0 && !habitacionesPorId.has(p.habitacionId);
+                return Number(p.habitacionId) > 0 && !habitacionesPorId.has(p.habitacionId) && !esPreasignadaPasajero(p);
             });
             if (asignacionesFueraDeListado.length) {
                 var avisoPreasign = document.createElement("p");
                 avisoPreasign.className = "solicitud-aviso solicitud-aviso-error";
                 avisoPreasign.setAttribute("role", "alert");
                 avisoPreasign.textContent =
-                    "Hay pasajeros con habitación que no está en el listado disponible para esta solicitud "
-                    + "(período o grupo empresa): "
+                    "Hay cupos con habitación que no está en el listado disponible para esta solicitud: "
                     + asignacionesFueraDeListado.map(function (p) {
-                        var quien = p.nombrePasajero || p.rut || ("cupo " + p.id);
-                        return quien + " → " + (p.habitacion || ("Id " + p.habitacionId));
+                        return (p.nombrePasajero || "cupo " + p.id) + " → " + (p.habitacion || ("Id " + p.habitacionId));
                     }).join("; ")
-                    + ". Desasígnelas en la solicitud y asigne una habitación de la lista (por ejemplo la que vea aquí abajo).";
+                    + ". Asigne un pasajero con habitación preasignada o elija una habitación de la lista.";
                 form.appendChild(avisoPreasign);
+            }
+            function prioridadOrigenHabitacion(h) {
+                if (h.esPreasignada) return 0;
+                if (Number(h.areaEmpresaContratista) === Number(grupoEmpresaId)) return 1;
+                return 2;
             }
             function aplicarOcupacion(ocupacion, id, pasajero) {
                 var anterior = pasajero.habitacionId;
@@ -818,6 +825,8 @@ export function crearSolicitud(d) {
                     return true;
                 });
                 filtradas.sort(function (a, b) {
+                    var origen = prioridadOrigenHabitacion(a) - prioridadOrigenHabitacion(b);
+                    if (origen !== 0) return origen;
                     if (!siguiente) return 0;
                     return prioridadHabitacionParaPasajero(a, siguiente.genero) -
                         prioridadHabitacionParaPasajero(b, siguiente.genero);
@@ -845,7 +854,7 @@ export function crearSolicitud(d) {
                     var contenido = document.createElement("span");
                     contenido.className = "habitacion-opcion-contenido";
                     var nombre = document.createElement("strong");
-                    nombre.textContent = h.habitacionName || "—";
+                    nombre.textContent = (h.esPreasignada ? "Preasignada · " : "") + (h.habitacionName || "—");
                     var ubicacion = document.createElement("span");
                     ubicacion.textContent = [h.pabellonName, h.moduloName].filter(Boolean).join(" · ");
                     var genero = document.createElement("span");

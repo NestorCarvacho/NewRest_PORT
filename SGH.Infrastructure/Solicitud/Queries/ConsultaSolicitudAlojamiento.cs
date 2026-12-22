@@ -3,6 +3,7 @@ using Dapper;
 using SGH.Application.Solicitud.DTOs;
 using SGH.Application.Solicitud.Interfaces;
 using SGH.Domain.Reserva;
+using SGH.Domain.Solicitud;
 using SGH.Infrastructure.Persistence;
 
 namespace SGH.Infrastructure.Solicitud.Queries;
@@ -13,11 +14,120 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
         int id, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken)
     {
         using var conexion = fabrica.Crear();
-        var filas = await conexion.QueryAsync<HabitacionDisponibleSolicitudDto>(new CommandDefinition(
+        var grupoId = await conexion.ExecuteScalarAsync<int?>(new CommandDefinition(
+            """
+            SELECT s.AreaEmpresaSolicitanteId
+            FROM dbo.SolicitudesAlojamiento AS s
+            WHERE s.Id = @id AND s.EmpresaMandanteId = @empresaMandanteId AND s.CampamentoId = @campamentoId
+            """,
+            new { id, empresaMandanteId, campamentoId },
+            cancellationToken: cancellationToken));
+        if (grupoId is null)
+            return [];
+
+        var filas = (await conexion.QueryAsync<HabitacionDisponibleSolicitudDto>(new CommandDefinition(
             "dbo.he_sp_solicitud_habitaciones_disponibles",
             new { SolicitudId = id, empresaMandanteId, campamentoId },
-            commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
-        return filas.AsList();
+            commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken))).ToList();
+
+        var baseLista = ReglasSolicitudAsignacion.FiltrarEmpresaOCampamento(
+            filas, grupoId.Value, h => h.AreaEmpresaContratista);
+
+        var pasajeros = await ListarPasajerosAsync(id, empresaMandanteId, campamentoId, cancellationToken);
+        var preasignadas = pasajeros
+            .Where(p => ReglasSolicitudAsignacion.EximeListadoDisponibles(p.UsuarioPasajeroId, p.HabitacionId))
+            .Select(p => p.HabitacionId!.Value)
+            .Distinct()
+            .ToHashSet();
+
+        var porId = baseLista.ToDictionary(h => h.HabitacionId);
+        foreach (var habitacionId in preasignadas)
+        {
+            if (porId.ContainsKey(habitacionId))
+            {
+                var actual = porId[habitacionId];
+                porId[habitacionId] = actual with { EsPreasignada = true };
+                continue;
+            }
+            var extra = await CargarHabitacionPreasignadaAsync(
+                conexion, habitacionId, campamentoId, grupoId.Value, cancellationToken);
+            if (extra is not null)
+                porId[habitacionId] = extra;
+        }
+
+        return porId.Values
+            .OrderBy(h => ReglasSolicitudAsignacion.PrioridadListado(h.EsPreasignada, h.AreaEmpresaContratista, grupoId.Value))
+            .ThenBy(h => h.PabellonName)
+            .ThenBy(h => h.ModuloName)
+            .ThenBy(h => h.HabitacionName)
+            .ToList();
+    }
+
+    private static async Task<HabitacionDisponibleSolicitudDto?> CargarHabitacionPreasignadaAsync(
+        IDbConnection conexion,
+        int habitacionId,
+        int campamentoId,
+        int grupoId,
+        CancellationToken cancellationToken)
+    {
+        var fila = await conexion.QuerySingleOrDefaultAsync<HabitacionPreasignadaFila>(new CommandDefinition(
+            """
+            SELECT
+                p.Id AS PabellonId,
+                p.Nombre AS PabellonName,
+                m.Id AS ModuloId,
+                m.Nombre AS ModuloName,
+                h.Id AS HabitacionId,
+                h.Nombre AS HabitacionName,
+                ISNULL((
+                    SELECT COUNT(*)
+                    FROM dbo.Camas AS c
+                    WHERE c.HabitacionId = h.Id AND c.IsActive = 1), h.CantidadCamas) AS TotalCamas,
+                h.Sexo,
+                CAST(NULL AS nvarchar(100)) AS TipoInstalacion,
+                sh.Nombre AS StandardHabitacion
+            FROM dbo.Habitaciones AS h
+            INNER JOIN dbo.Modulos AS m ON m.Id = h.ModuloId
+            INNER JOIN dbo.Pabellones AS p ON p.Id = m.PabellonId
+            LEFT JOIN dbo.StandardHabitaciones AS sh ON sh.Id = h.StandardHabitacionId
+            WHERE h.Id = @habitacionId
+              AND p.CampamentoId = @campamentoId
+              AND h.IsActive = 1
+            """,
+            new { habitacionId, campamentoId },
+            cancellationToken: cancellationToken));
+        if (fila is null)
+            return null;
+        var camas = Math.Max(1, fila.TotalCamas);
+        return new HabitacionDisponibleSolicitudDto(
+            fila.PabellonId,
+            fila.PabellonName,
+            fila.ModuloId,
+            fila.ModuloName,
+            fila.HabitacionId,
+            fila.HabitacionName,
+            camas,
+            fila.Sexo,
+            fila.TipoInstalacion,
+            fila.StandardHabitacion,
+            0,
+            0,
+            camas,
+            true);
+    }
+
+    private sealed class HabitacionPreasignadaFila
+    {
+        public int PabellonId { get; set; }
+        public string? PabellonName { get; set; }
+        public int ModuloId { get; set; }
+        public string? ModuloName { get; set; }
+        public int HabitacionId { get; set; }
+        public string? HabitacionName { get; set; }
+        public int TotalCamas { get; set; }
+        public string? Sexo { get; set; }
+        public string? TipoInstalacion { get; set; }
+        public string? StandardHabitacion { get; set; }
     }
 
     public async Task<IReadOnlyList<PasajeroSolicitudDto>> ListarPasajerosAsync(
