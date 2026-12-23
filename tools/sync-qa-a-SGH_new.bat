@@ -2,8 +2,8 @@
 setlocal EnableExtensions EnableDelayedExpansion
 
 rem ============================================================================
-rem  Sincroniza NewRest_PORT (rama fix/observaciones-qa-2026-12-10) hacia
-rem  francisco-palacios-newrest/SGH_new (rama fix/observaciones-qa-2026-12-11).
+rem  Sincroniza NewRest_PORT (rama cursor/observaciones-qa-2026-12-22-45b2) hacia
+rem  francisco-palacios-newrest/SGH_new (rama fix/observaciones-qa-2026-12-22).
 rem  Usar solo minusculas en DEST_BRANCH: en Windows dos ramas que solo difieren
 rem  en mayusculas rompen fetch/pull (origin/FIX/... vs origin/fix/...).
 rem
@@ -24,13 +24,13 @@ rem    set SYNC_WORK_DIR=...             rem obsoleto: usa SYNC_DEST_DIR=%SYNC_W
 rem    set SYNC_SKIP_PUSH=1              rem solo commit local, sin push
 rem    set SYNC_RUN_BUILD=1              rem dotnet build al final
 rem    set SYNC_RUN_PUBLISH=1            rem dotnet publish (implica build)
-rem    set SYNC_COMMIT_PIN=3d82ff2       rem fijar commit; omitir = ultimo de la rama fuente
+rem    set SYNC_COMMIT_PIN=9fa0295       rem fijar commit; omitir = ultimo de la rama fuente
 rem ============================================================================
 
-set "SOURCE_BRANCH=fix/observaciones-qa-2026-12-10"
-set "DEST_BRANCH=fix/observaciones-qa-2026-12-11"
+set "SOURCE_BRANCH=cursor/observaciones-qa-2026-12-22-45b2"
+set "DEST_BRANCH=fix/observaciones-qa-2026-12-22"
 set "DEST_REMOTE=https://github.com/francisco-palacios-newrest/SGH_new.git"
-rem Opcional: set SYNC_COMMIT_PIN=3d82ff2 para fijar un commit; si no, usa la punta de SOURCE_BRANCH
+rem Opcional: set SYNC_COMMIT_PIN=9fa0295 para fijar un commit; si no, usa la punta de SOURCE_BRANCH
 set "COMMIT_MSG_PREFIX=fix(qa): sync desde NewRest_PORT"
 
 if not defined SYNC_SOURCE_DIR set "SYNC_SOURCE_DIR=%USERPROFILE%\source\repos\NewRest_PORT"
@@ -145,6 +145,8 @@ if errorlevel 1 (
     echo [ERROR] tar -xf fallo.
     goto :fail
 )
+if exist ".cursor" rmdir /s /q ".cursor"
+if exist ".vs" rmdir /s /q ".vs"
 popd
 del /f /q "!ARCHIVE!"
 

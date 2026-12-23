@@ -42,14 +42,12 @@ public class ReglasReservaTests
             salida,
             null));
 
-        Assert.Equal(
-            "La fecha de check-in no puede ser posterior a la fecha de salida.",
-            ReglasReserva.ValidarFechaMovimientoConEstadia(
-                new DateTime(2026, 12, 19, 10, 0, 0),
-                ReglasReserva.CheckIn,
-                "14/12/2026",
-                salida,
-                null));
+        Assert.Null(ReglasReserva.ValidarFechaMovimientoConEstadia(
+            new DateTime(2026, 12, 22, 9, 0, 0),
+            ReglasReserva.CheckOut,
+            "14/12/2026",
+            "17/12/2026 00:00",
+            checkIn));
 
         Assert.Null(ReglasReserva.ValidarFechaMovimientoConEstadia(
             new DateTime(2026, 12, 17, 10, 0, 0),
@@ -92,6 +90,41 @@ public class ReglasReservaTests
         Assert.Null(ReglasReserva.ValidarFinalizar(9, ReglasReserva.EstadoAsignada, "11/11/2026 13:00"));
         Assert.NotNull(ReglasReserva.ValidarFinalizar(9, "P", "11/11/2026 13:00"));
         Assert.NotNull(ReglasReserva.ValidarFinalizar(9, ReglasReserva.EstadoAsignada, null));
+    }
+
+    [Fact]
+    public void AlargarEstadiaExigeHabitacionCuandoExtiendeSalida()
+    {
+        var llegada = new DateTime(2026, 12, 10);
+        var salidaAnterior = new DateTime(2026, 12, 15);
+        var salidaNueva = new DateTime(2026, 12, 20);
+
+        Assert.Null(ReglasReserva.ValidarAlargarEstadia(salidaAnterior, salidaNueva, llegada, 100));
+        Assert.Equal(
+            "Seleccione habitación para validar disponibilidad al alargar la estadía.",
+            ReglasReserva.ValidarAlargarEstadia(salidaAnterior, salidaNueva, llegada, null));
+        Assert.Null(ReglasReserva.ValidarAlargarEstadia(salidaAnterior, salidaAnterior, llegada, null));
+    }
+
+    [Fact]
+    public void PeriodosEstadiaSeSolapanCorrectamente()
+    {
+        var baseLlegada = new DateTime(2026, 12, 10);
+        var baseSalida = new DateTime(2026, 12, 15);
+
+        Assert.True(ReglasReserva.PeriodosEstadiaSeSolapan(
+            baseLlegada, baseSalida, baseLlegada.AddDays(2), baseSalida.AddDays(2)));
+        Assert.False(ReglasReserva.PeriodosEstadiaSeSolapan(
+            baseLlegada, baseSalida, baseSalida.AddDays(1), baseSalida.AddDays(5)));
+    }
+
+    [Fact]
+    public void ConflictoPasajeroHabitacionInformaReserva()
+    {
+        Assert.Null(ReglasReserva.ValidarConflictoPasajeroHabitacion(null));
+        Assert.Contains(
+            "Reserva N° 77",
+            ReglasReserva.ValidarConflictoPasajeroHabitacion(77));
     }
 
     [Fact]

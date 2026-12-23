@@ -1,5 +1,6 @@
 using System.Data;
 using Dapper;
+using Microsoft.Data.SqlClient;
 using SGH.Domain.Reserva;
 using SGH.Domain.Reserva.Entities;
 using SGH.Domain.Reserva.Interfaces;
@@ -116,6 +117,145 @@ public sealed class ConsultaReserva : IConsultaReserva
         return marca.Pertenece;
     }
 
+    public async Task<string?> ValidarCupoHabitacionAsync(
+        int reservaId,
+        int habitacionId,
+        DateTime fechaLlegada,
+        DateTime? fechaSalida,
+        int turnoId,
+        int empresaMandanteId,
+        int campamentoId,
+        CancellationToken cancellationToken)
+    {
+        using var conexion = _fabrica.Crear();
+        try
+        {
+            await conexion.ExecuteAsync(new CommandDefinition(
+                "he_sp_reserva_validar_cupo_habitacion",
+                new
+                {
+                    ReservaId = reservaId,
+                    HabitacionId = habitacionId,
+                    FechaLlegada = fechaLlegada,
+                    FechaSalida = fechaSalida,
+                    TurnoId = turnoId,
+                    EmpresaMandanteId = empresaMandanteId,
+                    CampamentoId = campamentoId
+                },
+                commandType: CommandType.StoredProcedure,
+                commandTimeout: 120,
+                cancellationToken: cancellationToken));
+            return null;
+        }
+        catch (SqlException ex) when (ex.Number is 51023 or 51024)
+        {
+            return string.IsNullOrWhiteSpace(ex.Message)
+                ? "La habitación no tiene camas disponibles para el periodo indicado."
+                : ex.Message;
+        }
+        catch (SqlException ex) when (ex.Number == 2812)
+        {
+            return await ValidarCupoHabitacionSimpleAsync(
+                conexion, reservaId, habitacionId, fechaLlegada, fechaSalida, cancellationToken);
+        }
+    }
+
+    public async Task<int?> BuscarConflictoPasajeroHabitacionAsync(
+        int reservaId,
+        int pasajeroId,
+        int habitacionId,
+        DateTime fechaLlegada,
+        DateTime? fechaSalida,
+        int campamentoId,
+        CancellationToken cancellationToken)
+    {
+        using var conexion = _fabrica.Crear();
+        try
+        {
+            var fila = await conexion.QueryFirstOrDefaultAsync<ConflictoPasajeroFila>(new CommandDefinition(
+                "he_sp_reserva_buscar_conflicto_pasajero",
+                new
+                {
+                    ReservaId = reservaId,
+                    PasajeroId = pasajeroId,
+                    HabitacionId = habitacionId,
+                    FechaLlegada = fechaLlegada,
+                    FechaSalida = fechaSalida,
+                    CampamentoId = campamentoId
+                },
+                commandType: CommandType.StoredProcedure,
+                commandTimeout: 60,
+                cancellationToken: cancellationToken));
+            return fila?.ReservaConflicto;
+        }
+        catch (SqlException ex) when (ex.Number == 2812)
+        {
+            var fila = await conexion.QueryFirstOrDefaultAsync<ConflictoPasajeroFila>(new CommandDefinition(
+                """
+                SELECT TOP 1 r.Id AS ReservaConflicto
+                FROM dbo.Reservas AS r WITH (NOLOCK)
+                WHERE r.CampamentoId = @CampamentoId
+                  AND r.PasajeroId = @PasajeroId
+                  AND r.HabitacionId = @HabitacionId
+                  AND r.Id <> @ReservaId
+                  AND r.Estado NOT IN ('N', 'F')
+                  AND CAST(@FechaLlegada AS date) <= CAST(ISNULL(r.FechaSalida, r.FechaLlegada) AS date)
+                  AND CAST(ISNULL(@FechaSalida, @FechaLlegada) AS date) >= CAST(r.FechaLlegada AS date)
+                """,
+                new
+                {
+                    ReservaId = reservaId,
+                    PasajeroId = pasajeroId,
+                    HabitacionId = habitacionId,
+                    FechaLlegada = fechaLlegada,
+                    FechaSalida = fechaSalida,
+                    CampamentoId = campamentoId
+                },
+                cancellationToken: cancellationToken));
+            return fila?.ReservaConflicto;
+        }
+    }
+
+    private static async Task<string?> ValidarCupoHabitacionSimpleAsync(
+        IDbConnection conexion,
+        int reservaId,
+        int habitacionId,
+        DateTime fechaLlegada,
+        DateTime? fechaSalida,
+        CancellationToken cancellationToken)
+    {
+        var conflicto = await conexion.ExecuteScalarAsync<int?>(new CommandDefinition(
+            """
+            SELECT CASE WHEN EXISTS (
+                SELECT 1
+                FROM dbo.Habitaciones AS h WITH (NOLOCK)
+                WHERE h.Id = @HabitacionId
+                  AND h.CantidadCamas IS NOT NULL
+                  AND (
+                      SELECT COUNT_BIG(1)
+                      FROM dbo.Reservas AS r2 WITH (NOLOCK)
+                      WHERE r2.HabitacionId = @HabitacionId
+                        AND r2.Id <> @ReservaId
+                        AND r2.Estado NOT IN ('N', 'F')
+                        AND r2.FechaLlegada <= ISNULL(@FechaSalida, @FechaLlegada)
+                        AND ISNULL(r2.FechaSalida, r2.FechaLlegada) >= @FechaLlegada
+                  ) >= h.CantidadCamas
+            ) THEN 1 ELSE 0 END
+            """,
+            new
+            {
+                HabitacionId = habitacionId,
+                ReservaId = reservaId,
+                FechaLlegada = fechaLlegada,
+                FechaSalida = fechaSalida
+            },
+            cancellationToken: cancellationToken));
+
+        return conflicto == 1
+            ? "La habitacion no tiene camas disponibles para el periodo indicado."
+            : null;
+    }
+
     private sealed class ReservaFila
     {
         public int Id { get; set; }
@@ -157,5 +297,10 @@ public sealed class ConsultaReserva : IConsultaReserva
         public int Id { get; set; }
         public string? Nombre { get; set; }
         public string? TipoTurno { get; set; }
+    }
+
+    private sealed class ConflictoPasajeroFila
+    {
+        public int? ReservaConflicto { get; set; }
     }
 }

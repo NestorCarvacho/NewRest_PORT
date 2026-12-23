@@ -84,7 +84,6 @@ export function crearEntornoBase() {
         destruirSelectores: interfazFormularios.destruirSelectores,
         destruirSelector: interfazFormularios.destruirSelector,
         actualizarSelector: interfazFormularios.actualizarSelector,
-        llenarSelect: interfazFormularios.llenarSelect,
         leerFormulario: interfazFormularios.leer,
         setEnlazarFormulario: function (fn) { enlazarFormulario = fn; }
     };

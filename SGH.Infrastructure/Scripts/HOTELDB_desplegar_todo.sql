@@ -1,6 +1,6 @@
 /*
   HOTELDB — despliegue SGH (un solo archivo)
-  Generado: 2026-12-14 — tools/generar-hotldb-desplegar-todo.py
+  Generado: 2026-12-10 — tools/generar-hotldb-desplegar-todo.py
   Base: HOTELDB (legado + procedimientos he_sp_*)
 
   SSMS: abrir este archivo, USE HOTELDB, ejecutar todo.
@@ -636,7 +636,6 @@ WHERE mp.PerfilId = @PerfilId
 ORDER BY m.Ubicacion, m.Orden, m.Nombre;
 GO
 
-
 /******************************************************************************
  * Navegacion/Persistence/002_menu_config_habitacion_bano.sql
  ******************************************************************************/
@@ -1192,7 +1191,9 @@ BEGIN
         h.Id,
         h.Nombre,
         h.Sexo,
+        ls.Descripcion AS SexoEtiqueta,
         h.Estado,
+        le.Descripcion AS EstadoEtiqueta,
         ISNULL((SELECT COUNT(*) FROM dbo.Camas AS c WITH (NOLOCK) WHERE c.HabitacionId = h.Id AND c.IsActive = 1), h.CantidadCamas) AS CantidadCamas,
         ISNULL((SELECT COUNT(*) FROM dbo.Camas AS c WITH (NOLOCK) WHERE c.HabitacionId = h.Id AND c.IsActive = 1 AND c.Habilitada = 1),
                CASE WHEN h.IsActive = 1 THEN h.CantidadCamas ELSE 0 END) AS CamasHabilitadas,
@@ -1205,21 +1206,15 @@ BEGIN
         h.BanoId,
         b.CodigoNombre AS BanoNombre,
         CAST(ISNULL(h.PermiteUsoPorTurnos, CASE WHEN h.MinutosMin > 0 OR h.MinutosMax > 0 THEN 1 ELSE 0 END) AS bit) AS PermiteUsoPorTurnos,
-        CAST(ISNULL(h.PermiteUsoExclusivo, CASE WHEN h.PersonasCantidadMax >= h.CantidadCamas AND h.CantidadCamas > 0 THEN 1 ELSE 0 END) AS bit) AS PermiteUsoExclusivo,
-        (
-            SELECT TOP 1 RTRIM(ISNULL(e.Nombre, N'')) + N' - ' + RTRIM(ISNULL(a.Nombre, N''))
-            FROM dbo.Reservas AS r WITH (NOLOCK)
-            INNER JOIN dbo.AreasEmpresa AS a WITH (NOLOCK) ON a.Id = r.AreaEmpresaContratistaId
-            INNER JOIN dbo.Empresas AS e WITH (NOLOCK) ON e.Id = a.EmpresaId
-            WHERE r.HabitacionId = h.Id
-              AND r.CampamentoId = @CampamentoId
-              AND r.Estado IN (N'A', N'P')
-            ORDER BY r.FechaLlegada DESC, r.Id DESC
-        ) AS GrupoEmpresa
+        CAST(ISNULL(h.PermiteUsoExclusivo, CASE WHEN h.PersonasCantidadMax >= h.CantidadCamas AND h.CantidadCamas > 0 THEN 1 ELSE 0 END) AS bit) AS PermiteUsoExclusivo
     FROM dbo.Habitaciones AS h WITH (NOLOCK)
     INNER JOIN dbo.Modulos AS m WITH (NOLOCK) ON m.Id = h.ModuloId
     INNER JOIN dbo.Pabellones AS p WITH (NOLOCK) ON p.Id = m.PabellonId
     LEFT JOIN dbo.Banos AS b WITH (NOLOCK) ON b.Id = h.BanoId
+    LEFT JOIN dbo.Listas AS ls WITH (NOLOCK)
+        ON ls.IdTabla = 11 AND ls.Tipo = N'Detalle' AND ls.Valor1 = h.Sexo
+    LEFT JOIN dbo.Listas AS le WITH (NOLOCK)
+        ON le.IdTabla = 8 AND le.Tipo = N'Detalle' AND le.Valor1 = h.Estado
     WHERE p.CampamentoId = @CampamentoId
       AND (@PabellonId = 0 OR p.Id = @PabellonId)
       AND (@ModuloId = 0 OR m.Id = @ModuloId)
@@ -1380,10 +1375,9 @@ BEGIN
             SELECT 1 FROM dbo.Banos AS b
             WHERE b.Id = @BanoId
               AND NOT (
-                    (UPPER(b.TipoSexo) = N'MIXTO' AND UPPER(@Sexo) IN (N'M', N'F', N'MIXTO', N'O', N'HOMBRE', N'MUJER', N'OTROS'))
-                    OR (UPPER(@Sexo) IN (N'O', N'MIXTO', N'OTROS') AND UPPER(b.TipoSexo) = N'MIXTO')
-                    OR (UPPER(b.TipoSexo) IN (N'HOMBRE', N'M') AND UPPER(@Sexo) IN (N'M', N'MIXTO', N'HOMBRE'))
-                    OR (UPPER(b.TipoSexo) IN (N'MUJER', N'F') AND UPPER(@Sexo) IN (N'F', N'MIXTO', N'MUJER'))
+                    b.TipoSexo IN ('MIXTO', 'M', 'F')
+                    OR (b.TipoSexo IN ('HOMBRE', 'M') AND @Sexo IN ('M', 'MIXTO', 'HOMBRE'))
+                    OR (b.TipoSexo IN ('MUJER', 'F') AND @Sexo IN ('F', 'MIXTO', 'MUJER'))
                   ))
         BEGIN
             SET @Mensaje = N'RN-02: El sexo de la habitación no es compatible con el baño.';

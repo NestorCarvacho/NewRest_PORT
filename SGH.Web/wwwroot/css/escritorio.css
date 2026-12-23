@@ -135,7 +135,7 @@ body.app-body {
   background: transparent;
   color: var(--gray);
   font: inherit;
-  font-size: 0.84rem;
+  font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -164,8 +164,8 @@ body.app-body {
 }
 
 .menu-boton-icono-fa {
-  width: 1.05rem;
-  font-size: 0.92rem;
+  width: 1.15rem;
+  font-size: 1rem;
   text-align: center;
   flex-shrink: 0;
   line-height: 1;
@@ -262,44 +262,40 @@ body.app-body {
 
 .menu-panel {
   display: flex;
-  gap: 1.15rem;
-  min-width: 14.5rem;
-  padding: 0.8rem 0.95rem 0.9rem;
+  gap: 1.5rem;
+  min-width: 16rem;
+  padding: 1rem 1.1rem 1.1rem;
   border: 1px solid var(--blizzard);
   border-radius: 0.9rem;
   background: var(--white);
   box-shadow: 0 16px 40px rgba(5, 5, 3, 0.12);
 }
 
-.menu-panel-multicolumna {
+.menu-panel-gestion {
   max-height: calc(100vh - var(--alto-menu) - 6rem);
   overflow-y: auto;
 }
 
 .menu-columna {
-  min-width: 9.25rem;
-  max-width: 13.5rem;
+  min-width: 10.5rem;
 }
 
 .menu-columna h2 {
-  margin: 0 0 0.35rem;
+  margin: 0 0 0.45rem;
   color: var(--burgundy);
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  letter-spacing: 0.01em;
-  line-height: 1.25;
 }
 
 .menu-columna button {
   display: block;
   width: 100%;
-  padding: 0.22rem 0;
+  padding: 0.32rem 0;
   border: 0;
   background: transparent;
   color: var(--gray);
   font: inherit;
-  font-size: 0.79rem;
-  line-height: 1.35;
+  font-size: 0.88rem;
   text-align: left;
   cursor: pointer;
 }
@@ -316,13 +312,12 @@ body.app-body {
 .menu-columna .menu-enlace {
   display: block;
   width: 100%;
-  padding: 0.22rem 0;
+  padding: 0.32rem 0;
   border: 0;
   background: transparent;
   color: var(--gray);
   font: inherit;
-  font-size: 0.79rem;
-  line-height: 1.35;
+  font-size: 0.88rem;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -452,7 +447,7 @@ body.app-body {
 
 .menu-modulos-bloque-titulo {
   margin: 0 0 0.35rem;
-  font-size: 0.78rem;
+  font-size: 0.86rem;
   font-weight: 650;
   color: var(--deep);
 }
@@ -475,7 +470,7 @@ body.app-body {
   background: transparent;
   color: var(--gray);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -624,8 +619,8 @@ body.menu-lateral-abierto {
   position: relative;
 }
 
-.exportar-desplegable-icono,
-.acciones-desplegable-icono {
+.exportar-desplegable-dispara::after {
+  content: "▾";
   margin-left: 0.35rem;
   font-size: 0.72rem;
   opacity: 0.85;
@@ -818,14 +813,6 @@ body.menu-lateral-abierto {
 .campo-error .select2-selection {
   border-color: var(--burgundy) !important;
   box-shadow: 0 0 0 2px rgb(101 28 50 / 12%);
-}
-
-.campo-rut-validacion {
-  display: block;
-  margin-top: 0.35rem;
-  font-size: 0.78rem;
-  font-weight: 650;
-  color: var(--burgundy);
 }
 
 .boton-primario,
@@ -1329,6 +1316,12 @@ div.dt-container table.dataTable tbody > tr > td:has(.celda-truncada[data-toolti
   display: inline-block;
 }
 
+.acciones-desplegable-dispara::after {
+  content: "▾";
+  margin-left: 0.35rem;
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
 
 .acciones-desplegable-panel {
   position: fixed;
@@ -1669,6 +1662,13 @@ html:not([data-tema="claro"]) .tabla-vacia {
   cursor: not-allowed;
 }
 
+html:not([data-tema="claro"]) input[type="date"]::-webkit-calendar-picker-indicator,
+html:not([data-tema="claro"]) input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+html:not([data-tema="claro"]) input[type="month"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.9;
+}
+
 @media (min-width: 900px) {
   .panel-lateral:has(.formulario-solicitud),
   .panel-lateral:has(.solicitud-detalle),
@@ -1830,18 +1830,28 @@ html:not([data-tema="claro"]) .tabla-vacia {
 
 .habitaciones-lista {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: 0.65rem;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+}
+
+@media (min-width: 640px) {
+  .habitaciones-lista {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .habitaciones-lista {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .habitacion-opcion {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.7rem;
+  display: block;
   min-width: 0;
-  padding: 0.85rem;
+  padding: 0.55rem 0.65rem;
   border: 1px solid var(--blizzard);
-  border-radius: 0.7rem;
+  border-radius: 0.55rem;
   background: #faf9f8;
 }
 
@@ -1856,19 +1866,25 @@ html:not([data-tema="claro"]) .tabla-vacia {
 
 .habitacion-opcion-contenido {
   display: grid;
-  gap: 0.3rem;
+  gap: 0.2rem;
   min-width: 0;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
+.habitacion-opcion-contenido strong {
+  font-size: 0.88rem;
+}
+
 .habitacion-opcion .campo-cantidad {
-  max-width: 11rem;
+  justify-self: start;
+  margin-top: 0.15rem;
 }
 
 .habitacion-opcion .campo-cantidad input {
-  width: 3rem;
-  height: 2.35rem;
+  width: 2.35rem;
+  height: 2rem;
   box-sizing: border-box;
   border: 1px solid var(--blizzard);
   border-radius: 0.6rem;
@@ -2066,6 +2082,23 @@ html:not([data-tema="claro"]) .importacion-resumen dt {
   margin: 0;
   color: var(--gray);
   font-size: 0.85rem;
+}
+
+.solicitud-aviso-error {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid rgba(180, 40, 40, 0.35);
+  background: rgba(180, 40, 40, 0.08);
+  color: #8b1a1a;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+html:not([data-tema="claro"]) .solicitud-aviso-error {
+  color: #ffb4b4;
+  background: rgba(255, 120, 120, 0.12);
+  border-color: rgba(255, 160, 160, 0.35);
 }
 
 .solicitud-pasajeros-cabecera {
@@ -2283,6 +2316,58 @@ html:not([data-tema="claro"]) .campo.campo-interruptor input[type="checkbox"]:no
 html:not([data-tema="claro"]) .campo.campo-interruptor input[type="checkbox"]:checked {
   border-color: #d98532;
   background: #d98532;
+}
+
+.panel-camas-habitacion .tarjeta-cama {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--borde-suave, rgba(0, 0, 0, 0.08));
+}
+
+.panel-camas-habitacion .tarjeta-cama-cuerpo {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.panel-camas-habitacion .tarjeta-cama-cuerpo p {
+  margin: 0 0 0.25rem;
+}
+
+.panel-camas-habitacion .tarjeta-cama-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.panel-camas-habitacion .plaza-cama-interruptor {
+  margin: 0;
+}
+
+.plaza-estado {
+  display: inline-block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.1rem 0.45rem;
+  border-radius: 4px;
+}
+
+.plaza-estado-activa {
+  color: #1a6b38;
+  background: rgba(26, 107, 56, 0.12);
+}
+
+.plaza-estado-inactiva {
+  color: #7a4d00;
+  background: rgba(122, 77, 0, 0.12);
+}
+
+.tarjeta-cama-inactiva .tarjeta-cama-cuerpo {
+  opacity: 0.92;
 }
 
 .campo > select.select2-hidden-accessible,

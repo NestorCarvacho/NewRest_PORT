@@ -3,6 +3,7 @@ using Dapper;
 using SGH.Application.Solicitud.DTOs;
 using SGH.Application.Solicitud.Interfaces;
 using SGH.Domain.Reserva;
+using SGH.Domain.Solicitud;
 using SGH.Infrastructure.Persistence;
 
 namespace SGH.Infrastructure.Solicitud.Queries;
@@ -13,11 +14,122 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
         int id, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken)
     {
         using var conexion = fabrica.Crear();
-        var filas = await conexion.QueryAsync<HabitacionDisponibleSolicitudDto>(new CommandDefinition(
+        var grupoId = await conexion.ExecuteScalarAsync<int?>(new CommandDefinition(
+            """
+            SELECT s.AreaEmpresaSolicitanteId
+            FROM dbo.SolicitudesAlojamiento AS s
+            WHERE s.Id = @id AND s.EmpresaMandanteId = @empresaMandanteId AND s.CampamentoId = @campamentoId
+            """,
+            new { id, empresaMandanteId, campamentoId },
+            cancellationToken: cancellationToken));
+        if (grupoId is null)
+            return [];
+
+        var filas = (await conexion.QueryAsync<HabitacionDisponibleSolicitudDto>(new CommandDefinition(
             "dbo.he_sp_solicitud_habitaciones_disponibles",
             new { SolicitudId = id, empresaMandanteId, campamentoId },
-            commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
-        return filas.AsList();
+            commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken))).ToList();
+
+        var baseLista = ReglasSolicitudAsignacion.FiltrarEmpresaOCampamento(
+            filas, grupoId.Value, h => h.AreaEmpresaContratista);
+
+        var pasajeros = await ListarPasajerosAsync(id, empresaMandanteId, campamentoId, cancellationToken);
+        var preasignadas = pasajeros
+            .Where(p => ReglasSolicitudAsignacion.EximeListadoDisponibles(p.UsuarioPasajeroId, p.HabitacionId))
+            .Select(p => p.HabitacionId!.Value)
+            .Distinct()
+            .ToHashSet();
+
+        var porId = baseLista.ToDictionary(h => h.HabitacionId);
+        foreach (var habitacionId in preasignadas)
+        {
+            if (porId.ContainsKey(habitacionId))
+            {
+                var actual = porId[habitacionId];
+                porId[habitacionId] = actual with { EsPreasignada = true };
+                continue;
+            }
+            var extra = await CargarHabitacionPreasignadaAsync(
+                conexion, habitacionId, campamentoId, grupoId.Value, cancellationToken);
+            if (extra is not null)
+                porId[habitacionId] = extra;
+        }
+
+        return porId.Values
+            .OrderBy(h => ReglasSolicitudAsignacion.PrioridadListado(h.EsPreasignada, h.AreaEmpresaContratista, grupoId.Value))
+            .ThenBy(h => h.PabellonName)
+            .ThenBy(h => h.ModuloName)
+            .ThenBy(h => h.HabitacionName)
+            .ToList();
+    }
+
+    private static async Task<HabitacionDisponibleSolicitudDto?> CargarHabitacionPreasignadaAsync(
+        IDbConnection conexion,
+        int habitacionId,
+        int campamentoId,
+        int grupoId,
+        CancellationToken cancellationToken)
+    {
+        var fila = await conexion.QuerySingleOrDefaultAsync<HabitacionPreasignadaFila>(new CommandDefinition(
+            """
+            SELECT
+                p.Id AS PabellonId,
+                p.Nombre AS PabellonName,
+                m.Id AS ModuloId,
+                m.Nombre AS ModuloName,
+                h.Id AS HabitacionId,
+                h.Nombre AS HabitacionName,
+                ISNULL((
+                    SELECT COUNT(*)
+                    FROM dbo.Camas AS c
+                    WHERE c.HabitacionId = h.Id AND c.IsActive = 1), h.CantidadCamas) AS TotalCamas,
+                h.Sexo,
+                CAST(NULL AS nvarchar(100)) AS TipoInstalacion,
+                sh.Nombre AS StandardHabitacion
+            FROM dbo.Habitaciones AS h
+            INNER JOIN dbo.Modulos AS m ON m.Id = h.ModuloId
+            INNER JOIN dbo.Pabellones AS p ON p.Id = m.PabellonId
+            LEFT JOIN dbo.StandardsHabitacion AS sh ON sh.Id = h.StandardHabitacionId
+            WHERE h.Id = @habitacionId
+              AND p.CampamentoId = @campamentoId
+              AND h.IsActive = 1
+            """,
+            new { habitacionId, campamentoId },
+            cancellationToken: cancellationToken));
+        if (fila is null)
+            return null;
+        var camas = Math.Max(1, fila.TotalCamas);
+        return new HabitacionDisponibleSolicitudDto(
+            fila.PabellonId,
+            fila.PabellonName,
+            fila.ModuloId,
+            fila.ModuloName,
+            fila.HabitacionId,
+            fila.HabitacionName,
+            camas,
+            fila.Sexo,
+            fila.TipoInstalacion,
+            fila.StandardHabitacion,
+            0,
+            0,
+            camas)
+        {
+            EsPreasignada = true
+        };
+    }
+
+    private sealed class HabitacionPreasignadaFila
+    {
+        public int PabellonId { get; set; }
+        public string? PabellonName { get; set; }
+        public int ModuloId { get; set; }
+        public string? ModuloName { get; set; }
+        public int HabitacionId { get; set; }
+        public string? HabitacionName { get; set; }
+        public int TotalCamas { get; set; }
+        public string? Sexo { get; set; }
+        public string? TipoInstalacion { get; set; }
+        public string? StandardHabitacion { get; set; }
     }
 
     public async Task<IReadOnlyList<PasajeroSolicitudDto>> ListarPasajerosAsync(
@@ -41,15 +153,7 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
             reservasPorPasajero.GetValueOrDefault(p.Id),
             p.UsuarioPasajeroId is > 0
                 ? generosPorUsuario.GetValueOrDefault(p.UsuarioPasajeroId.Value)
-                : NormalizarGeneroFila(p.Genero))).ToList();
-    }
-
-    private static string? NormalizarGeneroFila(string? genero)
-    {
-        if (string.IsNullOrWhiteSpace(genero))
-            return null;
-        var normalizado = genero.Trim().ToUpperInvariant();
-        return normalizado is "M" or "F" or "O" ? normalizado : null;
+                : NormalizarGeneroUsuario(p.Genero))).ToList();
     }
 
     private static async Task<IReadOnlyDictionary<int, string?>> CargarGenerosPasajerosAsync(
@@ -62,7 +166,16 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
             .Select(f => f.UsuarioPasajeroId!.Value)
             .Distinct()
             .ToArray();
-        if (ids.Length == 0)
+        return await CargarGenerosUsuariosAsync(conexion, empresaMandanteId, ids, cancellationToken);
+    }
+
+    private static async Task<IReadOnlyDictionary<int, string?>> CargarGenerosUsuariosAsync(
+        IDbConnection conexion,
+        int empresaMandanteId,
+        IReadOnlyCollection<int> ids,
+        CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0)
             return new Dictionary<int, string?>();
         var generos = await conexion.QueryAsync<GeneroUsuarioFila>(new CommandDefinition(
             """
@@ -74,7 +187,7 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
             cancellationToken: cancellationToken));
         return generos.ToDictionary(
             g => g.Id,
-            g => NormalizarGeneroFila(g.Genero));
+            g => NormalizarGeneroUsuario(g.Genero));
     }
 
     private sealed class ReservaPasajeroFila
@@ -176,7 +289,15 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
         using var multi = await conexion.QueryMultipleAsync(new CommandDefinition(
             "dbo.he_sp_solicitud_listar_catalogo", new { empresaMandanteId },
             commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
-        var grupos = (await multi.ReadAsync<GrupoSolicitudDto>()).AsList();
+        var grupos = (await multi.ReadAsync<GrupoSolicitudFila>())
+            .Select(fila => new GrupoSolicitudDto(
+                fila.Id,
+                fila.Nombre ?? "",
+                fila.EmpresaNombre,
+                fila.TurnoId,
+                fila.UnidadNegocioId,
+                fila.Contrato))
+            .ToList();
         var estados = (await multi.ReadAsync<EstadoSolicitudDto>()).AsList();
         var turnos = (await multi.ReadAsync<TurnoSolicitudDto>()).AsList()
             .Select(turno => turno with
@@ -187,18 +308,24 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
         multi.Dispose();
         if (grupoId != 0 && !grupos.Any(grupo => grupo.Id == grupoId))
             throw new ArgumentException("El grupo no corresponde a la empresa de la sesión.");
-        IReadOnlyList<OpcionSolicitudDto> solicitantes = Array.Empty<OpcionSolicitudDto>();
+        IReadOnlyList<SolicitanteCatalogoDto> solicitantes = Array.Empty<SolicitanteCatalogoDto>();
         if (grupoId > 0)
         {
-            var usuarios = await conexion.QueryAsync<UsuarioSolicitante>(new CommandDefinition(
+            var usuarios = (await conexion.QueryAsync<UsuarioSolicitante>(new CommandDefinition(
                 "dbo.USU_ObtieneUsuarios",
                 new
                 {
                     perfil = 2, empresaMandante = empresaMandanteId, empresaContratista = grupoId,
                     rut = "", nombre = "", apellidos = "", cargo = "", activo = 1, origen = "standard"
                 },
-                commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
-            solicitantes = usuarios.Select(u => new OpcionSolicitudDto(u.Id, $"{u.Nombre} {u.Apellidos}".Trim())).ToList();
+                commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken))).ToList();
+            var generosPorUsuario = await CargarGenerosUsuariosAsync(
+                conexion, empresaMandanteId, usuarios.Select(u => u.Id).ToArray(), cancellationToken);
+            solicitantes = usuarios.Select(u => new SolicitanteCatalogoDto(
+                u.Id,
+                $"{u.Nombre} {u.Apellidos}".Trim(),
+                generosPorUsuario.GetValueOrDefault(u.Id)
+                    ?? NormalizarGeneroUsuario(u.Genero))).ToList();
         }
         using var correos = await conexion.QueryMultipleAsync(new CommandDefinition(
             "dbo.he_sp_solicitud_contacto_correo",
@@ -219,11 +346,28 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
         public string? EmailCampamento { get; set; }
     }
 
+    private static string? NormalizarGeneroUsuario(string? genero)
+    {
+        if (string.IsNullOrWhiteSpace(genero))
+            return null;
+        var codigo = genero.Trim().ToUpperInvariant();
+        if (codigo is "M" or "F" or "O")
+            return codigo;
+        if (codigo is "HOMBRE" or "MASCULINO" or "MALE")
+            return "M";
+        if (codigo is "MUJER" or "FEMENINO" or "FEMALE")
+            return "F";
+        if (codigo is "OTRO" or "OTROS" or "OTHER")
+            return "O";
+        return null;
+    }
+
     private sealed class UsuarioSolicitante
     {
         public int Id { get; set; }
         public string? Nombre { get; set; }
         public string? Apellidos { get; set; }
+        public string? Genero { get; set; }
     }
 
     public async Task<CatalogoOrganizacionSolicitudDto> OrganizacionAsync(
@@ -282,5 +426,16 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
         public string? DepartamentoNombre { get; set; }
         public string? NumeroContrato { get; set; }
         public bool? ReservaVisita { get; set; }
+    }
+
+    /// <summary>Fila Dapper del catálogo de grupos (5 o 6 columnas según versión del SP).</summary>
+    private sealed class GrupoSolicitudFila
+    {
+        public int Id { get; set; }
+        public string? Nombre { get; set; }
+        public string? EmpresaNombre { get; set; }
+        public int? TurnoId { get; set; }
+        public int? UnidadNegocioId { get; set; }
+        public string? Contrato { get; set; }
     }
 }

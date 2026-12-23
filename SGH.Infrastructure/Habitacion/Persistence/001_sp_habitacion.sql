@@ -18,7 +18,9 @@ BEGIN
         h.Id,
         h.Nombre,
         h.Sexo,
+        ls.Descripcion AS SexoEtiqueta,
         h.Estado,
+        le.Descripcion AS EstadoEtiqueta,
         ISNULL((SELECT COUNT(*) FROM dbo.Camas AS c WITH (NOLOCK) WHERE c.HabitacionId = h.Id AND c.IsActive = 1), h.CantidadCamas) AS CantidadCamas,
         ISNULL((SELECT COUNT(*) FROM dbo.Camas AS c WITH (NOLOCK) WHERE c.HabitacionId = h.Id AND c.IsActive = 1 AND c.Habilitada = 1),
                CASE WHEN h.IsActive = 1 THEN h.CantidadCamas ELSE 0 END) AS CamasHabilitadas,
@@ -46,6 +48,10 @@ BEGIN
     INNER JOIN dbo.Modulos AS m WITH (NOLOCK) ON m.Id = h.ModuloId
     INNER JOIN dbo.Pabellones AS p WITH (NOLOCK) ON p.Id = m.PabellonId
     LEFT JOIN dbo.Banos AS b WITH (NOLOCK) ON b.Id = h.BanoId
+    LEFT JOIN dbo.Listas AS ls WITH (NOLOCK)
+        ON ls.IdTabla = 11 AND ls.Tipo = N'Detalle' AND ls.Valor1 = h.Sexo
+    LEFT JOIN dbo.Listas AS le WITH (NOLOCK)
+        ON le.IdTabla = 8 AND le.Tipo = N'Detalle' AND le.Valor1 = h.Estado
     WHERE p.CampamentoId = @CampamentoId
       AND (@PabellonId = 0 OR p.Id = @PabellonId)
       AND (@ModuloId = 0 OR m.Id = @ModuloId)
@@ -287,6 +293,19 @@ BEGIN
           AND OBJECT_ID(s.base_object_name) IS NULL)
         SET @UsarNativo = 1;
 
+    /* QA / entornos sin permiso en HOTELDB_FILES: no llamar al legado (evita error 916). */
+    IF @UsarNativo = 0
+    BEGIN
+        DECLARE @FilesDb sysname = N'HOTELDB_FILES';
+        SELECT TOP 1 @FilesDb = NULLIF(PARSENAME(s.base_object_name, 3), N'')
+        FROM sys.synonyms AS s
+        WHERE s.name = N'HabitacionFiles'
+          AND SCHEMA_NAME(s.schema_id) = N'files';
+
+        IF @FilesDb IS NOT NULL AND HAS_DBACCESS(@FilesDb) = 0
+            SET @UsarNativo = 1;
+    END
+
     IF @UsarNativo = 0
     BEGIN
         BEGIN TRY
@@ -508,6 +527,7 @@ BEGIN
     BEGIN
         UPDATE dbo.Habitaciones
         SET ModuloId = CASE WHEN @ModuloId > 0 THEN @ModuloId ELSE ModuloId END,
+            CantidadCamas = @CantidadCamas,
             BanoId = @BanoId,
             PermiteUsoExclusivo = @PermiteUsoExclusivo,
             PermiteUsoPorTurnos = @PermiteUsoPorTurnos,

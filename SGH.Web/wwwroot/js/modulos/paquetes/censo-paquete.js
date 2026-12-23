@@ -17,6 +17,7 @@ function etiquetaCampoSimple(etiqueta, control) {
 export function instalarCenso(base) {
     var censo = crearCenso({
         obtenerCatalogo: base.catalogos.obtenerCenso,
+        obtenerCatalogoHabitacion: base.catalogos.obtenerHabitacion,
         campo: base.campo,
         aOpcion: base.aOpcion,
         fechaActual: base.fechaActual,

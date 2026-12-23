@@ -54,28 +54,6 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<MidHabitaciones>();
         services.AddScoped<IServicioMenuPerfil, ServicioMenuPerfil>();
         services.AddScoped<IFinalizarMasivoReserva, FinalizarMasivoReserva>();
-        services.AddScoped<MidUsuarios>();
-        services.AddScoped<MidPerfilesAdmin>();
-        services.AddScoped<MidPerfilesUsuario>();
-        services.AddScoped<MidMenusAdmin>();
-        services.AddScoped<MidPoliticasAdmin>();
-        services.AddScoped<MidListas>();
-        services.AddScoped<MidUnidadesNegocio>();
-        services.AddScoped<MidEmpresas>();
-        services.AddScoped<MidMatrizEmpresas>();
-        services.AddScoped<MidDivisiones>();
-        services.AddScoped<MidDepartamentos>();
-        services.AddScoped<MidAreasEmpresa>();
-        services.AddScoped<MidCampamentos>();
-        services.AddScoped<MidPabellones>();
-        services.AddScoped<MidTiposModulo>();
-        services.AddScoped<MidStandardsHabitacion>();
-        services.AddScoped<MidModulos>();
-        services.AddScoped<MidTurnos>();
-        services.AddScoped<MidPrecios>();
-        services.AddScoped<MidPlantillasUbicacion>();
-        services.AddScoped<MidActivos>();
-        services.AddScoped<MidCatalogos>();
         return services;
     }
 }

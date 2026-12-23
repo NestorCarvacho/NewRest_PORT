@@ -21,7 +21,7 @@ BEGIN
             @LockOwner = 'Transaction', @LockTimeout = 10000;
         IF @Bloqueo < 0
             THROW 51055, 'No se pudo bloquear la generación de reservas. Intente nuevamente.', 1;
-        DECLARE @Estado nvarchar(450), @ConTurno bit, @TurnoId int;
+        DECLARE @Estado nvarchar(450), @ConTurno bit, @TurnoId int, @Detalle51056 nvarchar(500);
         SELECT @Estado = Estado, @ConTurno = ConSistemaTurno, @TurnoId = TurnoId
         FROM dbo.SolicitudesAlojamiento WITH (UPDLOCK, HOLDLOCK)
         WHERE Id = @SolicitudId AND EmpresaMandanteId = @EmpresaMandanteId AND CampamentoId = @CampamentoId;
@@ -56,8 +56,39 @@ BEGIN
             LEFT JOIN @Disponibles d ON d.habitacionId = p.HabitacionId
             WHERE p.SolicitudAlojamientoId = @SolicitudId
             GROUP BY p.HabitacionId, d.habitacionId, d.cantidadCamasDisponibles
-            HAVING d.habitacionId IS NULL OR COUNT(*) > d.cantidadCamasDisponibles)
-            THROW 51056, 'La disponibilidad de las habitaciones cambió. Revise las asignaciones antes de generar reservas.', 1;
+            HAVING (d.habitacionId IS NULL AND MAX(CASE WHEN ISNULL(p.UsuarioPasajeroId, 0) > 0 THEN 1 ELSE 0 END) = 0)
+                OR (d.habitacionId IS NOT NULL AND COUNT(*) > d.cantidadCamasDisponibles))
+        BEGIN
+            SET @Detalle51056 = NULL;
+            SELECT TOP (1) @Detalle51056 = CASE
+                WHEN d.habitacionId IS NULL THEN
+                    CONCAT(
+                        N'La habitación asignada ',
+                        COALESCE(NULLIF(LTRIM(RTRIM(h.Nombre)), N''), CONCAT(N'Id ', p.HabitacionId)),
+                        N' no está disponible para el período o grupo de esta solicitud. Desasígnela y elija una habitación del listado de asignación.')
+                ELSE
+                    CONCAT(
+                        N'La habitación ',
+                        COALESCE(d.habitacionName, CONCAT(N'Id ', p.HabitacionId)),
+                        N' no tiene cupo suficiente (',
+                        CAST(COUNT(*) AS nvarchar(10)),
+                        N' pasajero(s) asignados, ',
+                        CAST(d.cantidadCamasDisponibles AS nvarchar(10)),
+                        N' cama(s) disponibles).')
+            END
+            FROM dbo.PasajerosSolicitudAlojamiento p
+            LEFT JOIN @Disponibles d ON d.habitacionId = p.HabitacionId
+            LEFT JOIN dbo.Habitaciones h ON h.Id = p.HabitacionId
+            WHERE p.SolicitudAlojamientoId = @SolicitudId
+            GROUP BY p.HabitacionId, d.habitacionId, d.habitacionName, d.cantidadCamasDisponibles, h.Nombre
+            HAVING (d.habitacionId IS NULL AND MAX(CASE WHEN ISNULL(p.UsuarioPasajeroId, 0) > 0 THEN 1 ELSE 0 END) = 0)
+                OR (d.habitacionId IS NOT NULL AND COUNT(*) > d.cantidadCamasDisponibles);
+
+            IF @Detalle51056 IS NULL OR @Detalle51056 = N''
+                SET @Detalle51056 = N'La disponibilidad de las habitaciones cambió. Revise las asignaciones antes de generar reservas.';
+
+            ;THROW 51056, @Detalle51056, 1;
+        END
 
         UPDATE r
         SET r.FechaSalida = COALESCE(r.FechaSalida, r.CheckOut),

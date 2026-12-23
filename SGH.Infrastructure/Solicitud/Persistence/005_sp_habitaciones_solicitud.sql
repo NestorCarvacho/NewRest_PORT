@@ -18,10 +18,22 @@ BEGIN
     WHERE s.Id = @SolicitudId AND s.EmpresaMandanteId = @EmpresaMandanteId AND s.CampamentoId = @CampamentoId;
     IF @Grupo IS NULL
         THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;
-    EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
-        @grupoEmpresa = @Grupo, @empresaContratista = @Empresa, @modulo = 0, @piso = 0,
-        @habitacion = 0, @fechaLlegada = @Desde, @fechaSalida = @Hasta,
-        @EmpresaMandante = @EmpresaMandanteId, @Campamento = @CampamentoId;
+
+    IF EXISTS (
+        SELECT 1
+        FROM sys.parameters AS p
+        WHERE p.object_id = OBJECT_ID(N'dbo.HAB_ObtieneHabitacionesDisponiblesV2', N'P')
+          AND p.name = N'@solicitudEmpresaId')
+        EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
+            @grupoEmpresa = @Grupo, @empresaContratista = @Empresa, @modulo = 0, @piso = 0,
+            @habitacion = 0, @fechaLlegada = @Desde, @fechaSalida = @Hasta,
+            @EmpresaMandante = @EmpresaMandanteId, @Campamento = @CampamentoId,
+            @solicitudEmpresaId = @SolicitudId;
+    ELSE
+        EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
+            @grupoEmpresa = @Grupo, @empresaContratista = @Empresa, @modulo = 0, @piso = 0,
+            @habitacion = 0, @fechaLlegada = @Desde, @fechaSalida = @Hasta,
+            @EmpresaMandante = @EmpresaMandanteId, @Campamento = @CampamentoId;
 END
 GO
 
@@ -77,7 +89,15 @@ BEGIN
                   AND d.cantidadCamasDisponibles > (
                       SELECT COUNT(*) FROM dbo.PasajerosSolicitudAlojamiento p
                       WHERE p.SolicitudAlojamientoId = @SolicitudId AND p.HabitacionId = @HabitacionId))
-                THROW 51056, 'La habitación no está disponible para esta solicitud o no tiene camas disponibles.', 1;
+            BEGIN
+                IF NOT (
+                    EXISTS (
+                        SELECT 1 FROM dbo.PasajerosSolicitudAlojamiento p
+                        WHERE p.Id = @PasajeroId AND p.SolicitudAlojamientoId = @SolicitudId
+                          AND ISNULL(p.UsuarioPasajeroId, 0) > 0)
+                    AND NOT EXISTS (SELECT 1 FROM @Disponibles d WHERE d.habitacionId = @HabitacionId))
+                    THROW 51056, 'La habitación no está disponible para esta solicitud o no tiene camas disponibles.', 1;
+            END
 
             DECLARE @Ret int;
             EXEC dbo.SOL_AsignaHabitacionPasajeroSolicitudEmpresa

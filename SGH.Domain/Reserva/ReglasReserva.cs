@@ -71,14 +71,8 @@ public static class ReglasReserva
         if (operacion == CheckIn && salida.HasValue && diaMovimiento > salida.Value.Date)
             return "La fecha de check-in no puede ser posterior a la fecha de salida.";
 
-        if (operacion == CheckOut)
-        {
-            if (checkIn.HasValue && diaMovimiento < checkIn.Value.Date)
-                return "La fecha de check-out no puede ser anterior al check-in.";
-
-            if (salida.HasValue && diaMovimiento > salida.Value.Date)
-                return "La fecha de check-out no puede ser posterior a la fecha de salida.";
-        }
+        if (operacion == CheckOut && checkIn.HasValue && diaMovimiento < checkIn.Value.Date)
+            return "La fecha de check-out no puede ser anterior al check-in.";
 
         return null;
     }
@@ -107,7 +101,7 @@ public static class ReglasReserva
         if (nueva.Date < fechaLlegada.Date)
             return "Fecha Salida debe ser mayor o igual a la fecha de Llegada";
 
-        var extiende = !fechaSalidaAnterior.HasValue || nueva > fechaSalidaAnterior.Value;
+        var extiende = !fechaSalidaAnterior.HasValue || nueva.Date > fechaSalidaAnterior.Value.Date;
         if (!extiende)
             return null;
 
@@ -115,6 +109,28 @@ public static class ReglasReserva
             return "Seleccione habitación para validar disponibilidad al alargar la estadía.";
 
         return null;
+    }
+
+    public static bool EstadoPermiteSolapamientoPasajero(string? estadoNumero) =>
+        estadoNumero is EstadoPendiente or EstadoAsignada;
+
+    public static bool PeriodosEstadiaSeSolapan(
+        DateTime llegadaA,
+        DateTime? salidaA,
+        DateTime llegadaB,
+        DateTime? salidaB)
+    {
+        var finA = (salidaA ?? llegadaA).Date;
+        var finB = (salidaB ?? llegadaB).Date;
+        return llegadaA.Date <= finB && llegadaB.Date <= finA;
+    }
+
+    public static string? ValidarConflictoPasajeroHabitacion(int? reservaConflictoId)
+    {
+        if (reservaConflictoId is not > 0)
+            return null;
+
+        return $"El pasajero ya tiene una reserva activa en la misma habitación y periodo. Reserva N° {reservaConflictoId}.";
     }
 
     public static string? ValidarEditar(string? estado)

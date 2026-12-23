@@ -86,51 +86,6 @@ export function crearPanelModulo(dependencias) {
                 if (!dependencias.movimientosReserva || !dependencias.movimientosReserva.movimientoMasivo) return;
                 dependencias.movimientosReserva.movimientoMasivo(nodo);
             },
-            "nuevo-usuario": function () {
-                if (dependencias.usuarios && dependencias.usuarios.abrirNuevo) dependencias.usuarios.abrirNuevo();
-            },
-            "nueva-empresa": function () {
-                if (dependencias.empresas && dependencias.empresas.abrirNuevo) dependencias.empresas.abrirNuevo();
-            },
-            "nuevo-item-lista": function () {
-                if (dependencias.listas && dependencias.listas.abrirNuevo) dependencias.listas.abrirNuevo();
-            },
-            "nueva-unidad-negocio": function () {
-                if (dependencias.unidadesNegocio && dependencias.unidadesNegocio.abrirNuevo) dependencias.unidadesNegocio.abrirNuevo();
-            },
-            "nueva-division": function () {
-                if (dependencias.divisiones && dependencias.divisiones.abrirNuevo) dependencias.divisiones.abrirNuevo();
-            },
-            "nuevo-departamento": function () {
-                if (dependencias.departamentos && dependencias.departamentos.abrirNuevo) dependencias.departamentos.abrirNuevo();
-            },
-            "nueva-area-empresa": function () {
-                if (dependencias.areasEmpresa && dependencias.areasEmpresa.abrirNuevo) dependencias.areasEmpresa.abrirNuevo();
-            },
-            "nuevo-campamento": function () {
-                if (dependencias.campamentos && dependencias.campamentos.abrirNuevo) dependencias.campamentos.abrirNuevo();
-            },
-            "nuevo-pabellon": function () {
-                if (dependencias.pabellones && dependencias.pabellones.abrirNuevo) dependencias.pabellones.abrirNuevo();
-            },
-            "nuevo-tipo-modulo": function () {
-                if (dependencias.tiposModulo && dependencias.tiposModulo.abrirNuevo) dependencias.tiposModulo.abrirNuevo();
-            },
-            "nuevo-standard-habitacion": function () {
-                if (dependencias.standardsHabitacion && dependencias.standardsHabitacion.abrirNuevo) {
-                    dependencias.standardsHabitacion.abrirNuevo();
-                }
-            },
-            "nuevo-modulo": function () {
-                if (dependencias.modulosFisicos && dependencias.modulosFisicos.abrirNuevo) {
-                    dependencias.modulosFisicos.abrirNuevo();
-                }
-            },
-            "nuevo-perfil": function () {
-                if (dependencias.perfilesAdmin && dependencias.perfilesAdmin.abrirNuevo) {
-                    dependencias.perfilesAdmin.abrirNuevo();
-                }
-            },
             "anular-masivo": function () {
                 if (!dependencias.movimientosReserva || !dependencias.movimientosReserva.anularMasivo) return;
                 dependencias.movimientosReserva.anularMasivo(nodo);
@@ -169,18 +124,6 @@ export function crearPanelModulo(dependencias) {
         nodo.hidden = true;
         nodo._filtro = modulo.filtroInicial();
         enlazarBarra(nodo, id, modulo);
-        if (id === "listasmaestras" && dependencias.listas && dependencias.listas.alMontarPanel) {
-            dependencias.listas.alMontarPanel(nodo);
-        }
-        if (id === "listasmaestras" && nodo._filtro && nodo._filtro.idTabla == null) {
-            var idInicial = parseInt(nodo.dataset.idTablaInicial || "2", 10);
-            nodo._filtro.idTabla = idInicial > 0 ? idInicial : 2;
-        }
-        if (id === "perfilesadmin") {
-            import("/Seguridad/Js/menus-perfil-editor.js").then(function (mod) {
-                if (mod.iniciarMenusPerfilEditor) mod.iniciarMenusPerfilEditor(nodo);
-            }).catch(function () { });
-        }
         if (id === "misCensos" && typeof dependencias.enlazarVistaMisCensosQr === "function") {
             dependencias.enlazarVistaMisCensosQr(nodo, {
                 recargarModulo: function () {

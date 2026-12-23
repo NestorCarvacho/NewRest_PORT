@@ -70,7 +70,8 @@ public sealed class ComandoSolicitudAlojamiento : IComandoSolicitudAlojamiento
             ("@SolicitudId", pasajero.SolicitudId), ("@PasajeroId", pasajero.PasajeroId),
             ("@UsuarioPasajeroId", pasajero.UsuarioPasajeroId), ("@EmpresaMandanteId", pasajero.EmpresaMandanteId),
             ("@CampamentoId", pasajero.CampamentoId), ("@UsuarioId", pasajero.UsuarioId),
-            ("@FechaCheckIn", pasajero.FechaCheckIn), ("@FechaCheckOut", pasajero.FechaCheckOut));
+            ("@FechaCheckIn", pasajero.FechaCheckIn), ("@FechaCheckOut", pasajero.FechaCheckOut),
+            ("@Genero", string.IsNullOrWhiteSpace(pasajero.Genero) ? null : pasajero.Genero.Trim().ToUpperInvariant()));
         return id > 0 ? id : throw new InvalidOperationException("El procedimiento no devolvió un identificador de pasajero válido.");
     }
 

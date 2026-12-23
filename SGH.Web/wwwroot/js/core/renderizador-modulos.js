@@ -6,21 +6,6 @@ export function crearRenderizadorModulos(dependencias) {
         if (modo === "habitaciones" || modo === "banos" || modo === "tiposcama") {
             return dependencias.habitacion.fila(filaOrigen, modo);
         }
-        if (modo === "empresas" && dependencias.empresas) return dependencias.empresas.fila(filaOrigen);
-        if (modo === "listasmaestras" && dependencias.listas) return dependencias.listas.fila(filaOrigen);
-        if (modo === "unidadesnegocio" && dependencias.unidadesNegocio) return dependencias.unidadesNegocio.fila(filaOrigen);
-        if (modo === "divisiones" && dependencias.divisiones) return dependencias.divisiones.fila(filaOrigen);
-        if (modo === "departamentos" && dependencias.departamentos) return dependencias.departamentos.fila(filaOrigen);
-        if (modo === "campamentos" && dependencias.campamentos) return dependencias.campamentos.fila(filaOrigen);
-        if (modo === "pabellones" && dependencias.pabellones) return dependencias.pabellones.fila(filaOrigen);
-        if (modo === "tiposmodulo" && dependencias.tiposModulo) return dependencias.tiposModulo.fila(filaOrigen);
-        if (modo === "standardshabitacion" && dependencias.standardsHabitacion) {
-            return dependencias.standardsHabitacion.fila(filaOrigen);
-        }
-        if (modo === "modulos" && dependencias.modulosFisicos) return dependencias.modulosFisicos.fila(filaOrigen);
-        if (modo === "areasempresa" && dependencias.areasEmpresa) return dependencias.areasEmpresa.fila(filaOrigen);
-        if (modo === "matrizempresas" && dependencias.matrizEmpresas) return dependencias.matrizEmpresas.fila(filaOrigen);
-        if (modo === "perfilesadmin" && dependencias.perfilesAdmin) return dependencias.perfilesAdmin.fila(filaOrigen);
         return dependencias.reserva.fila(filaOrigen);
     }
 
@@ -30,22 +15,6 @@ export function crearRenderizadorModulos(dependencias) {
         if (modo === "habitaciones" || modo === "banos" || modo === "tiposcama") {
             return dependencias.habitacion.columnas(modo, dependencias.movimientosHabitacion.crearAcciones);
         }
-        if (modo === "usuarios" && dependencias.usuarios) return dependencias.usuarios.columnas();
-        if (modo === "empresas" && dependencias.empresas) return dependencias.empresas.columnas();
-        if (modo === "listasmaestras" && dependencias.listas) return dependencias.listas.columnas();
-        if (modo === "unidadesnegocio" && dependencias.unidadesNegocio) return dependencias.unidadesNegocio.columnas();
-        if (modo === "divisiones" && dependencias.divisiones) return dependencias.divisiones.columnas();
-        if (modo === "departamentos" && dependencias.departamentos) return dependencias.departamentos.columnas();
-        if (modo === "campamentos" && dependencias.campamentos) return dependencias.campamentos.columnas();
-        if (modo === "pabellones" && dependencias.pabellones) return dependencias.pabellones.columnas();
-        if (modo === "tiposmodulo" && dependencias.tiposModulo) return dependencias.tiposModulo.columnas();
-        if (modo === "standardshabitacion" && dependencias.standardsHabitacion) {
-            return dependencias.standardsHabitacion.columnas();
-        }
-        if (modo === "modulos" && dependencias.modulosFisicos) return dependencias.modulosFisicos.columnas();
-        if (modo === "areasempresa" && dependencias.areasEmpresa) return dependencias.areasEmpresa.columnas();
-        if (modo === "matrizempresas" && dependencias.matrizEmpresas) return dependencias.matrizEmpresas.columnas();
-        if (modo === "perfilesadmin" && dependencias.perfilesAdmin) return dependencias.perfilesAdmin.columnas();
         return dependencias.reserva.columnas(modo, dependencias.movimientosReserva.crearAcciones);
     }
 
@@ -60,12 +29,6 @@ export function crearRenderizadorModulos(dependencias) {
         dependencias.tablas.pintar(nodo, filas, function (filaOrigen) {
             return fila(filaOrigen, modo);
         });
-        if (modo === "perfilesadmin") {
-            document.dispatchEvent(new CustomEvent("perfiles-catalogo-actualizado", { detail: { filas: filas } }));
-        }
-        if (modo === "listasmaestras" && dependencias.listas && dependencias.listas.despuesDePintar) {
-            dependencias.listas.despuesDePintar(nodo, filas);
-        }
         if (modo === "censo" && dependencias.censo && dependencias.censo.actualizarBotonGuardar) {
             dependencias.censo.actualizarBotonGuardar(nodo);
         } else if (nodo._guardar) {

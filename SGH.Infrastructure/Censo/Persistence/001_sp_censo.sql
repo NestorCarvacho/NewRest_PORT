@@ -99,6 +99,8 @@ BEGIN
     INNER JOIN dbo.Pabellones AS p ON p.Id = m.PabellonId
     WHERE h.IsActive = 1
       AND p.CampamentoId = @CampamentoId
+      AND UPPER(ISNULL(h.Estado, '')) NOT IN ('B', 'BL')
+      AND UPPER(ISNULL(h.Estado, '')) NOT LIKE '%BLOQ%'
     ORDER BY h.Nombre;
 
     SELECT t.Id, t.Nombre AS Etiqueta, 0 AS PadreId
@@ -124,6 +126,8 @@ BEGIN
     INNER JOIN dbo.Pabellones AS p ON p.Id = m.PabellonId
     WHERE h.IsActive = 1
       AND p.CampamentoId = @CampamentoId
+      AND UPPER(ISNULL(h.Estado, '')) NOT IN ('B', 'BL')
+      AND UPPER(ISNULL(h.Estado, '')) NOT LIKE '%BLOQ%'
     ORDER BY h.Nombre;
 END
 GO
@@ -150,7 +154,9 @@ BEGIN
     INNER JOIN dbo.Pabellones AS p ON p.Id = m.PabellonId
     WHERE h.Id = @HabitacionId
       AND h.IsActive = 1
-      AND p.CampamentoId = @CampamentoId;
+      AND p.CampamentoId = @CampamentoId
+      AND UPPER(ISNULL(h.Estado, '')) NOT IN ('B', 'BL')
+      AND UPPER(ISNULL(h.Estado, '')) NOT LIKE '%BLOQ%';
 END
 GO
 

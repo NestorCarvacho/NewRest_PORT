@@ -1,14 +1,22 @@
-import {
-    actualizarCombo,
-    debeUsarCombo,
-    destruirCombosEn,
-    inicializarCombosEn,
-    llenarOpciones,
-    marcarComboBuscable,
-    selectUsaSelect2
-} from "./combo-buscable.js";
+var UMBRAL_OPCIONES_SELECT2 = 15;
 
-export { selectUsaSelect2, debeUsarCombo } from "./combo-buscable.js";
+(function bloquearPickerNativoSelect2() {
+    if (typeof window === "undefined" || window._sghBloqueoPickerSelect2) return;
+    window._sghBloqueoPickerSelect2 = true;
+    if (typeof HTMLSelectElement === "undefined" || !HTMLSelectElement.prototype.showPicker) return;
+    var original = HTMLSelectElement.prototype.showPicker;
+    HTMLSelectElement.prototype.showPicker = function () {
+        if (this.classList && this.classList.contains("select2-hidden-accessible")) return;
+        return original.call(this);
+    };
+})();
+
+export function selectUsaSelect2(select) {
+    if (!select || !select.classList.contains("selector-buscable")) return false;
+    if (select.getAttribute("data-catalogo")) return true;
+    if (select.getAttribute("data-select2") === "1") return true;
+    return select.options.length > UMBRAL_OPCIONES_SELECT2;
+}
 
 export function crearFormularios(dependencias) {
     function seccion(titulo, campos) {
@@ -31,8 +39,7 @@ export function crearFormularios(dependencias) {
             min: extra.min,
             max: extra.max,
             controlesCantidad: extra.controlesCantidad,
-            interruptor: extra.interruptor,
-            busqueda: extra.busqueda
+            interruptor: extra.interruptor
         };
     }
 
@@ -115,7 +122,11 @@ export function crearFormularios(dependencias) {
         if (definicion.tipo === "select") {
             control = document.createElement("select");
             control._opciones = opcionesDe(definicion);
-            marcarComboBuscable(control);
+            var vacioExtra = definicion.sinVacio ? 0 : 1;
+            var totalOpciones = control._opciones.length + vacioExtra;
+            if (definicion.busqueda === true || totalOpciones > UMBRAL_OPCIONES_SELECT2) {
+                control.className = "selector-buscable";
+            }
             if (!definicion.sinVacio) {
                 var todos = document.createElement("option");
                 todos.value = "";
@@ -190,20 +201,119 @@ export function crearFormularios(dependencias) {
         return etiqueta;
     }
 
-    function inicializarSelectores(form) {
-        inicializarCombosEn(form);
+    function textoSelect2(texto) {
+        return window.SGHI18n ? window.SGHI18n.traducir(texto) : texto;
+    }
+
+    function limpiarContenedorSelect2(select) {
+        var hermano = select.nextElementSibling;
+        while (hermano && hermano.classList && hermano.classList.contains("select2-container")) {
+            var eliminar = hermano;
+            hermano = hermano.nextElementSibling;
+            eliminar.remove();
+        }
+    }
+
+    function destruirUnSelect(select) {
+        if (!window.jQuery || !window.jQuery.fn.select2) return;
+        var elemento = window.jQuery(select);
+        if (elemento.hasClass("select2-hidden-accessible")) {
+            try {
+                elemento.select2("close");
+            } catch (ignorar) { /* sin instancia activa */ }
+            try {
+                elemento.select2("destroy");
+            } catch (ignorar) { /* destruido o inconsistente */ }
+        }
+        limpiarContenedorSelect2(select);
+        if (select._sghSelect2Mousedown) {
+            select.removeEventListener("mousedown", select._sghSelect2Mousedown, true);
+            select.removeEventListener("click", select._sghSelect2Mousedown, true);
+            select.removeEventListener("pointerdown", select._sghSelect2Mousedown, true);
+            select._sghSelect2Mousedown = null;
+        }
+        select.removeAttribute("aria-hidden");
     }
 
     function destruirSelectores(form) {
-        destruirCombosEn(form);
+        if (!form) return;
+        form.querySelectorAll("select.selector-buscable").forEach(destruirUnSelect);
     }
 
-    function actualizarSelector(select, opciones, vacio) {
-        actualizarCombo(select, opciones, vacio === undefined ? false : vacio);
+    function padreDesplegableSelect2(select) {
+        var panel = document.getElementById("panel-lateral");
+        if (panel && panel.contains(select)) {
+            return window.jQuery(panel);
+        }
+        var padre = window.jQuery(select).closest(".campo");
+        if (!padre.length) padre = window.jQuery(select).closest("form");
+        if (!padre.length) padre = window.jQuery("#panel-cuerpo");
+        if (!padre.length) padre = window.jQuery("#panel-lateral");
+        return padre;
     }
 
-    function llenarSelect(select, opciones, vacio) {
-        llenarOpciones(select, opciones, vacio);
+    function enlazarBloqueosSelectNativo(select) {
+        if (select._sghSelect2Mousedown) return;
+        function bloquear(evento) {
+            evento.preventDefault();
+            evento.stopPropagation();
+        }
+        select._sghSelect2Mousedown = bloquear;
+        select.addEventListener("mousedown", bloquear, true);
+        select.addEventListener("click", bloquear, true);
+        select.addEventListener("pointerdown", bloquear, true);
+        select.setAttribute("tabindex", "-1");
+        select.setAttribute("aria-hidden", "true");
+    }
+
+    function iniciarSelect2En(select) {
+        if (!window.jQuery || !window.jQuery.fn.select2 || !selectUsaSelect2(select)) return;
+        var valor = select.value;
+        destruirUnSelect(select);
+        var elemento = window.jQuery(select);
+        elemento.select2({
+            width: "100%",
+            minimumResultsForSearch: 0,
+            language: {
+                noResults: function () { return textoSelect2("Sin resultados"); },
+                searching: function () { return textoSelect2("Buscando..."); }
+            },
+            dropdownParent: padreDesplegableSelect2(select)
+        });
+        elemento.off("select2:select.sgh select2:unselect.sgh select2:open.sgh");
+        elemento.on("select2:select.sgh select2:unselect.sgh", function () {
+            this.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+        elemento.on("select2:open.sgh", function () {
+            var nativo = this;
+            nativo.blur();
+            window.setTimeout(function () {
+                var instancia = elemento.data("select2");
+                if (!instancia || !instancia.$dropdown) return;
+                var busqueda = instancia.$dropdown.find(".select2-search__field");
+                if (!busqueda.length) return;
+                busqueda.attr("autocomplete", "off");
+                busqueda.val("");
+                busqueda.trigger("keyup");
+                busqueda.trigger("focus");
+            }, 0);
+        });
+        enlazarBloqueosSelectNativo(select);
+        if (valor != null && valor !== "") select.value = valor;
+        elemento.trigger("change.select2");
+    }
+
+    function inicializarSelectores(form) {
+        if (!form) return;
+        destruirSelectores(form);
+        form.querySelectorAll("select.selector-buscable").forEach(function (select) {
+            if (selectUsaSelect2(select)) iniciarSelect2En(select);
+        });
+    }
+
+    function actualizarSelector(select) {
+        if (!select) return;
+        if (selectUsaSelect2(select)) iniciarSelect2En(select);
     }
 
     function crear(secciones, accion, esAlta, alEnviar, opciones) {
@@ -260,12 +370,14 @@ export function crearFormularios(dependencias) {
         form.addEventListener("change", actualizarEstado);
         actualizarEstado();
         window.setTimeout(actualizarEstado, 0);
+        var enviando = false;
         form.addEventListener("submit", function (evento) {
             evento.preventDefault();
             if (soloConsulta) {
                 dependencias.cerrarPanel();
                 return;
             }
+            if (enviando) return;
             form.classList.add("validar");
             actualizarEstado();
             if (guardar.disabled) return;
@@ -274,10 +386,13 @@ export function crearFormularios(dependencias) {
                 dependencias.cerrarPanel();
                 return;
             }
+            enviando = true;
+            guardar.disabled = true;
             promesa.then(function () { dependencias.cerrarPanel(); }).catch(function (fallo) {
-                var msg = fallo && fallo.message ? String(fallo.message).trim() : "";
-                if (!msg || msg === "rut-invalido") return;
-                dependencias.mostrarAviso(msg, "error");
+                dependencias.mostrarAviso(fallo.message, "error");
+            }).finally(function () {
+                enviando = false;
+                if (guardar && form.isConnected) actualizarEstado();
             });
         });
         return form;
@@ -300,8 +415,8 @@ export function crearFormularios(dependencias) {
         aOpcion: aOpcion,
         inicializarSelectores: inicializarSelectores,
         destruirSelectores: destruirSelectores,
+        destruirSelector: destruirUnSelect,
         actualizarSelector: actualizarSelector,
-        llenarSelect: llenarSelect,
         leer: leer
     };
 }

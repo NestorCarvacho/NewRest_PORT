@@ -235,7 +235,10 @@ BEGIN
     SELECT @operativas = COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1 AND Habilitada = 1;
 
     UPDATE dbo.Habitaciones
-    SET CantidadCamas = CASE WHEN @fisicas > 0 THEN @fisicas ELSE CantidadCamas END
+    SET CantidadCamas = CASE
+            WHEN @operativas > 0 THEN @operativas
+            WHEN @fisicas > 0 THEN @fisicas
+            ELSE CantidadCamas END
     WHERE Id = @HabitacionId;
 END
 GO

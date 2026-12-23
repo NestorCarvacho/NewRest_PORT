@@ -324,9 +324,10 @@ export function crearReserva(dependencias) {
         boton.className = "boton-detalle-reserva";
         boton.setAttribute("aria-expanded", "false");
         boton.setAttribute("aria-label", "Ver detalles de la reserva");
-        var icono = document.createElement("i");
-        icono.className = "fas fa-chevron-right chevron-detalle-reserva";
+        var icono = document.createElement("span");
+        icono.className = "chevron-detalle-reserva";
         icono.setAttribute("aria-hidden", "true");
+        icono.textContent = "\u25B8";
         boton.append(icono);
         boton.addEventListener("click", function (evento) {
             evento.stopPropagation();
@@ -339,7 +340,7 @@ export function crearReserva(dependencias) {
                 siguiente.remove();
                 filaTr._detalleReservaAbierto = false;
                 boton.setAttribute("aria-expanded", "false");
-                icono.className = "fas fa-chevron-right chevron-detalle-reserva";
+                icono.textContent = "\u25B8";
                 return;
             }
             if (siguiente && siguiente.classList.contains("fila-detalle-reserva-expandida")) siguiente.remove();
@@ -352,7 +353,7 @@ export function crearReserva(dependencias) {
             filaTr.after(expandida);
             filaTr._detalleReservaAbierto = true;
             boton.setAttribute("aria-expanded", "true");
-            icono.className = "fas fa-chevron-down chevron-detalle-reserva";
+            icono.textContent = "\u25BE";
         });
         td.append(boton);
     }

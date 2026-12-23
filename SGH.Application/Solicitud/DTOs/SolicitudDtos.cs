@@ -40,7 +40,8 @@ public sealed record PasajeroSolicitudDto(
 
 public sealed record GuardarPasajeroSolicitudDto(
     int SolicitudId, int PasajeroId, int UsuarioPasajeroId, int EmpresaMandanteId,
-    int CampamentoId, int UsuarioId, DateTime FechaCheckIn, DateTime? FechaCheckOut);
+    int CampamentoId, int UsuarioId, DateTime FechaCheckIn, DateTime? FechaCheckOut,
+    string? Genero = null);
 
 public sealed record FilaCargaPasajeroDto(
     int NumeroFila, string Identificador, string TipoIdentificador, string Nombres, string Apellidos, string Genero);
@@ -51,15 +52,20 @@ public sealed record HabitacionDisponibleSolicitudDto(
     int PabellonId, string? PabellonName, int ModuloId, string? ModuloName,
     int HabitacionId, string? HabitacionName, int TotalCamas, string? Sexo,
     string? TipoInstalacion, string? StandardHabitacion, int AreaEmpresaContratista,
-    int CantidadCamasAsignadas, int CantidadCamasDisponibles);
+    int CantidadCamasAsignadas, int CantidadCamasDisponibles)
+{
+    /// <summary>No viene del SP legado; se asigna al enriquecer preasignaciones en consulta.</summary>
+    public bool EsPreasignada { get; init; }
+}
 
 public sealed record OpcionSolicitudDto(int Id, string Nombre);
-public sealed record GrupoSolicitudDto(int Id, string Nombre, int? TurnoId, int? UnidadNegocioId, string? Contrato);
+public sealed record SolicitanteCatalogoDto(int Id, string Nombre, string? Genero);
+public sealed record GrupoSolicitudDto(int Id, string Nombre, string? EmpresaNombre, int? TurnoId, int? UnidadNegocioId, string? Contrato);
 public sealed record EstadoSolicitudDto(string Id, string Nombre);
 public sealed record TurnoSolicitudDto(int Id, string Nombre, int DiasTrabajados, int DiasLibres, string? TipoTurno);
 public sealed record CatalogoSolicitudDto(
     IReadOnlyList<GrupoSolicitudDto> Grupos, IReadOnlyList<EstadoSolicitudDto> Estados,
-    IReadOnlyList<OpcionSolicitudDto> Solicitantes, IReadOnlyList<TurnoSolicitudDto> Turnos,
+    IReadOnlyList<SolicitanteCatalogoDto> Solicitantes, IReadOnlyList<TurnoSolicitudDto> Turnos,
     string? EmailEmpresa, string? EmailCampamento);
 public sealed record CatalogoOrganizacionSolicitudDto(
     IReadOnlyList<OpcionSolicitudDto> UnidadesNegocio, IReadOnlyList<OpcionSolicitudDto> Divisiones,

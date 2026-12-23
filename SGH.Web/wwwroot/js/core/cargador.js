@@ -60,12 +60,6 @@ export function crearCargador(dependencias) {
     return solicitud.then(function (resultado) {
       if (generacion !== nodo._cargaGeneracion || !nodo.isConnected) return;
       dependencias.mostrarEstado(nodo, "");
-      if (resultado && resultado.serverSide) {
-        if (nodo._tabla && nodo._tabla.ajax && typeof nodo._tabla.ajax.reload === "function") {
-          nodo._tabla.ajax.reload(null, false);
-        }
-        return;
-      }
       var filas = Array.isArray(resultado) ? resultado : resultado.filas || [];
       var avisarConteo = opciones.avisarConteoFilas;
       if (avisarConteo === undefined) avisarConteo = bloquearPantalla;
@@ -97,22 +91,6 @@ export function crearCargador(dependencias) {
         if (modo === "habitaciones" || modo === "banos" || modo === "tiposcama") {
             return dependencias.habitacion.buscar(filtro, modo, enviarMid);
         }
-        if (modo === "usuarios" && dependencias.usuarios) return dependencias.usuarios.buscar(filtro, enviarMid);
-        if (modo === "empresas" && dependencias.empresas) return dependencias.empresas.buscar(filtro, enviarMid);
-        if (modo === "listasmaestras" && dependencias.listas) return dependencias.listas.buscar(filtro, enviarMid);
-        if (modo === "unidadesnegocio" && dependencias.unidadesNegocio) return dependencias.unidadesNegocio.buscar(filtro, enviarMid);
-        if (modo === "divisiones" && dependencias.divisiones) return dependencias.divisiones.buscar(filtro, enviarMid);
-        if (modo === "departamentos" && dependencias.departamentos) return dependencias.departamentos.buscar(filtro, enviarMid);
-        if (modo === "campamentos" && dependencias.campamentos) return dependencias.campamentos.buscar(filtro, enviarMid);
-        if (modo === "pabellones" && dependencias.pabellones) return dependencias.pabellones.buscar(filtro, enviarMid);
-        if (modo === "tiposmodulo" && dependencias.tiposModulo) return dependencias.tiposModulo.buscar(filtro, enviarMid);
-        if (modo === "standardshabitacion" && dependencias.standardsHabitacion) {
-            return dependencias.standardsHabitacion.buscar(filtro, enviarMid);
-        }
-        if (modo === "modulos" && dependencias.modulosFisicos) return dependencias.modulosFisicos.buscar(filtro, enviarMid);
-        if (modo === "perfilesadmin" && dependencias.perfilesAdmin) return dependencias.perfilesAdmin.buscar(filtro, enviarMid);
-        if (modo === "areasempresa" && dependencias.areasEmpresa) return dependencias.areasEmpresa.buscar(filtro, enviarMid);
-        if (modo === "matrizempresas" && dependencias.matrizEmpresas) return dependencias.matrizEmpresas.buscar(filtro, enviarMid);
         return dependencias.reserva.buscar(filtro, enviarMid);
     }
 

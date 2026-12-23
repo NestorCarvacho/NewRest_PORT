@@ -59,6 +59,7 @@ nunit-*.xml
 
 # secretos y configuración local (SGH 1.9)
 appsettings.Development.json
+appsettings.Production.json
 appsettings.*.local.json
 **/secrets.json
 **/user-secrets.json
@@ -69,9 +70,19 @@ appsettings.*.local.json
 .slqs/
 slqs/
 
-
+# IDE and editor folders
 .vs/
-.vs/**/*.suo
-.vs/**/*.user
-.vs/**/*.userosscache
-.vs/**/*.sln.docstates
+.vscode/
+.vs
+
+# scripts
+Docs/
+Docs/**/bin/
+Docs/**/obj/
+
+#tools
+tools/
+.tools/
+
+*.py
+*.bat

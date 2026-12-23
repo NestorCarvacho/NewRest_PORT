@@ -18,6 +18,10 @@ public static class HabitacionLegadoDefaults
             if (actual is not null)
                 datos = FusionarEdicion(datos, actual);
         }
+        else
+        {
+            datos = datos with { Estado = null };
+        }
 
         var tipo = datos.TipoInstalacionId;
         var standard = datos.StandardHabitacionId;
@@ -31,13 +35,15 @@ public static class HabitacionLegadoDefaults
             if (EsEstadoNoLegado(estado))
             {
                 var candidato = catalogo.EstadosHabitacion.FirstOrDefault(e =>
-                    e.Etiqueta.Contains("Dispon", StringComparison.OrdinalIgnoreCase))
+                    e.Etiqueta?.Contains("Dispon", StringComparison.OrdinalIgnoreCase) == true)
                     ?? catalogo.EstadosHabitacion.FirstOrDefault();
                 estado = candidato?.Codigo ?? "D";
             }
         }
 
-        if (string.IsNullOrWhiteSpace(estado))
+        if (datos.Id <= 0)
+            estado = "D";
+        else if (string.IsNullOrWhiteSpace(estado))
             estado = "D";
 
         var personasMin = datos.PersonasCantidadMin;
@@ -85,7 +91,7 @@ public static class HabitacionLegadoDefaults
             string.IsNullOrWhiteSpace(datos.Sexo) ? (actual.Sexo ?? "M") : datos.Sexo,
             datos.TipoInstalacionId > 0 ? datos.TipoInstalacionId : actual.TipoInstalacionId,
             datos.StandardHabitacionId > 0 ? datos.StandardHabitacionId : actual.StandardHabitacionId,
-            string.IsNullOrWhiteSpace(datos.Estado) ? actual.Estado : datos.Estado,
+            actual.Estado,
             datos.ObservacionBloqueo ?? actual.ObservacionBloqueo,
             actual.M2,
             datos.IsReservable,
