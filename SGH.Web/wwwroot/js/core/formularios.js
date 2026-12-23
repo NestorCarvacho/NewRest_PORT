@@ -1,3 +1,5 @@
+import { llenarOpciones } from "./combo-buscable.js";
+
 var UMBRAL_OPCIONES_SELECT2 = 15;
 
 (function bloquearPickerNativoSelect2() {
@@ -316,6 +318,10 @@ export function crearFormularios(dependencias) {
         if (selectUsaSelect2(select)) iniciarSelect2En(select);
     }
 
+    function llenarSelect(select, opciones, vacio) {
+        llenarOpciones(select, opciones, vacio);
+    }
+
     function crear(secciones, accion, esAlta, alEnviar, opciones) {
         opciones = opciones || {};
         var form = document.createElement("form");
@@ -417,6 +423,7 @@ export function crearFormularios(dependencias) {
         destruirSelectores: destruirSelectores,
         destruirSelector: destruirUnSelect,
         actualizarSelector: actualizarSelector,
+        llenarSelect: llenarSelect,
         leer: leer
     };
 }

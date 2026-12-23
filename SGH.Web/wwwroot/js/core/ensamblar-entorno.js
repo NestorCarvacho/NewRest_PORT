@@ -28,7 +28,21 @@ export function ensamblarEntorno(idsPantalla) {
         solicitud: null,
         movimientosReserva: null,
         habitacion: null,
-        movimientosHabitacion: null
+        movimientosHabitacion: null,
+        usuarios: null,
+        empresas: null,
+        listas: null,
+        unidadesNegocio: null,
+        divisiones: null,
+        departamentos: null,
+        areasEmpresa: null,
+        matrizEmpresas: null,
+        campamentos: null,
+        pabellones: null,
+        tiposModulo: null,
+        standardsHabitacion: null,
+        modulosFisicos: null,
+        perfilesAdmin: null
     };
     var modulos = {};
 
@@ -47,7 +61,21 @@ export function ensamblarEntorno(idsPantalla) {
         solicitud: instancia.solicitud,
         movimientosReserva: instancia.movimientosReserva,
         habitacion: instancia.habitacion,
-        movimientosHabitacion: instancia.movimientosHabitacion
+        movimientosHabitacion: instancia.movimientosHabitacion,
+        usuarios: instancia.usuarios,
+        empresas: instancia.empresas,
+        listas: instancia.listas,
+        unidadesNegocio: instancia.unidadesNegocio,
+        divisiones: instancia.divisiones,
+        departamentos: instancia.departamentos,
+        areasEmpresa: instancia.areasEmpresa,
+        matrizEmpresas: instancia.matrizEmpresas,
+        campamentos: instancia.campamentos,
+        pabellones: instancia.pabellones,
+        tiposModulo: instancia.tiposModulo,
+        standardsHabitacion: instancia.standardsHabitacion,
+        modulosFisicos: instancia.modulosFisicos,
+        perfilesAdmin: instancia.perfilesAdmin
     });
     var abrirFiltrosModulo = crearFiltrosModulo({
         prepararCatalogo: base.prepararCatalogo,
@@ -66,6 +94,31 @@ export function ensamblarEntorno(idsPantalla) {
         obtenerCatalogoReserva: base.catalogos.obtenerReserva,
         obtenerCatalogoCenso: base.catalogos.obtenerCenso,
         obtenerCatalogoSolicitud: base.catalogos.obtenerSolicitud,
+        obtenerCatalogoUsuarios: base.catalogos.obtenerUsuarios,
+        enlazarFiltrosUsuarios: instancia.usuarios && instancia.usuarios.enlazarFiltrosModulo
+            ? instancia.usuarios.enlazarFiltrosModulo.bind(instancia.usuarios) : null,
+        enlazarFiltrosListas: instancia.listas && instancia.listas.enlazarFiltrosModulo
+            ? instancia.listas.enlazarFiltrosModulo.bind(instancia.listas) : null,
+        enlazarFiltrosDivisiones: instancia.divisiones && instancia.divisiones.enlazarFiltrosModulo
+            ? instancia.divisiones.enlazarFiltrosModulo.bind(instancia.divisiones) : null,
+        enlazarFiltrosDepartamentos: instancia.departamentos && instancia.departamentos.enlazarFiltrosModulo
+            ? instancia.departamentos.enlazarFiltrosModulo.bind(instancia.departamentos) : null,
+        enlazarFiltrosAreasEmpresa: instancia.areasEmpresa && instancia.areasEmpresa.enlazarFiltrosModulo
+            ? instancia.areasEmpresa.enlazarFiltrosModulo.bind(instancia.areasEmpresa) : null,
+        enlazarFiltrosMatrizEmpresas: instancia.matrizEmpresas && instancia.matrizEmpresas.enlazarFiltrosModulo
+            ? instancia.matrizEmpresas.enlazarFiltrosModulo.bind(instancia.matrizEmpresas) : null,
+        enlazarFiltrosCampamentos: instancia.campamentos && instancia.campamentos.enlazarFiltrosModulo
+            ? instancia.campamentos.enlazarFiltrosModulo.bind(instancia.campamentos) : null,
+        enlazarFiltrosPabellones: instancia.pabellones && instancia.pabellones.enlazarFiltrosModulo
+            ? instancia.pabellones.enlazarFiltrosModulo.bind(instancia.pabellones) : null,
+        enlazarFiltrosTiposModulo: instancia.tiposModulo && instancia.tiposModulo.enlazarFiltrosModulo
+            ? instancia.tiposModulo.enlazarFiltrosModulo.bind(instancia.tiposModulo) : null,
+        enlazarFiltrosStandardsHabitacion: instancia.standardsHabitacion && instancia.standardsHabitacion.enlazarFiltrosModulo
+            ? instancia.standardsHabitacion.enlazarFiltrosModulo.bind(instancia.standardsHabitacion) : null,
+        enlazarFiltrosModulos: instancia.modulosFisicos && instancia.modulosFisicos.enlazarFiltrosModulo
+            ? instancia.modulosFisicos.enlazarFiltrosModulo.bind(instancia.modulosFisicos) : null,
+        enlazarFiltrosPerfilesAdmin: instancia.perfilesAdmin && instancia.perfilesAdmin.enlazarFiltrosModulo
+            ? instancia.perfilesAdmin.enlazarFiltrosModulo.bind(instancia.perfilesAdmin) : null,
         enlazarFiltrosCenso: instancia.censo ? instancia.censo.enlazar.bind(instancia.censo) : null,
         sincronizarFiltrosCenso: instancia.censo ? instancia.censo.sincronizarFiltros.bind(instancia.censo) : null,
         enlazarFiltrosSolicitud: instancia.solicitud ? instancia.solicitud.enlazarFiltros.bind(instancia.solicitud) : null,
@@ -74,7 +127,8 @@ export function ensamblarEntorno(idsPantalla) {
         sincronizarPeriodoCenso: instancia.censo ? instancia.censo.sincronizarPeriodoCenso.bind(instancia.censo) : null,
         actualizarBotonGuardarCenso: instancia.censo ? instancia.censo.actualizarBotonGuardar.bind(instancia.censo) : null,
         refrescarPeriodoFiltro: base.refrescarPeriodoFiltro,
-        actualizarSelector: base.actualizarSelector
+        actualizarSelector: base.actualizarSelector,
+        llenarSelect: base.llenarSelect
     }).abrir;
 
     var crearPanel = crearPanelModulo({
@@ -92,6 +146,20 @@ export function ensamblarEntorno(idsPantalla) {
         enlazarVistaMisCensosQr: instancia.enlazarVistaMisCensosQr,
         habitacion: instancia.habitacion,
         movimientosReserva: instancia.movimientosReserva,
+        usuarios: instancia.usuarios,
+        empresas: instancia.empresas,
+        listas: instancia.listas,
+        unidadesNegocio: instancia.unidadesNegocio,
+        divisiones: instancia.divisiones,
+        departamentos: instancia.departamentos,
+        areasEmpresa: instancia.areasEmpresa,
+        matrizEmpresas: instancia.matrizEmpresas,
+        campamentos: instancia.campamentos,
+        pabellones: instancia.pabellones,
+        tiposModulo: instancia.tiposModulo,
+        standardsHabitacion: instancia.standardsHabitacion,
+        modulosFisicos: instancia.modulosFisicos,
+        perfilesAdmin: instancia.perfilesAdmin,
         abrirFiltrosModulo: abrirFiltrosModulo
     });
 
@@ -105,7 +173,21 @@ export function ensamblarEntorno(idsPantalla) {
             reserva: instancia.reserva,
             solicitud: instancia.solicitud,
             habitacion: instancia.habitacion,
-            mostrarEstado: base.mostrarEstado,
+        usuarios: instancia.usuarios,
+        empresas: instancia.empresas,
+        listas: instancia.listas,
+        unidadesNegocio: instancia.unidadesNegocio,
+        divisiones: instancia.divisiones,
+        departamentos: instancia.departamentos,
+        areasEmpresa: instancia.areasEmpresa,
+        matrizEmpresas: instancia.matrizEmpresas,
+        campamentos: instancia.campamentos,
+        pabellones: instancia.pabellones,
+        tiposModulo: instancia.tiposModulo,
+        standardsHabitacion: instancia.standardsHabitacion,
+        modulosFisicos: instancia.modulosFisicos,
+        perfilesAdmin: instancia.perfilesAdmin,
+        mostrarEstado: base.mostrarEstado,
             mostrarAviso: base.mostrarAviso,
             bloquearPantalla: base.bloquearPantalla,
             desbloquearPantalla: base.desbloquearPantalla,
@@ -141,6 +223,8 @@ export function ensamblarEntorno(idsPantalla) {
             ajustarOpciones = instancia.reserva.configurarOpcionesTabla;
         } else if ((nodo.dataset.id === "censo" || nodo.dataset.id === "misCensos") && instancia.censo) {
             ajustarOpciones = instancia.censo.configurarOpcionesTabla;
+        } else if (nodo.dataset.id === "usuarios" && instancia.usuarios) {
+            ajustarOpciones = instancia.usuarios.configurarOpcionesTabla;
         }
         var api = base.tablas.inicializar(nodo, columnas, ordenInicial, ajustarOpciones);
         if (nodo && nodo.dataset && nodo.dataset.id === "reserva"

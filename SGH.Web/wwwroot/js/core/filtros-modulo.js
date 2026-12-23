@@ -1,4 +1,5 @@
 import { bloquearBotonSegundos } from "./boton-espera.js";
+import { actualizarCombo, llenarOpciones } from "./combo-buscable.js";
 
 export function crearFiltrosModulo(dependencias) {
     function catalogoPara(modo) {
@@ -14,30 +15,16 @@ export function crearFiltrosModulo(dependencias) {
             var sol = dependencias.obtenerCatalogoSolicitud && dependencias.obtenerCatalogoSolicitud();
             return (sol && sol.registros) ? sol.registros : sol;
         }
+        if (modo === "usuarios") {
+            return (dependencias.obtenerCatalogoUsuarios && dependencias.obtenerCatalogoUsuarios()) || {};
+        }
         var res = dependencias.obtenerCatalogoReserva && dependencias.obtenerCatalogoReserva();
         return (res && res.registros) ? res.registros : res;
     }
 
     function llenarSelect(select, opciones, vacio) {
-        var valorPrevio = select.value;
-        select.replaceChildren();
-        if (vacio !== false) {
-            var todos = document.createElement("option");
-            todos.value = "";
-            todos.textContent = vacio === true ? "Todos" : "Seleccione";
-            select.append(todos);
-        }
-        (opciones || []).forEach(function (op) {
-            var item = document.createElement("option");
-            item.value = String(op.value);
-            item.textContent = op.text;
-            if (op.padre != null) item.dataset.padre = String(op.padre);
-            select.append(item);
-        });
-        select._opciones = opciones || [];
-        if (valorPrevio && Array.from(select.options).some(function (o) { return o.value === valorPrevio; })) {
-            select.value = valorPrevio;
-        }
+        llenarOpciones(select, opciones, vacio);
+        actualizarCombo(select);
     }
 
     function rellenarCatalogo(form, modo) {
@@ -45,9 +32,14 @@ export function crearFiltrosModulo(dependencias) {
         form.querySelectorAll("[data-catalogo]").forEach(function (select) {
             var clave = select.getAttribute("data-catalogo");
             var lista = catalogo[clave];
+            if (modo === "usuarios" && clave === "catalogousuarios" && select.dataset.select2Ajax === "1") {
+                llenarSelect(select, [], true);
+                return;
+            }
             if (!lista) return;
             var opciones = dependencias.aOpcion(lista);
-            llenarSelect(select, opciones, true);
+            var vacio = true;
+            llenarSelect(select, opciones, vacio);
         });
     }
 
@@ -83,6 +75,31 @@ export function crearFiltrosModulo(dependencias) {
         });
     }
 
+    function promesasEnlazadores(form, modulo) {
+        var promesas = [];
+        function encolar(fn) {
+            if (typeof fn === "function") promesas.push(Promise.resolve(fn(form)));
+        }
+        if (modulo.modo === "censo") {
+            encolar(dependencias.enlazarFiltrosCenso);
+            encolar(dependencias.enlazarPeriodoCenso);
+        }
+        encolar(modulo.modo === "solicitud" ? dependencias.enlazarFiltrosSolicitud : null);
+        encolar(modulo.modo === "usuarios" ? dependencias.enlazarFiltrosUsuarios : null);
+        encolar(modulo.modo === "listasmaestras" ? dependencias.enlazarFiltrosListas : null);
+        encolar(modulo.modo === "divisiones" ? dependencias.enlazarFiltrosDivisiones : null);
+        encolar(modulo.modo === "departamentos" ? dependencias.enlazarFiltrosDepartamentos : null);
+        encolar(modulo.modo === "areasempresa" ? dependencias.enlazarFiltrosAreasEmpresa : null);
+        encolar(modulo.modo === "matrizempresas" ? dependencias.enlazarFiltrosMatrizEmpresas : null);
+        encolar(modulo.modo === "campamentos" ? dependencias.enlazarFiltrosCampamentos : null);
+        encolar(modulo.modo === "pabellones" ? dependencias.enlazarFiltrosPabellones : null);
+        encolar(modulo.modo === "tiposmodulo" ? dependencias.enlazarFiltrosTiposModulo : null);
+        encolar(modulo.modo === "standardshabitacion" ? dependencias.enlazarFiltrosStandardsHabitacion : null);
+        encolar(modulo.modo === "modulos" ? dependencias.enlazarFiltrosModulos : null);
+        encolar(modulo.modo === "perfilesadmin" ? dependencias.enlazarFiltrosPerfilesAdmin : null);
+        return promesas.length ? Promise.all(promesas) : Promise.resolve();
+    }
+
     function abrir(nodo, id, modulo) {
         var form = nodo.querySelector("form.formulario-filtros-modulo");
         if (!form) return abrirDinamico(nodo, id, modulo);
@@ -90,34 +107,25 @@ export function crearFiltrosModulo(dependencias) {
         return dependencias.prepararCatalogo(modulo.modo).then(function () {
             rellenarCatalogo(form, modulo.modo);
             aplicarFiltro(form, nodo._filtro);
-            if (modulo.modo === "censo" && dependencias.enlazarFiltrosCenso) {
-                dependencias.enlazarFiltrosCenso(form);
-            }
-            if (modulo.modo === "solicitud" && dependencias.enlazarFiltrosSolicitud) {
-                dependencias.enlazarFiltrosSolicitud(form);
-            }
-            if (modulo.modo === "censo" && dependencias.enlazarPeriodoCenso) {
-                dependencias.enlazarPeriodoCenso(form);
-            }
             if (modulo.modo === "censo") {
                 if (dependencias.sincronizarPeriodoCenso) dependencias.sincronizarPeriodoCenso(form);
                 if (dependencias.sincronizarFiltrosCenso) dependencias.sincronizarFiltrosCenso(form);
             }
-            dependencias.inicializarSelectores(form);
             dependencias.enlazarPeriodoFiltro(form);
             if (modulo.modo === "censo") {
                 if (dependencias.sincronizarPeriodoCenso) dependencias.sincronizarPeriodoCenso(form);
             }
+            return promesasEnlazadores(form, modulo);
+        }).then(function () {
             var sincSolicitud = modulo.modo === "solicitud" && dependencias.sincronizarFiltrosSolicitud
                 ? dependencias.sincronizarFiltrosSolicitud(form, nodo._filtro)
                 : Promise.resolve();
-            sincSolicitud.then(function () {
-                enlazarSubmit(form, nodo, id, modulo);
-                form._contenedorPadre = nodo;
-                dependencias.abrirPanel("Filtros de " + modulo.titulo, form);
-            }).catch(function (error) {
-                dependencias.mostrarEstado(nodo, error.message);
-            });
+            return sincSolicitud;
+        }).then(function () {
+            dependencias.inicializarSelectores(form);
+            enlazarSubmit(form, nodo, id, modulo.modo);
+            form._contenedorPadre = nodo;
+            dependencias.abrirPanel("Filtros de " + modulo.titulo, form);
         }).catch(function (error) {
             dependencias.mostrarEstado(nodo, error.message);
         });
