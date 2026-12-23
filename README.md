@@ -46,6 +46,24 @@ dotnet test SGH.sln
 dotnet run --project SGH.Web
 ```
 
+### Cadena SQL en desarrollo local
+
+`appsettings.json` versionado **no** incluye credenciales. En tu máquina, con `ASPNETCORE_ENVIRONMENT=Development` (perfil por defecto de `dotnet run`), creá o editá:
+
+`SGH.Web/appsettings.Development.json`
+
+(puede copiarse desde `SGH.Web/appsettings.Development.example.json`; el archivo está en `.gitignore` y no se sube al repo).
+
+Ejemplo LocalDB:
+
+```json
+"ConnectionStrings": {
+  "Hoteldb": "Server=(localdb)\\MSSQLLocalDB;Database=HOTELDB;Trusted_Connection=True;TrustServerCertificate=True;Encrypt=False;Application Name=SGH.Web"
+}
+```
+
+Para SQL remoto (QA u otro), usá el mismo bloque con tu `Server`, `User Id` y `Password`. Alternativa sin archivo: variable de entorno `ConnectionStrings__Hoteldb` con la cadena completa.
+
 En GitHub Actions, `CI` compila la solución y `Tests` ejecuta las pruebas por separado. El workflow de tests se activa en pushes, pull requests y manualmente; incluye una prueba temporal sencilla para comprobar su funcionamiento.
 
 ## Idioma e importación de reservas
