@@ -624,10 +624,9 @@ html:not([data-tema="claro"]) {
 
 html:not([data-tema="claro"]) .login-card {
   border-color: rgba(255, 255, 255, 0.22);
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  backdrop-filter: blur(22px) saturate(160%);
+  /* Fondo opaco: backdrop-filter en la tarjeta desalinea overlays (Select2) dentro del login */
+  background: linear-gradient(145deg, rgba(44, 37, 33, 0.98), rgba(26, 21, 18, 0.96));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 html:not([data-tema="claro"]) .login-title,

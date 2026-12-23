@@ -111,10 +111,39 @@
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script>
         document.addEventListener("DOMContentLoaded", function () {
-            var sel = document.querySelector("select.selector-buscable.login-select");
-            if (!sel || !window.jQuery || !jQuery.fn.select2) return;
-            // dropdownParent en body: dentro de .login-card (backdrop-filter + overflow) Chrome desalinea el menú
-            jQuery(sel).select2({ width: "100%", minimumResultsForSearch: 0, dropdownParent: jQuery(document.body) });
+            function selectLoginPerfil() {
+                return document.querySelector("select.selector-buscable.login-select");
+            }
+
+            function iniciarSelectLoginPerfil() {
+                var sel = selectLoginPerfil();
+                if (!sel || !window.jQuery || !jQuery.fn.select2) return;
+                var elemento = jQuery(sel);
+                if (elemento.hasClass("select2-hidden-accessible")) {
+                    try {
+                        elemento.select2("destroy");
+                    } catch (ignorar) { }
+                }
+                /* Tema oscuro: evitar dropdownParent en .login-card (overflow + filtros visuales). */
+                elemento.select2({
+                    width: "100%",
+                    minimumResultsForSearch: 0,
+                    dropdownParent: jQuery(document.body)
+                });
+                elemento.off("select2:open.loginPerfil").on("select2:open.loginPerfil", function () {
+                    var instancia = elemento.data("select2");
+                    if (instancia && instancia.dropdown && instancia.dropdown._positionDropdown) {
+                        instancia.dropdown._positionDropdown();
+                    }
+                });
+            }
+
+            iniciarSelectLoginPerfil();
+            document.querySelectorAll("[data-selector-tema]").forEach(function (boton) {
+                boton.addEventListener("click", function () {
+                    window.setTimeout(iniciarSelectLoginPerfil, 0);
+                });
+            });
         });
     </script>
     <script src="~/js/transicion-tarjeta.js" asp-append-version="true"></script>
