@@ -1,5 +1,7 @@
+using System.ComponentModel;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 using SGH.Application.Cuenta.DTOs;
 using SGH.Domain.Cuenta;
 using SGH.Domain.Cuenta.Interfaces;
@@ -7,7 +9,9 @@ using SGH.Web.Cuenta;
 
 namespace SGH.Web.ViewComponents;
 
-public sealed class CambioCampamentoGestionTiViewComponent(IConsultaAutenticacion consulta) : ViewComponent
+public sealed class CambioCampamentoGestionTiViewComponent(
+    IConsultaAutenticacion consulta,
+    ILogger<CambioCampamentoGestionTiViewComponent> logger) : ViewComponent
 {
     public sealed record Modelo(
         int AsignacionActualId,
@@ -29,7 +33,21 @@ public sealed class CambioCampamentoGestionTiViewComponent(IConsultaAutenticacio
         if (!int.TryParse(UserClaimsPrincipal.FindFirstValue(ClaimsSesion.AsignacionPerfilId), out var asignacionActual))
             asignacionActual = 0;
 
-        var perfiles = await consulta.ObtenerCampamentosYPerfilesAsync(rut, HttpContext.RequestAborted);
+        IReadOnlyList<PerfilCampamentoUsuario> perfiles;
+        try
+        {
+            perfiles = await consulta.ObtenerCampamentosYPerfilesAsync(rut, HttpContext.RequestAborted);
+        }
+        catch (SqlException ex)
+        {
+            logger.LogWarning(ex, "No se pudo cargar campamentos para cambio de sesión Gestion TI.");
+            return Content(string.Empty);
+        }
+        catch (Win32Exception ex)
+        {
+            logger.LogWarning(ex, "No se pudo conectar a HOTELDB para cambio de campamento Gestion TI.");
+            return Content(string.Empty);
+        }
         var opciones = perfiles
             .Where(perfil => perfil.PerfilId == MatrizPerfiles.GestionTi)
             .Select(perfil => new OpcionPerfilDto(
