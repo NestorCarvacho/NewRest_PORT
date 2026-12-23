@@ -10,6 +10,8 @@ export function crearCatalogos(enviar) {
     var solicitudObtenidaEn = 0;
     var habitacion = null;
     var habitacionObtenidaEn = 0;
+    var usuariosFiltro = null;
+    var usuariosFiltroEn = 0;
 
     function vigente(marca) {
         return marca > 0 && (Date.now() - marca) < ttlMs;
@@ -52,6 +54,14 @@ export function crearCatalogos(enviar) {
         });
     }
 
+    function cargarCatalogosUsuarios() {
+        return enviar("/Cuenta/Mid/MidUsuarios.cs", { opcion: "catalogoperfiles" }).then(function (perfiles) {
+            usuariosFiltro = { catalogoperfiles: perfiles, catalogousuarios: [] };
+            usuariosFiltroEn = Date.now();
+            return usuariosFiltro;
+        });
+    }
+
     function preparar(modo) {
         if (modo === "solicitud") {
             if (solicitud && vigente(solicitudObtenidaEn)) return Promise.resolve(solicitud);
@@ -63,9 +73,15 @@ export function crearCatalogos(enviar) {
         }
         if (modo === "habitaciones" || modo === "banos" || modo === "tiposcama") return cargarHabitacion();
         if (modo === "misCensos") return Promise.resolve(null);
-        if (modo === "censo") {
-            return Promise.all([cargarCenso(), cargarHabitacion()]).then(function (resultados) {
-                return resultados[0];
+        if (modo === "censo") return cargarCenso();
+        if (modo === "usuarios") return cargarCatalogosUsuarios();
+        if (modo === "empresas") return Promise.resolve(null);
+        if (modo === "unidadesnegocio" || modo === "divisiones" || modo === "departamentos" || modo === "areasempresa" || modo === "matrizempresas" || modo === "campamentos" || modo === "pabellones") {
+            return Promise.resolve(null);
+        }
+        if (modo === "listasmaestras") {
+            return enviar("/Configuracion/Mid/MidListas.cs", { opcion: "listarCatalogos" }).then(function (filas) {
+                return { listascatalogo: filas || [] };
             });
         }
         return cargarReserva();
@@ -73,6 +89,8 @@ export function crearCatalogos(enviar) {
 
     return {
         preparar: preparar,
+        obtenerUsuarios: function () { return usuariosFiltro; },
+        recargarCatalogoUsuarios: function (texto) { return cargarCatalogosUsuarios(texto); },
         obtenerReserva: function () { return reserva; },
         obtenerSolicitud: function () { return solicitud; },
         obtenerCenso: function () { return censo; },
