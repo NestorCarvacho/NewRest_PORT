@@ -120,7 +120,9 @@ public sealed class ConsultaHabitacion(IFabricaConexionSql fabrica, IConsultaTip
         public int Id { get; set; }
         public string? Nombre { get; set; }
         public string? Sexo { get; set; }
+        public string? SexoEtiqueta { get; set; }
         public string? Estado { get; set; }
+        public string? EstadoEtiqueta { get; set; }
         public int CantidadCamas { get; set; }
         public int CamasHabilitadas { get; set; }
         public bool IsActive { get; set; }
@@ -141,7 +143,9 @@ public sealed class ConsultaHabitacion(IFabricaConexionSql fabrica, IConsultaTip
             fila.Id,
             fila.Nombre ?? string.Empty,
             fila.Sexo,
+            fila.SexoEtiqueta,
             fila.Estado,
+            fila.EstadoEtiqueta,
             fila.CantidadCamas,
             fila.CamasHabilitadas,
             fila.IsActive,
