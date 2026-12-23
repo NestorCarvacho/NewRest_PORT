@@ -1,0 +1,7 @@
+@using SGH.Domain.Listas
+<nav class="maestros-lote" aria-label="Lote 2.1.1a">
+    @foreach (var id in CatalogosListasLotes.Lote2_1_1a)
+    {
+        <button type="button" class="boton-secundario" data-id-tabla-lote="@id">@(CatalogosListasLotes.NombreCorto(id) ?? $"Id {id}")</button>
+    }
+</nav>

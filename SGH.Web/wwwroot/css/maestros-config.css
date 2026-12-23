@@ -1,0 +1,309 @@
+.vista-inicial > .pagina-modulo {
+  padding: 0.25rem 0 0;
+  max-width: none;
+}
+
+.pagina-modulo-cabeza h1 {
+  margin: 0 0 0.85rem;
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--burgundy);
+}
+
+.pagina-modulo-cuerpo .modulo-maestros {
+  display: block;
+  padding: 0.75rem 0 1.5rem;
+}
+
+.listas-maestros-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.listas-catalogo-nav {
+  flex: 0 0 14.5rem;
+  max-width: 14.5rem;
+  max-height: min(70vh, 42rem);
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.35rem 0.5rem 0.35rem 0;
+  border-right: 1px solid color-mix(in srgb, var(--burgundy) 12%, transparent);
+}
+
+.listas-catalogo-nav .listas-catalogo-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+}
+
+.listas-catalogo-nav .listas-catalogo-grupo-titulo {
+  margin: 0.25rem 0 0.15rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--burgundy) 55%, var(--text));
+}
+
+.listas-catalogo-nav .boton-secundario {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  height: auto;
+  min-height: 2rem;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.78rem;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.listas-catalogo-nav .maestros-lote-activo {
+  border-color: var(--peach);
+  background: color-mix(in srgb, var(--peach) 12%, var(--white));
+}
+
+.listas-maestros-contenido {
+  flex: 1;
+  min-width: 0;
+}
+
+.listas-catalogo-titulo {
+  margin: 0 0 0.65rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--burgundy);
+}
+
+.maestros-lote {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.85rem;
+}
+
+.maestros-lote .boton-secundario {
+  height: 2rem;
+  padding: 0 0.75rem;
+  font-size: 0.82rem;
+  text-decoration: none;
+}
+
+.maestros-lote .maestros-lote-activo {
+  border-color: var(--peach);
+  background: color-mix(in srgb, var(--peach) 12%, var(--white));
+}
+
+.modulo-maestros .celda-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.modulo-maestros .celda-acciones .boton-secundario {
+  height: 1.95rem;
+  padding: 0 0.7rem;
+  font-size: 0.78rem;
+}
+
+.modulo-listasmaestras .maestros-lote,
+.modulo-empresas .maestros-lote {
+  margin-bottom: 0.85rem;
+}
+
+@media (min-width: 900px) {
+  .panel-lateral:has(.formulario-plantilla-ubicacion) {
+    width: min(58rem, 100%);
+  }
+}
+
+.formulario-plantilla-ubicacion {
+  gap: 1rem;
+}
+
+.plantilla-informacion {
+  display: grid;
+  grid-template-columns: minmax(3rem, auto) minmax(0, 1fr);
+  gap: 0.75rem 1rem;
+  align-items: end;
+}
+
+.plantilla-informacion > .formulario-titulo {
+  grid-column: 1 / -1;
+}
+
+.plantilla-identificador {
+  min-width: 3rem;
+}
+
+.plantilla-identificador output {
+  display: block;
+  min-height: 2.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--blizzard);
+  border-radius: 0.65rem;
+  background: var(--eggshell);
+}
+
+.plantilla-datos-principales {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.85rem 1rem;
+  align-items: end;
+}
+
+.plantilla-pestanas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.15rem;
+  border-bottom: 1px solid var(--blizzard);
+}
+
+.plantilla-pestana {
+  min-height: 2.65rem;
+  padding: 0.45rem 0.35rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--gray);
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.plantilla-pestana:hover,
+.plantilla-pestana:focus-visible {
+  color: var(--burgundy);
+}
+
+.plantilla-pestana:focus-visible {
+  outline: 2px solid var(--peach);
+  outline-offset: -2px;
+}
+
+.plantilla-pestana-activa {
+  border-bottom-color: var(--peach);
+  color: var(--burgundy);
+  font-weight: 650;
+}
+
+.plantilla-panel {
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.plantilla-panel[hidden] {
+  display: none;
+}
+
+.plantilla-agenda-grilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 1rem;
+}
+
+.plantilla-semana-grilla {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.plantilla-semana-encabezado,
+.plantilla-semana-fila {
+  display: grid;
+  grid-template-columns: minmax(4rem, 1fr) 3rem minmax(5.5rem, 1fr) minmax(5.5rem, 1fr);
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.plantilla-semana-encabezado {
+  padding: 0.4rem 0.65rem;
+  color: var(--gray);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.plantilla-semana-fila {
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--blizzard);
+  border-radius: 0.65rem;
+}
+
+.plantilla-semana-nombre {
+  font-weight: 600;
+}
+
+.plantilla-semana-selector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.plantilla-semana-selector span,
+.plantilla-semana-hora > span {
+  display: none;
+}
+
+.plantilla-semana-selector input {
+  accent-color: var(--burgundy);
+}
+
+.plantilla-semana-hora input {
+  width: 100%;
+  min-width: 0;
+}
+
+.plantilla-aviso-archivos {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--peach) 65%, var(--blizzard));
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--peach) 12%, var(--white));
+  color: var(--text);
+}
+
+@media (max-width: 600px) {
+  .plantilla-informacion {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plantilla-datos-principales,
+  .plantilla-agenda-grilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plantilla-semana-encabezado {
+    display: none;
+  }
+
+  .plantilla-semana-fila {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem 0.8rem;
+  }
+
+  .plantilla-semana-selector {
+    justify-content: flex-end;
+  }
+
+  .plantilla-semana-selector span,
+  .plantilla-semana-hora > span {
+    display: inline;
+    color: var(--gray);
+    font-size: 0.78rem;
+  }
+
+  .plantilla-semana-hora {
+    display: grid;
+    grid-template-columns: 1fr minmax(6rem, 1fr);
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 0.75rem;
+  }
+}

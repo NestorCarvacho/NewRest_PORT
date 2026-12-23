@@ -1,0 +1,231 @@
+.pagina-modulo-codigos-qr {
+  max-width: 100rem;
+  margin: 0 auto;
+  padding: 1.4rem clamp(1rem, 2vw, 2rem) 2.5rem;
+}
+
+.codigos-qr-cabecera {
+  margin-bottom: 1.25rem;
+}
+
+.codigos-qr-cabecera h1 {
+  margin: 0 0 0.35rem;
+  color: var(--burgundy);
+  font-size: clamp(1.45rem, 2vw, 1.9rem);
+  font-weight: 700;
+}
+
+.codigos-qr-cabecera p:last-child {
+  margin: 0;
+  color: var(--gray);
+}
+
+.codigos-qr-ceja {
+  margin: 0 0 0.2rem;
+  color: var(--caramel);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.codigos-qr-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-bottom: 1rem;
+}
+
+.codigos-qr-resultados {
+  min-height: 16rem;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--blizzard);
+  border-radius: 1rem;
+  background: var(--white);
+  box-shadow: 0 0.5rem 1.5rem rgb(5 5 3 / 5%);
+}
+
+.codigos-qr-vacio {
+  display: grid;
+  min-height: 12rem;
+  align-content: center;
+  justify-items: center;
+  color: var(--gray);
+  text-align: center;
+}
+
+.codigos-qr-vacio h2 {
+  margin: 0 0 0.45rem;
+  color: var(--burgundy);
+  font-size: 1.15rem;
+}
+
+.codigos-qr-vacio p {
+  margin: 0;
+}
+
+.codigos-qr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 1rem;
+}
+
+.codigos-qr-tarjeta {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.7rem;
+  border: 1px dashed #9c8b7f;
+  border-radius: 0.5rem;
+  text-align: center;
+  break-inside: avoid;
+}
+
+.codigos-qr-tarjeta img {
+  max-width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.codigos-qr-etiqueta {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--deep);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.codigos-qr-panel {
+  display: grid;
+  gap: 1rem;
+  padding: 0 0 0.5rem;
+}
+
+.codigos-qr-panel h2 {
+  margin: 0;
+  color: var(--burgundy);
+  font-size: 1.05rem;
+}
+
+.codigos-qr-panel .campo {
+  min-width: 0;
+}
+
+.codigos-qr-panel .campo span {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--deep);
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+
+.codigos-qr-panel select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.45rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--blizzard);
+  border-radius: 0.6rem;
+  background: var(--white);
+  color: var(--deep);
+  font: inherit;
+}
+
+.codigos-qr-panel-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--blizzard);
+}
+
+.codigos-qr-error {
+  margin: 0;
+  color: var(--burgundy);
+  font-weight: 600;
+}
+
+html:not([data-tema="claro"]) .codigos-qr-resultados {
+  border-color: #51443c;
+  background: #302722;
+  color: #f0dfd1;
+}
+
+html:not([data-tema="claro"]) .codigos-qr-cabecera h1,
+html:not([data-tema="claro"]) .codigos-qr-vacio h2,
+html:not([data-tema="claro"]) .codigos-qr-panel h2 {
+  color: #f0dfd1;
+}
+
+html:not([data-tema="claro"]) .codigos-qr-etiqueta,
+html:not([data-tema="claro"]) .codigos-qr-panel .campo span {
+  color: #f0dfd1;
+}
+
+html:not([data-tema="claro"]) .codigos-qr-panel select {
+  border-color: #51443c;
+  background: #28211d;
+  color: #f0dfd1;
+}
+
+@media print {
+  @page {
+    size: letter;
+    margin: 0.5in;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #codigos-qr-resultados,
+  #codigos-qr-resultados * {
+    visibility: visible !important;
+  }
+
+  #codigos-qr-resultados {
+    position: absolute;
+    inset: 0;
+    display: block !important;
+    width: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  #codigos-qr-vacio {
+    display: none !important;
+  }
+
+  .codigos-qr-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.2in;
+  }
+
+  .codigos-qr-grid[data-size="256"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .codigos-qr-grid[data-size="350"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .codigos-qr-tarjeta {
+    min-height: 1.7in;
+    padding: 0.1in;
+    border-color: #888;
+  }
+
+  .codigos-qr-tarjeta img {
+    width: var(--qr-tamano) !important;
+    max-width: 100%;
+  }
+
+  .codigos-qr-etiqueta {
+    color: #111;
+    font-size: 8pt;
+  }
+}

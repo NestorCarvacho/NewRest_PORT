@@ -59,6 +59,22 @@ export function definirPantallasSolicitud(solicitud) {
     return modulos;
 }
 
+export function definirPantallasUsuarios(usuarios) {
+    var modulos = {
+        usuarios: pantalla(
+            "Usuarios",
+            encabezadosModulo("usuarios"),
+            usuarios.filtros,
+            null,
+            { titulo: "Nuevo usuario", boton: "Nuevo usuario" },
+            "usuarios"
+        )
+    };
+    modulos.usuarios.filtroInicial = usuarios.filtroInicial;
+    modulos.usuarios.ordenInicial = [[2, "asc"]];
+    return modulos;
+}
+
 /** Une definiciones de varios paquetes (escritorio completo). */
 export function crearDefinicionPantallas(reserva, censo, solicitud) {
     return Object.assign(

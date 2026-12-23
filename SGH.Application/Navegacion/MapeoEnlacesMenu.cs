@@ -27,6 +27,41 @@ public static class MapeoEnlacesMenu
         ("/app/config/usuario", new(MenuClaves.Usuarios, "/Cuenta/Usuarios", "AdministrarUsuarios", false)),
         ("/app/config/usuarios", new(MenuClaves.Usuarios, "/Cuenta/Usuarios", "AdministrarUsuarios", false)),
         ("/app/gestion/usuarios", new(MenuClaves.Usuarios, "/Cuenta/Usuarios", "AdministrarUsuarios", false)),
+        ("/app/config/perfiles", new(MenuClaves.PerfilesAdmin, "/Seguridad/Perfiles", "AdministrarUsuarios", false)),
+        ("/app/config/perfil", new(MenuClaves.PerfilesAdmin, "/Seguridad/Perfiles", "AdministrarUsuarios", false)),
+        ("/app/config/perfilesusuario", new(MenuClaves.PerfilesUsuario, "/Seguridad/PerfilesUsuario", "AdministrarUsuarios", false)),
+        ("/app/config/menus", new(MenuClaves.MenusAdmin, "/Seguridad/Menus", "AdministrarUsuarios", false)),
+        ("/app/config/politicas", new(MenuClaves.PoliticasAdmin, "/Seguridad/Politicas", "AdministrarUsuarios", false)),
+        ("/app/config/lista", new(MenuClaves.ListasMaestras, "/Configuracion/Listas", "AdministrarUsuarios", false)),
+        ("/app/config/unidadesNegocio", new(MenuClaves.UnidadesNegocio, "/Configuracion/UnidadesNegocio", "AdministrarUsuarios", false)),
+        ("/app/config/empresa", new(MenuClaves.Empresas, "/Empresas/Datos", "AdministrarUsuarios", false)),
+        ("/app/config/divisiones", new(MenuClaves.Divisiones, "/Configuracion/Divisiones", "AdministrarUsuarios", false)),
+        ("/app/config/departamentos", new(MenuClaves.Departamentos, "/Configuracion/Departamentos", "AdministrarUsuarios", false)),
+        ("/app/config/areasempresa", new(MenuClaves.AreasEmpresa, "/Configuracion/AreasEmpresa", "AdministrarUsuarios", false)),
+        ("/app/config/matrizempresas", new(MenuClaves.MatrizEmpresas, "/Configuracion/MatrizEmpresas", "AdministrarUsuarios", false)),
+        ("/app/config/campamento", new(MenuClaves.Campamentos, "/Configuracion/Campamentos", "AdministrarUsuarios", false)),
+        ("/app/config/pabellones", new(MenuClaves.Pabellones, "/Configuracion/Pabellones", "AdministrarUsuarios", false)),
+        ("/app/config/pabellon", new(MenuClaves.Pabellones, "/Configuracion/Pabellones", "AdministrarUsuarios", false)),
+        ("/app/config/tipomodulo", new(MenuClaves.TiposModulo, "/Configuracion/TiposModulo", "AdministrarUsuarios", false)),
+        ("/app/config/standardhabitacion", new(MenuClaves.StandardsHabitacion, "/Configuracion/StandardsHabitacion", "AdministrarUsuarios", false)),
+        ("/app/config/modulo", new(MenuClaves.Modulos, "/Configuracion/Modulos", "AdministrarUsuarios", false)),
+        ("/app/config/modulos", new(MenuClaves.Modulos, "/Configuracion/Modulos", "AdministrarUsuarios", false)),
+        ("/app/config/turnos", new(MenuClaves.Turnos, "/Configuracion/Turnos", "AdministrarUsuarios", false)),
+        ("/app/config/precios", new(MenuClaves.Precios, "/Configuracion/Precios", "AdministrarUsuarios", false)),
+        ("/app/config/plantillaubicacion", new(MenuClaves.PlantillasUbicacion, "/Configuracion/PlantillasUbicacion", "AdministrarUsuarios", false)),
+        ("/app/config/activos", new(MenuClaves.Activos, "/Configuracion/Activos", "AdministrarUsuarios", false)),
+        ("/app/config/grupoarticulos", new(MenuClaves.GruposArticulos, "/Configuracion/GruposArticulos", "AdministrarUsuarios", false)),
+        ("/app/config/articulos", new(MenuClaves.Articulos, "/Configuracion/Articulos", "AdministrarUsuarios", false)),
+        ("/app/config/articuloestado", new(MenuClaves.EstadosArticulo, "/Configuracion/EstadosArticulo", "AdministrarUsuarios", false)),
+        ("/app/config/articuloestados", new(MenuClaves.EstadosArticulo, "/Configuracion/EstadosArticulo", "AdministrarUsuarios", false)),
+        ("/app/config/codigoqr", new(MenuClaves.CodigosQr, "/Configuracion/CodigosQr", "GestionarCodigosQr", false)),
+        ("/app/config/qr", new(MenuClaves.CodigosQr, "/Configuracion/CodigosQr", "GestionarCodigosQr", false)),
+        ("/app/config/registroinventario", new(MenuClaves.Inventarios, "/Inventario/Datos", "GestionarInventarios", false)),
+        ("/app/config/itemsinventario", new(MenuClaves.Inventarios, "/Inventario/Datos", "GestionarInventarios", false)),
+        ("/app/gestion/inventarioqr", new(MenuClaves.Inventarios, "/Inventario/Datos", "GestionarInventarios", false)),
+        ("/app/gestion/misinventarios", new(MenuClaves.Inventarios, "/Inventario/Datos", "GestionarInventarios", false)),
+        ("/app/config/turno", new(MenuClaves.Turnos, "/Configuracion/Turnos", "AdministrarUsuarios", false)),
+        ("/app/config/precio", new(MenuClaves.Precios, "/Configuracion/Precios", "AdministrarUsuarios", false)),
     ];
 
     /// <summary>Rutas API u otros orígenes sin prefijo <c>/app</c>.</summary>
@@ -43,6 +78,20 @@ public static class MapeoEnlacesMenu
             return false;
 
         var normalizado = Normalizar(linkLegado);
+        if (normalizado.Contains("/app/config/grupoarticulos/", StringComparison.OrdinalIgnoreCase))
+        {
+            if (normalizado.EndsWith("/estados", StringComparison.OrdinalIgnoreCase)
+                || normalizado.EndsWith("/articuloestados", StringComparison.OrdinalIgnoreCase))
+            {
+                mapeo = new(MenuClaves.EstadosArticulo, "/Configuracion/EstadosArticulo", "AdministrarUsuarios", false);
+                return true;
+            }
+            if (normalizado.EndsWith("/articulos", StringComparison.OrdinalIgnoreCase))
+            {
+                mapeo = new(MenuClaves.Articulos, "/Configuracion/Articulos", "AdministrarUsuarios", false);
+                return true;
+            }
+        }
 
         foreach (var (sufijo, regla) in RutasApp)
         {

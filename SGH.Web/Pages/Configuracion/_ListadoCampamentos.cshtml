@@ -1,0 +1,35 @@
+<section class="modulo modulo-anclado" data-id="campamentos" hidden>
+    <p class="modulo-estado" hidden></p>
+    <div class="modulo-barra">
+        <button type="button" class="boton-secundario" data-accion="actualizar">Actualizar</button>
+        <button type="button" class="boton-secundario" data-accion="filtros">Filtros</button>
+        <button type="button" class="boton-primario" data-accion="nuevo-campamento">Nuevo campamento</button>
+    </div>
+    @{
+        ViewData["ModuloId"] = "campamentos";
+    }
+    <partial name="_TablaModulo" />
+    <form class="formulario formulario-filtros-modulo" data-modulo="campamentos" hidden aria-hidden="true">
+        <h3 class="formulario-titulo">Criterios</h3>
+        <div class="formulario-grilla">
+            <label class="campo">
+                <span>Empresa mandante</span>
+                <select name="empresaMandanteId">
+                    <option value="">Todas</option>
+                </select>
+            </label>
+            <label class="campo">
+                <span>Nombre</span>
+                <input type="text" name="nombre" maxlength="100" autocomplete="off" />
+            </label>
+            <label class="campo campo-interruptor">
+                <span>Incluir inactivos</span>
+                <input type="checkbox" name="incluirInactivas" role="switch" />
+            </label>
+        </div>
+        <div class="formulario-pie">
+            <button type="button" class="boton-secundario" data-accion="cerrar-panel">Cancelar</button>
+            <button type="submit" class="boton-primario">Aplicar</button>
+        </div>
+    </form>
+</section>

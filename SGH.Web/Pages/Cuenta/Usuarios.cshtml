@@ -1,0 +1,12 @@
+@page
+@model SGH.Web.Pages.Cuenta.UsuariosModel
+@{
+    ViewData["Title"] = "Usuarios";
+    ViewData["ModuloId"] = "usuarios";
+}
+<partial name="_ModuloPagina" />
+<partial name="_ListadoUsuarios" />
+
+@section Scripts {
+    <script type="module" src="~/js/escritorio.js" asp-append-version="true"></script>
+}

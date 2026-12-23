@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using SGH.Application.Cuenta.DTOs;
 using SGH.Domain.Cuenta;
+using SGH.Domain.Cuenta.Entities;
 using SGH.Domain.Cuenta.Interfaces;
 using SGH.Web.Cuenta;
 

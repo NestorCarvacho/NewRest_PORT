@@ -51,23 +51,23 @@ public sealed class ConstruirMenuEscritorioTests
     {
         var filas = DatosPerfil1Recorte();
         var menu = ConstruirMenuEscritorio.DesdeFilas(filas, true);
-        var config = menu.Grupos.Single(g => g.EsConfiguracion).Columnas[0].Items;
+        var configItems = menu.Grupos.Single(g => g.EsConfiguracion).Columnas.SelectMany(c => c.Items).ToList();
 
-        var usuarios = config.Single(i => i.Nombre == "Usuarios");
+        var usuarios = configItems.Single(i => i.Nombre == "Usuarios");
         Assert.True(usuarios.Disponible);
         Assert.Equal(MenuClaves.Usuarios, usuarios.ClaveModulo);
 
-        var habitaciones = config.Single(i => i.Nombre == "Habitaciones");
+        var habitaciones = configItems.Single(i => i.Nombre == "Habitaciones");
         Assert.True(habitaciones.Disponible);
         Assert.Equal(MenuClaves.Habitaciones, habitaciones.ClaveModulo);
         Assert.Equal("/Habitacion/Datos", habitaciones.RutaPagina);
 
-        var banos = config.Single(i => i.Nombre == "Baños");
+        var banos = configItems.Single(i => i.Nombre == "Baños");
         Assert.True(banos.Disponible);
         Assert.Equal(MenuClaves.Banos, banos.ClaveModulo);
         Assert.Equal("/Habitacion/Banos", banos.RutaPagina);
 
-        var tipos = config.Single(i => i.Nombre == "Tipos de cama");
+        var tipos = configItems.Single(i => i.Nombre == "Tipos de cama");
         Assert.True(tipos.Disponible);
         Assert.Equal(MenuClaves.TiposCama, tipos.ClaveModulo);
         Assert.Equal("/Habitacion/TiposCama", tipos.RutaPagina);
