@@ -770,3 +770,79 @@ html:not([data-tema="claro"]) .aviso-info { border-left: 3px solid #2d7a9a; }
   background: #28201c;
   color: #fff;
 }
+
+/* Select2 campamento/perfil (login): estilos locales; el desplegable va al body vía dropdownParent */
+body.login-body .login-field .select2-container {
+  width: 100% !important;
+}
+
+body.login-body .login-field .select2-selection--single {
+  box-sizing: border-box;
+  height: clamp(2.35rem, 5.2vh, 2.65rem);
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--blizzard) !important;
+  border-radius: 0.75rem;
+  background: var(--white);
+  color: var(--deep);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+body.login-body .login-field .select2-selection__rendered {
+  padding-left: 0 !important;
+  color: var(--deep) !important;
+  line-height: 1.55rem !important;
+}
+
+body.login-body .login-field .select2-selection__arrow {
+  height: 100% !important;
+  right: 0.55rem !important;
+}
+
+body.login-body .login-field .select2-container--default.select2-container--focus .select2-selection--single,
+body.login-body .login-field .select2-container--default.select2-container--open .select2-selection--single {
+  border-color: var(--peach) !important;
+  box-shadow: 0 0 0 3px rgba(255, 152, 83, 0.35);
+}
+
+body.login-body .select2-dropdown {
+  z-index: 10050;
+  border: 1px solid var(--blizzard);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(5, 5, 3, 0.18);
+}
+
+body.login-body .select2-container--open {
+  z-index: 10049;
+}
+
+body.login-body .select2-results__option--highlighted[aria-selected] {
+  background: var(--burgundy) !important;
+}
+
+html:not([data-tema="claro"]) body.login-body .login-field .select2-selection--single {
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+html:not([data-tema="claro"]) body.login-body .login-field .select2-selection__rendered {
+  color: #fff !important;
+}
+
+html:not([data-tema="claro"]) body.login-body .select2-dropdown {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: #28201c;
+  color: #fff;
+}
+
+html:not([data-tema="claro"]) body.login-body .select2-search__field {
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+html:not([data-tema="claro"]) body.login-body .select2-results__option {
+  color: #fff;
+}

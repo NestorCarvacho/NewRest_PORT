@@ -113,7 +113,8 @@
         document.addEventListener("DOMContentLoaded", function () {
             var sel = document.querySelector("select.selector-buscable.login-select");
             if (!sel || !window.jQuery || !jQuery.fn.select2) return;
-            jQuery(sel).select2({ width: "100%", minimumResultsForSearch: 0, dropdownParent: jQuery(".login-card") });
+            // dropdownParent en body: dentro de .login-card (backdrop-filter + overflow) Chrome desalinea el menú
+            jQuery(sel).select2({ width: "100%", minimumResultsForSearch: 0, dropdownParent: jQuery(document.body) });
         });
     </script>
     <script src="~/js/transicion-tarjeta.js" asp-append-version="true"></script>
