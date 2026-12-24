@@ -47,15 +47,15 @@ public sealed class ConstruirMenuEscritorioTests
     }
 
     [Fact]
-    public void Perfil1_configuracion_usuarios_migrado()
+    public void Perfil1_configuracion_usuarios_no_disponible()
     {
         var filas = DatosPerfil1Recorte();
         var menu = ConstruirMenuEscritorio.DesdeFilas(filas, true);
         var config = menu.Grupos.Single(g => g.EsConfiguracion).Columnas[0].Items;
 
         var usuarios = config.Single(i => i.Nombre == "Usuarios");
-        Assert.True(usuarios.Disponible);
-        Assert.Equal(MenuClaves.Usuarios, usuarios.ClaveModulo);
+        Assert.False(usuarios.Disponible);
+        Assert.Null(usuarios.ClaveModulo);
 
         var habitaciones = config.Single(i => i.Nombre == "Habitaciones");
         Assert.True(habitaciones.Disponible);

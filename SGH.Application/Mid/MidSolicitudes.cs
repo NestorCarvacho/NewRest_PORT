@@ -22,6 +22,7 @@ public sealed class MidSolicitudes(IGestionSolicitudes gestion, INotificadorSoli
         Accion("anular", "Anular", "dbo.he_sp_solicitud_anular", "Anula una solicitud."),
         Accion("cupos", "Cupos", "dbo.he_sp_solicitud_agregar_cupos", "Agrega cupos."),
         Accion("pasajero", "Pasajero", "dbo.he_sp_solicitud_guardar_pasajero", "Guarda un pasajero."),
+        Accion("pasajerorut", "Pasajero por RUT", "dbo.he_sp_solicitud_cargar_pasajero", "Alta o vinculación por RUT y agrega a la solicitud."),
         Accion("eliminar", "Eliminar pasajero", "dbo.he_sp_solicitud_eliminar_pasajero", "Quita un pasajero."),
         Accion("asignar", "Asignar", "dbo.he_sp_solicitud_asignar_habitacion", "Asigna una habitación."),
         Accion("desasignar", "Desasignar", "dbo.he_sp_solicitud_desasignar_habitacion", "Quita la habitación preasignada."),
@@ -50,6 +51,7 @@ public sealed class MidSolicitudes(IGestionSolicitudes gestion, INotificadorSoli
             "anular" => await AnularAsync(filtro, sesion, cancellationToken),
             "cupos" => await CuposAsync(filtro, sesion, cancellationToken),
             "pasajero" => await PasajeroAsync(filtro, sesion, cancellationToken),
+            "pasajerorut" => await PasajeroRutAsync(filtro, sesion, cancellationToken),
             "eliminar" => await EliminarAsync(filtro, sesion, cancellationToken),
             "asignar" => await AsignarAsync(filtro, sesion, cancellationToken),
             "desasignar" => await DesasignarAsync(filtro, sesion, cancellationToken),
@@ -287,6 +289,37 @@ public sealed class MidSolicitudes(IGestionSolicitudes gestion, INotificadorSoli
     /// <param name="sesion">Los datos de la sesión del usuario.</param>
     /// <param name="cancellationToken">El token de cancelación.</param>
     /// <returns>El resultado de la operación de guardado del pasajero.</returns>
+
+    private async Task<EjecucionMid> PasajeroRutAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
+    {
+        var solicitudId = LecturaPeticion.Entero(filtro, "solicitudId");
+        if (solicitudId <= 0)
+            return EjecucionMid.Fallo(400, "Seleccione una solicitud.");
+        var identificador = LecturaPeticion.Texto(filtro, "identificador") ?? LecturaPeticion.Texto(filtro, "rut");
+        var tipoIdentificador = LecturaPeticion.Texto(filtro, "tipoIdentificador") ?? "rut";
+        var nombres = LecturaPeticion.Texto(filtro, "nombres");
+        var apellidos = LecturaPeticion.Texto(filtro, "apellidos");
+        var genero = LecturaPeticion.Texto(filtro, "genero");
+        if (string.IsNullOrWhiteSpace(identificador) || string.IsNullOrWhiteSpace(nombres) || string.IsNullOrWhiteSpace(apellidos))
+            return EjecucionMid.Fallo(400, "Indique tipo e identificador, nombres y apellidos.");
+        if (string.IsNullOrWhiteSpace(genero))
+            return EjecucionMid.Fallo(400, "Seleccione el género.");
+        genero = genero.Trim().ToUpperInvariant();
+        if (genero is not ("M" or "F"))
+            return EjecucionMid.Fallo(400, "Seleccione un género válido (M o F).");
+
+        var fila = new FilaCargaPasajeroDto(1, identificador.Trim(), tipoIdentificador.Trim(), nombres.Trim(), apellidos.Trim(), genero);
+        var resultados = await gestion.CargarPasajerosAsync(
+            solicitudId, sesion.EmpresaMandanteId, sesion.CampamentoId, sesion.UsuarioId,
+            [fila], cancellationToken);
+        var primero = resultados.FirstOrDefault();
+        if (primero is null || !primero.Procesada)
+            return EjecucionMid.Fallo(400, primero?.Mensaje ?? "No se pudo agregar el pasajero.");
+        var mensajeExito = primero.Mensaje;
+        if (string.Equals(mensajeExito?.Trim(), "OK", StringComparison.OrdinalIgnoreCase))
+            mensajeExito = "Pasajero creado correctamente.";
+        return EjecucionMid.Ok(new { listo = true, mensaje = mensajeExito });
+    }
 
     private async Task<EjecucionMid> PasajeroAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {

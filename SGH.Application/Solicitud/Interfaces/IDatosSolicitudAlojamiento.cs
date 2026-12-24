@@ -7,6 +7,8 @@ public interface IConsultaSolicitudAlojamiento
     Task<IReadOnlyList<SolicitudListadaDto>> BuscarAsync(FiltroSolicitudesDto filtro, CancellationToken cancellationToken);
     Task<SolicitudDetalleDto?> ObtenerAsync(int id, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken);
     Task<IReadOnlyList<PasajeroSolicitudDto>> ListarPasajerosAsync(int id, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken);
+    Task<int?> ResolverPasajeroActivoEnGrupoPorIdentificadorAsync(
+        int empresaMandanteId, int grupoId, string tipo, string identificador, CancellationToken cancellationToken);
     Task<IReadOnlyList<HabitacionDisponibleSolicitudDto>> HabitacionesDisponiblesAsync(int id, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken);
     Task<CatalogoSolicitudDto> CatalogoAsync(int empresaMandanteId, int campamentoId, int grupoId, CancellationToken cancellationToken);
     Task<CatalogoOrganizacionSolicitudDto> OrganizacionAsync(int empresaMandanteId, int unidadId, int divisionId, CancellationToken cancellationToken);

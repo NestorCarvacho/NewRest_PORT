@@ -96,6 +96,9 @@ export function crearFiltrosModulo(dependencias) {
             if (modulo.modo === "solicitud" && dependencias.enlazarFiltrosSolicitud) {
                 dependencias.enlazarFiltrosSolicitud(form);
             }
+            if (modulo.modo === "habitaciones" && dependencias.enlazarFiltrosHabitaciones) {
+                dependencias.enlazarFiltrosHabitaciones(form);
+            }
             if (modulo.modo === "censo" && dependencias.enlazarPeriodoCenso) {
                 dependencias.enlazarPeriodoCenso(form);
             }
@@ -111,6 +114,9 @@ export function crearFiltrosModulo(dependencias) {
             var sincSolicitud = modulo.modo === "solicitud" && dependencias.sincronizarFiltrosSolicitud
                 ? dependencias.sincronizarFiltrosSolicitud(form, nodo._filtro)
                 : Promise.resolve();
+            if (modulo.modo === "habitaciones" && dependencias.sincronizarFiltrosHabitaciones) {
+                dependencias.sincronizarFiltrosHabitaciones(form);
+            }
             sincSolicitud.then(function () {
                 enlazarSubmit(form, nodo, id, modulo);
                 form._contenedorPadre = nodo;

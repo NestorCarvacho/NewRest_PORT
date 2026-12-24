@@ -50,7 +50,9 @@ BEGIN
         INNER JOIN dbo.Pabellones AS p WITH (NOLOCK) ON p.Id = m.PabellonId
         WHERE h.Id = @HabitacionId
           AND p.CampamentoId = @CampamentoId
-          AND h.IsActive = 1)
+          AND h.IsActive = 1
+          AND UPPER(ISNULL(h.Estado, '')) NOT IN ('B', 'BL')
+          AND UPPER(ISNULL(h.Estado, '')) NOT LIKE '%BLOQ%')
         RETURN;
 
     EXEC dbo.HAB_ObtieneCensos
@@ -121,6 +123,35 @@ BEGIN
     INNER JOIN dbo.Pabellones AS p WITH (NOLOCK) ON p.Id = m.PabellonId
     WHERE h.IsActive = 1
       AND p.CampamentoId = @CampamentoId
+      AND UPPER(ISNULL(h.Estado, '')) NOT IN ('B', 'BL')
+      AND UPPER(ISNULL(h.Estado, '')) NOT LIKE '%BLOQ%'
+    ORDER BY h.Nombre;
+
+    SELECT t.Id, t.Nombre AS Etiqueta, 0 AS PadreId
+    FROM dbo.TiposInstalacion AS t WITH (NOLOCK)
+    WHERE t.IsActive = 1
+      AND (t.EmpresaMandanteId IS NULL OR EXISTS (
+          SELECT 1 FROM dbo.Campamentos AS c WITH (NOLOCK)
+          WHERE c.Id = @CampamentoId AND c.EmpresaMandanteId = t.EmpresaMandanteId))
+    ORDER BY t.Nombre;
+
+    SELECT
+        h.Id,
+        h.Nombre AS Etiqueta,
+        h.ModuloId AS PadreId,
+        ISNULL(h.TipoInstalacionId, 0) AS TipoInstalacionId,
+        ISNULL((
+            SELECT COUNT(*)
+            FROM dbo.Camas AS c WITH (NOLOCK)
+            WHERE c.HabitacionId = h.Id AND c.IsActive = 1 AND c.Habilitada = 1
+        ), CASE WHEN ISNULL(h.CantidadCamas, 0) > 0 THEN h.CantidadCamas ELSE 0 END) AS Capacidad
+    FROM dbo.Habitaciones AS h WITH (NOLOCK)
+    INNER JOIN dbo.Modulos AS m WITH (NOLOCK) ON m.Id = h.ModuloId
+    INNER JOIN dbo.Pabellones AS p WITH (NOLOCK) ON p.Id = m.PabellonId
+    WHERE h.IsActive = 1
+      AND p.CampamentoId = @CampamentoId
+      AND UPPER(ISNULL(h.Estado, '')) NOT IN ('B', 'BL')
+      AND UPPER(ISNULL(h.Estado, '')) NOT LIKE '%BLOQ%'
     ORDER BY h.Nombre;
 END
 
@@ -171,7 +202,9 @@ BEGIN
         INNER JOIN dbo.Pabellones AS p WITH (NOLOCK) ON p.Id = m.PabellonId
         WHERE h.Id = @HabitacionId
           AND p.CampamentoId = @CampamentoId
-          AND h.IsActive = 1)
+          AND h.IsActive = 1
+          AND UPPER(ISNULL(h.Estado, '')) NOT IN ('B', 'BL')
+          AND UPPER(ISNULL(h.Estado, '')) NOT LIKE '%BLOQ%')
         SET @pertenece = 0;
 
     SELECT @pertenece AS Pertenece;

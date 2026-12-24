@@ -77,7 +77,7 @@ export function crearCenso(dependencias) {
     function filtros() {
         var catalogo = dependencias.obtenerCatalogo() || { modulos: [], pisos: [], habitaciones: [] };
         return dependencias.camposPeriodoFiltro(dependencias.campo, { etiquetaPeriodo: "Período (fecha censo)" }).concat([
-            dependencias.campo("modulo", "Módulo", "select", dependencias.aOpcion(catalogo.modulos), { requerido: true }),
+            dependencias.campo("modulo", "Pabellón", "select", dependencias.aOpcion(catalogo.modulos), { requerido: true }),
             dependencias.campo("piso", "Piso", "select", dependencias.aOpcion(catalogo.pisos), { requerido: true }),
             dependencias.campo("habitacion", "Habitación", "select", dependencias.aOpcion(catalogo.habitaciones)),
             dependencias.campo("turno", "Tipo Turno", "select", [{ value: "D", text: "Día" }, { value: "N", text: "Noche" }], { sinVacio: true })
@@ -265,6 +265,7 @@ export function crearCenso(dependencias) {
             habitacion: fila.habitacion,
             estadoCenso: fila.estadoCenso,
             estadoHabitacion: estadoHab || fila.estadoHabitacion,
+            habitacionActiva: fila.habitacionActiva !== false,
             camas: fila.numeroCamas,
             ocupadas: fila.camasOcupadas,
             ocupadasCheckIn: fila.camasCheckIn,
@@ -316,6 +317,7 @@ export function crearCenso(dependencias) {
                         responsivePriority: prioridadColumnaCenso(clave),
                         createdCell: function (td, valor, row) {
                             var fila = row._fila;
+                            var habitacionActiva = fila.habitacionActiva !== false;
                             var total = camasComoEntero(fila.numeroCamas);
                             var checkIn = camasComoEntero(fila.camasCheckIn);
                             var input = document.createElement("input");
@@ -349,6 +351,11 @@ export function crearCenso(dependencias) {
                             input.addEventListener("input", validarInput);
                             input.addEventListener("change", validarInput);
                             validarInput();
+                            if (!habitacionActiva) {
+                                input.disabled = true;
+                                input.title = "Habitación inactiva: no se puede editar el censo en esta fila.";
+                                td.classList.add("censo-fila-inactiva");
+                            }
                             td.replaceChildren(input);
                         }
                     };
@@ -466,7 +473,9 @@ export function crearCenso(dependencias) {
             dependencias.mostrarEstado(nodo, mensaje);
             return Promise.reject(new Error(mensaje));
         }
-        var filas = (nodo._filas || []).map(function (fila) {
+        var filas = (nodo._filas || []).filter(function (fila) {
+            return fila.habitacionActiva !== false;
+        }).map(function (fila) {
             return {
                 id: fila.id,
                 habitacionId: dependencias.numero(fila.habitacionId),

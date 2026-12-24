@@ -1,3 +1,5 @@
+using SGH.Domain.Habitacion.Interfaces;
+
 namespace SGH.Domain.Habitacion;
 
 /// <summary>
@@ -9,6 +11,11 @@ public static class ReglasHabitacion
     public const string NombreRequerido = "Ingrese el código o nombre de la habitación.";
     public const string ModuloRequerido = "Seleccione el módulo (ubicación física) de la habitación.";
     public const string CantidadCamasInvalida = "La habitación debe tener al menos 1 cama (capacidad física).";
+    public const string CantidadCamasMaxima = "La habitación no puede tener más de 4 camas.";
+    public const string ObservacionBloqueoRequerida = "Ingrese el motivo del bloqueo de la habitación.";
+    public const string ObservacionBloqueoLarga = "El comentario de bloqueo no puede superar 255 caracteres.";
+    public const string EstadoBloqueado = "BL";
+    public const int MaxCaracteresObservacionBloqueo = 255;
     public const string SexoInvalido = "Seleccione un sexo válido (M, F, O o MIXTO).";
     public const string TipoInstalacionRequerido = "Seleccione el tipo de alojamiento.";
     public const string CapacidadPersonasInvalida = "La capacidad máxima de personas no puede ser menor que la mínima.";
@@ -37,6 +44,8 @@ public static class ReglasHabitacion
             return TipoInstalacionRequerido;
         if (cantidadCamas < 1)
             return CantidadCamasInvalida;
+        if (cantidadCamas > 4)
+            return CantidadCamasMaxima;
         if (string.IsNullOrWhiteSpace(sexo) || !SexosPermitidos.Contains(sexo.Trim()))
             return SexoInvalido;
         if (personasMax > 0 && personasMin > personasMax)
@@ -45,6 +54,58 @@ public static class ReglasHabitacion
             return UsoExclusivoCapacidad;
         if (minutosHigienizacion < 0)
             return MinutosHigienizacion;
+        return null;
+    }
+
+    public static bool EstaBloqueada(string? estadoHabitacion) =>
+        SGH.Domain.Censo.ReglasCenso.EsHabitacionBloqueadaParaCenso(estadoHabitacion);
+
+    /// <summary>Resuelve el código de estado bloqueado según dbo.Listas (IdTabla 8), p. ej. B o BL.</summary>
+    public static string ResolverCodigoEstadoBloqueado(IReadOnlyList<OpcionLista>? estados)
+    {
+        if (estados is { Count: > 0 })
+        {
+            foreach (var estado in estados)
+            {
+                var codigo = (estado.Codigo ?? "").Trim();
+                if (codigo.Length == 0) continue;
+                var u = codigo.ToUpperInvariant();
+                if (u is "BL" or "B")
+                    return codigo;
+                var etiqueta = (estado.Etiqueta ?? "").Trim();
+                if (etiqueta.Contains("bloq", StringComparison.OrdinalIgnoreCase))
+                    return codigo;
+            }
+        }
+        return EstadoBloqueado;
+    }
+
+    /// <summary>Resuelve el código de disponible al desbloquear (por defecto D).</summary>
+    public static string ResolverCodigoEstadoDisponible(IReadOnlyList<OpcionLista>? estados)
+    {
+        if (estados is { Count: > 0 })
+        {
+            foreach (var estado in estados)
+            {
+                var codigo = (estado.Codigo ?? "").Trim();
+                if (codigo.Length == 0) continue;
+                var u = codigo.ToUpperInvariant();
+                if (u == "D")
+                    return codigo;
+                var etiqueta = (estado.Etiqueta ?? "").Trim();
+                if (etiqueta.Contains("dispon", StringComparison.OrdinalIgnoreCase))
+                    return codigo;
+            }
+        }
+        return "D";
+    }
+
+    public static string? ValidarObservacionBloqueo(string? observacion)
+    {
+        if (string.IsNullOrWhiteSpace(observacion))
+            return ObservacionBloqueoRequerida;
+        if (observacion.Trim().Length > MaxCaracteresObservacionBloqueo)
+            return ObservacionBloqueoLarga;
         return null;
     }
 

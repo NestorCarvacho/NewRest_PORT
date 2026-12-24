@@ -73,6 +73,12 @@ public sealed class GestionSolicitudes(IConsultaSolicitudAlojamiento consulta, I
             throw new ArgumentException("Indique un pasajero y una fecha de check-in válidos.");
         if (pasajero.FechaCheckOut.HasValue && pasajero.FechaCheckOut.Value.Date < pasajero.FechaCheckIn.Date)
             throw new ArgumentException("La fecha de check-out no puede ser anterior a la de check-in.");
+        var pasajerosEnSolicitud = await consulta.ListarPasajerosAsync(
+            pasajero.SolicitudId, pasajero.EmpresaMandanteId, pasajero.CampamentoId, cancellationToken);
+        var duplicado = ReglasSolicitudIdentificador.MensajeSiUsuarioYaEnSolicitud(
+            pasajerosEnSolicitud.Select(p => (p.Id, p.UsuarioPasajeroId)), pasajero.PasajeroId, pasajero.UsuarioPasajeroId);
+        if (duplicado is not null)
+            throw new ArgumentException(duplicado);
         return await comando.GuardarPasajeroAsync(pasajero with
         {
             FechaCheckIn = pasajero.FechaCheckIn.Date,
@@ -151,13 +157,16 @@ public sealed class GestionSolicitudes(IConsultaSolicitudAlojamiento consulta, I
         if (usuarioId <= 0)
             throw new ArgumentException("Indique un usuario válido.");
         await comando.AsegurarPeriodoImportacionAsync(id, empresaMandanteId, campamentoId, usuarioId, cancellationToken);
+        var detalle = await consulta.ObtenerAsync(id, empresaMandanteId, campamentoId, cancellationToken)
+            ?? throw new ArgumentException(ReglasAlcance.RegistroAjenoCampamento);
+        var pasajerosEnSolicitud = (await consulta.ListarPasajerosAsync(id, empresaMandanteId, campamentoId, cancellationToken))
+            .Select(p => (p.Id, p.UsuarioPasajeroId, p.TipoIdentificador, p.Rut))
+            .ToList();
         var resultados = new List<ResultadoCargaPasajeroDto>();
         foreach (var fila in filas)
         {
-            var tipo = fila.TipoIdentificador.Trim().ToLowerInvariant();
-            var identificador = fila.Identificador.Trim();
-            if (tipo == "rut")
-                identificador = identificador.Replace(".", "").Replace("-", "").TrimStart('0');
+            var tipo = ReglasSolicitudIdentificador.NormalizarTipo(fila.TipoIdentificador);
+            var identificador = ReglasSolicitudIdentificador.NormalizarIdentificador(tipo, fila.Identificador);
             var genero = fila.Genero.Trim().ToUpperInvariant();
             var error = ValidarFilaCarga(fila, tipo, identificador, genero);
             if (error is not null)
@@ -165,18 +174,53 @@ public sealed class GestionSolicitudes(IConsultaSolicitudAlojamiento consulta, I
                 resultados.Add(new(fila.NumeroFila, false, error));
                 continue;
             }
+            var duplicado = ReglasSolicitudIdentificador.MensajeSiIdentificadorYaEnSolicitud(
+                pasajerosEnSolicitud, 0, tipo, identificador);
+            if (duplicado is not null)
+            {
+                resultados.Add(new(fila.NumeroFila, false, duplicado));
+                continue;
+            }
+            try
+            {
+                var usuarioPasajeroId = await consulta.ResolverPasajeroActivoEnGrupoPorIdentificadorAsync(
+                    empresaMandanteId, detalle.AreaEmpresaSolicitanteId, tipo, identificador, cancellationToken);
+                if (usuarioPasajeroId is int existente)
+                {
+                    var yaEnSolicitud = ReglasSolicitudIdentificador.MensajeSiUsuarioYaEnSolicitud(
+                        pasajerosEnSolicitud.Select(p => (p.Id, p.UsuarioPasajeroId)), 0, existente);
+                    if (yaEnSolicitud is not null)
+                    {
+                        resultados.Add(new(fila.NumeroFila, false, yaEnSolicitud));
+                        continue;
+                    }
+                    await GuardarPasajeroAsync(new GuardarPasajeroSolicitudDto(
+                        id, 0, existente, empresaMandanteId, campamentoId, usuarioId,
+                        detalle.FechaCheckIn, detalle.FechaCheckOut, genero), cancellationToken);
+                    resultados.Add(new(fila.NumeroFila, true, "Pasajero existente vinculado a la solicitud."));
+                    pasajerosEnSolicitud.Add((0, existente, tipo, identificador));
+                    continue;
+                }
+            }
+            catch (ArgumentException ex)
+            {
+                resultados.Add(new(fila.NumeroFila, false, ex.Message));
+                continue;
+            }
             var resultado = await comando.CargarPasajeroAsync(id, empresaMandanteId, campamentoId, usuarioId,
                 fila with { TipoIdentificador = tipo, Identificador = identificador, Genero = genero }, cancellationToken);
             resultados.Add(new(fila.NumeroFila, resultado.Procesada,
                 resultado.Mensaje ?? (resultado.Procesada ? "Procesada" : "El procedimiento rechazó la fila sin indicar el motivo.")));
+            if (resultado.Procesada)
+                pasajerosEnSolicitud.Add((0, 1, tipo, identificador));
         }
         return resultados;
     }
 
     private static string? ValidarFilaCarga(FilaCargaPasajeroDto fila, string tipo, string identificador, string genero)
     {
-        if (tipo is not ("rut" or "dni"))
-            return "Tipo de identificador inválido.";
+        if (!ReglasSolicitudIdentificador.TipoValido(tipo))
+            return "Tipo de identificador inválido (use RUT o Pasaporte).";
         if (tipo == "rut" ? !RutValido(identificador) : identificador.Length is < 2 or > 25)
             return "Identificador inválido.";
         if (string.IsNullOrWhiteSpace(fila.Nombres) || fila.Nombres.Length > 100 ||

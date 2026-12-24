@@ -10,6 +10,8 @@ public interface IGestionHabitaciones
     Task<CatalogoHabitacion> CatalogoAsync(int campamentoId, int empresaMandanteId, CancellationToken cancellationToken);
     Task<ResultadoGuardarHabitacion> GuardarAsync(
         DatosGuardarHabitacion datos, int campamentoId, int empresaMandanteId, CancellationToken cancellationToken);
+    Task<ResultadoGuardarHabitacion> AlternarBloqueoAsync(
+        int id, int campamentoId, int empresaMandanteId, int usuarioId, string? observacionBloqueo, CancellationToken cancellationToken);
     Task<IReadOnlyList<BanoListado>> ListarBanosAsync(
         int campamentoId, int soloActivos, int banoId = 0, CancellationToken cancellationToken = default);
     Task<ResultadoGuardarBano> GuardarBanoAsync(DatosGuardarBano datos, int campamentoId, CancellationToken cancellationToken);

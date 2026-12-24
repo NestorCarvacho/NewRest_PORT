@@ -55,6 +55,10 @@ public sealed class MidHabitacionesActivarTests
             return Task.FromResult(new ResultadoGuardarHabitacion(true, "", datos.Id));
         }
 
+        public Task<ResultadoGuardarHabitacion> AlternarBloqueoAsync(
+            int id, int campamentoId, int empresaMandanteId, int usuarioId, string? observacionBloqueo, CancellationToken cancellationToken) =>
+            throw new NotImplementedException();
+
         public Task<IReadOnlyList<HabitacionListada>> ListarAsync(
             FiltroListadoHabitacion filtro, int usuarioId, CancellationToken cancellationToken) =>
             throw new NotImplementedException();

@@ -132,6 +132,37 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
         public string? StandardHabitacion { get; set; }
     }
 
+    public async Task<int?> ResolverPasajeroActivoEnGrupoPorIdentificadorAsync(
+        int empresaMandanteId, int grupoId, string tipo, string identificador, CancellationToken cancellationToken)
+    {
+        if (grupoId <= 0 || string.IsNullOrWhiteSpace(identificador))
+            return null;
+        using var conexion = fabrica.Crear();
+        var filas = await conexion.QueryAsync<PasajeroGrupoPorIdentificadorFila>(new CommandDefinition(
+            """
+            SELECT u.Id, u.Rut, u.TipoIdentificador
+            FROM dbo.Usuarios AS u WITH (NOLOCK)
+            WHERE u.EmpresaMandanteId = @empresaMandanteId
+              AND u.AreaEmpresaContratistaId = @grupoId
+              AND u.IsActive = 1
+              AND LTRIM(RTRIM(ISNULL(u.Rut, ''))) <> ''
+            """,
+            new { empresaMandanteId, grupoId },
+            cancellationToken: cancellationToken));
+        var coincidencias = filas
+            .Where(f => ReglasSolicitudIdentificador.Coincide(f.TipoIdentificador, f.Rut, tipo, identificador))
+            .Select(f => f.Id)
+            .Distinct()
+            .ToList();
+        return coincidencias.Count switch
+        {
+            0 => null,
+            1 => coincidencias[0],
+            _ => throw new ArgumentException(
+                "Hay más de un usuario activo con ese identificador en el grupo de la solicitud. Regularice los datos en administración.")
+        };
+    }
+
     public async Task<IReadOnlyList<PasajeroSolicitudDto>> ListarPasajerosAsync(
         int id, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken)
     {
@@ -293,7 +324,7 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
             .Select(fila => new GrupoSolicitudDto(
                 fila.Id,
                 fila.Nombre ?? "",
-                fila.EmpresaNombre,
+                EmpresaContratistaDeGrupo(fila.Nombre, fila.EmpresaNombre),
                 fila.TurnoId,
                 fila.UnidadNegocioId,
                 fila.Contrato))
@@ -344,6 +375,18 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
     private sealed class EmailCampamentoFila
     {
         public string? EmailCampamento { get; set; }
+    }
+
+    private static string? EmpresaContratistaDeGrupo(string? nombreGrupo, string? empresaNombre)
+    {
+        if (!string.IsNullOrWhiteSpace(empresaNombre))
+            return empresaNombre.Trim();
+        if (string.IsNullOrWhiteSpace(nombreGrupo))
+            return empresaNombre;
+        var nombre = nombreGrupo.Trim();
+        const string separador = " - ";
+        var indice = nombre.LastIndexOf(separador, StringComparison.Ordinal);
+        return indice >= 0 ? nombre[(indice + separador.Length)..].Trim() : empresaNombre;
     }
 
     private static string? NormalizarGeneroUsuario(string? genero)
@@ -429,6 +472,13 @@ public sealed class ConsultaSolicitudAlojamiento(IFabricaConexionSql fabrica) : 
     }
 
     /// <summary>Fila Dapper del catálogo de grupos (5 o 6 columnas según versión del SP).</summary>
+    private sealed class PasajeroGrupoPorIdentificadorFila
+    {
+        public int Id { get; set; }
+        public string? Rut { get; set; }
+        public string? TipoIdentificador { get; set; }
+    }
+
     private sealed class GrupoSolicitudFila
     {
         public int Id { get; set; }

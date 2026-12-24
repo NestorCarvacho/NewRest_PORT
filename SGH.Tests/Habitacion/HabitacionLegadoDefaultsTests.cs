@@ -34,7 +34,7 @@ public sealed class HabitacionLegadoDefaultsTests
             2, 10, 0, 0, 0, false, false, false);
 
         var inactivar = new DatosGuardarHabitacion(
-            31643, 3407, "Cabinas P-10", false, 10, "M", 124, 0, "D", null, null, false,
+            31643, 3407, "Cabinas P-10", false, 10, "M", 124, 0, "R", null, null, false,
             0, 0, 0, 0, false, false, false, null, 0, 99);
 
         var fusionado = HabitacionLegadoDefaults.FusionarEdicion(inactivar, actual);
@@ -43,6 +43,41 @@ public sealed class HabitacionLegadoDefaultsTests
         Assert.False(fusionado.IsReservable);
         Assert.Equal("Cabinas P-10", fusionado.Nombre);
         Assert.Equal("R", fusionado.Estado);
+    }
+
+    [Fact]
+    public void FusionarEdicion_aplica_estado_y_observacion_de_bloqueo()
+    {
+        var actual = new HabitacionDetalle(
+            1, "TEST_TEST", 10, "F", "D", 4, true, true,
+            1, 0, null, null, 1,
+            1, 4, 0, 0, 0, false, false, false);
+
+        var bloquear = new DatosGuardarHabitacion(
+            1, 10, "TEST_TEST", true, 4, "F", 1, 0, "B", "Mantenimiento", null, true,
+            1, 4, 0, 0, false, false, false, 1, 0, 7);
+
+        var fusionado = HabitacionLegadoDefaults.FusionarEdicion(bloquear, actual);
+
+        Assert.Equal("B", fusionado.Estado);
+        Assert.Equal("Mantenimiento", fusionado.ObservacionBloqueo);
+    }
+
+    [Fact]
+    public void FusionarEdicion_respeta_observacion_vacia_para_limpiar_bloqueo()
+    {
+        var actual = new HabitacionDetalle(
+            1, "H-01", 10, "M", "B", 4, true, true,
+            1, 0, "Comentario previo", null, 1,
+            1, 4, 0, 0, 0, false, false, false);
+
+        var desbloqueo = new DatosGuardarHabitacion(
+            1, 10, "H-01", true, 4, "M", 1, 0, "D", string.Empty, null, true,
+            1, 4, 0, 0, false, false, false, 1, 0, 7);
+
+        var fusionado = HabitacionLegadoDefaults.FusionarEdicion(desbloqueo, actual);
+
+        Assert.Equal(string.Empty, fusionado.ObservacionBloqueo);
     }
 
     [Fact]

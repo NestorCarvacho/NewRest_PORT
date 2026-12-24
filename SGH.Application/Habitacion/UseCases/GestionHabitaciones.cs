@@ -67,6 +67,77 @@ public sealed class GestionHabitaciones(
         return await comando.GuardarAsync(datos, campamentoId, cancellationToken);
     }
 
+    public async Task<ResultadoGuardarHabitacion> AlternarBloqueoAsync(
+        int id, int campamentoId, int empresaMandanteId, int usuarioId, string? observacionBloqueo, CancellationToken cancellationToken)
+    {
+        var actual = await consulta.ObtenerAsync(id, campamentoId, cancellationToken);
+        if (actual is null)
+            return new ResultadoGuardarHabitacion(false, "La habitación no existe en el campamento.", id);
+
+        var catalogo = await consulta.CatalogoAsync(campamentoId, empresaMandanteId, cancellationToken);
+        var estadosCatalogo = catalogo.EstadosHabitacion;
+
+        var bloqueando = !ReglasHabitacion.EstaBloqueada(actual.Estado);
+        string nuevoEstado;
+        string? observacion;
+        if (!bloqueando)
+        {
+            nuevoEstado = ReglasHabitacion.ResolverCodigoEstadoDisponible(estadosCatalogo);
+            observacion = string.Empty;
+        }
+        else
+        {
+            var errorObs = ReglasHabitacion.ValidarObservacionBloqueo(observacionBloqueo);
+            if (errorObs is not null)
+                return new ResultadoGuardarHabitacion(false, errorObs, id);
+            nuevoEstado = ReglasHabitacion.ResolverCodigoEstadoBloqueado(estadosCatalogo);
+            observacion = observacionBloqueo!.Trim();
+        }
+
+        var datos = new DatosGuardarHabitacion(
+            actual.Id,
+            actual.ModuloId,
+            actual.Nombre,
+            actual.IsActive,
+            actual.CantidadCamas,
+            actual.Sexo ?? "M",
+            actual.TipoInstalacionId,
+            actual.StandardHabitacionId,
+            nuevoEstado,
+            observacion,
+            actual.M2,
+            actual.IsReservable,
+            actual.PersonasCantidadMin,
+            actual.PersonasCantidadMax,
+            actual.MinutosMin,
+            actual.MinutosMax,
+            actual.TieneServiciosAlimentacion,
+            actual.PermiteUsoPorTurnos,
+            actual.PermiteUsoExclusivo,
+            actual.BanoId,
+            actual.TiempoHigienizacionMin,
+            usuarioId);
+
+        var resultado = await GuardarAsync(datos, campamentoId, empresaMandanteId, cancellationToken);
+        if (!resultado.Exito)
+            return resultado;
+
+        var vigente = await consulta.ObtenerAsync(actual.Id, campamentoId, cancellationToken);
+        if (vigente is null)
+            return new ResultadoGuardarHabitacion(false, "La habitación no existe en el campamento.", actual.Id);
+
+        if (bloqueando && !ReglasHabitacion.EstaBloqueada(vigente.Estado))
+            return new ResultadoGuardarHabitacion(false,
+                "No se aplicó el bloqueo. Verifique dbo.HAB_GuardaHabitacion y que el estado exista en dbo.Listas (IdTabla 8).",
+                actual.Id);
+        if (!bloqueando && ReglasHabitacion.EstaBloqueada(vigente.Estado))
+            return new ResultadoGuardarHabitacion(false,
+                "No se aplicó el desbloqueo. Verifique dbo.HAB_GuardaHabitacion y que el estado exista en dbo.Listas (IdTabla 8).",
+                actual.Id);
+
+        return resultado;
+    }
+
     public Task<IReadOnlyList<BanoListado>> ListarBanosAsync(
         int campamentoId, int soloActivos, int banoId = 0, CancellationToken cancellationToken = default) =>
         consultaBano.ListarAsync(campamentoId, soloActivos, banoId, cancellationToken);

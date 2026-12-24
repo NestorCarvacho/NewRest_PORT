@@ -82,6 +82,72 @@ body.login-body {
 .login-field {
   display: flex;
   flex-direction: column;
+  position: relative;
+}
+
+.login-field:has(.select2-container--open) {
+  z-index: 40;
+}
+
+.login-field .select2-container {
+  width: 100% !important;
+}
+
+.login-field .select2-selection--single {
+  box-sizing: border-box;
+  height: clamp(2.35rem, 5.2vh, 2.65rem);
+  min-width: 0;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--blizzard) !important;
+  border-radius: 0.75rem;
+  background: var(--white);
+  color: var(--deep);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.login-field .select2-selection__rendered {
+  display: block;
+  max-width: calc(100% - 1.25rem);
+  padding-left: 0 !important;
+  color: var(--deep) !important;
+  line-height: 1.65rem !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.login-field .select2-selection__arrow {
+  height: calc(clamp(2.35rem, 5.2vh, 2.65rem) - 0.2rem) !important;
+  right: 0.5rem !important;
+}
+
+.login-field .select2-container--default.select2-container--focus .select2-selection--single,
+.login-field .select2-container--default.select2-container--open .select2-selection--single {
+  border-color: var(--peach) !important;
+  box-shadow: 0 0 0 3px rgba(255, 152, 83, 0.35);
+}
+
+body.login-body .select2-dropdown {
+  z-index: 50;
+  border: 1px solid var(--blizzard);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+body.login-body .select2-search__field {
+  border: 1px solid var(--blizzard) !important;
+  border-radius: 0.5rem;
+}
+
+body.login-body .select2-results__option {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+body.login-body .select2-results__option--highlighted[aria-selected] {
+  background: var(--burgundy) !important;
+  color: var(--white) !important;
 }
 
 .login-label {
@@ -658,6 +724,45 @@ html:not([data-tema="claro"]) .login-input:-webkit-autofill:focus {
   -webkit-text-fill-color: #fff;
   transition: background-color 9999s ease-out 0s;
   box-shadow: 0 0 0 1000px rgba(40, 32, 28, 0.92) inset;
+}
+
+html:not([data-tema="claro"]) .login-field .select2-selection--single {
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+html:not([data-tema="claro"]) .login-field .select2-selection__rendered {
+  color: #fff !important;
+}
+
+html:not([data-tema="claro"]) .login-field .select2-selection__arrow b {
+  border-color: rgba(255, 255, 255, 0.7) transparent transparent transparent;
+}
+
+html:not([data-tema="claro"]) body.login-body .select2-dropdown {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: #28201c;
+  color: #fff;
+}
+
+html:not([data-tema="claro"]) body.login-body .select2-search__field {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+html:not([data-tema="claro"]) body.login-body .select2-results__option {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+html:not([data-tema="claro"]) body.login-body .select2-container--default .select2-results__option[aria-selected="true"] {
+  background: rgba(217, 133, 50, 0.22);
+  color: #fff;
+}
+
+html:not([data-tema="claro"]) body.login-body .select2-results__option--highlighted[aria-selected] {
+  background: #d98532 !important;
+  color: #1a1410 !important;
 }
 
 html:not([data-tema="claro"]) .login-select {

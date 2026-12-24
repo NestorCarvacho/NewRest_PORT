@@ -36,19 +36,50 @@ public sealed class ConsultaCenso : IConsultaCenso
                 commandTimeout: 120,
                 cancellationToken: cancellationToken));
 
-        return filas.Select(fila => new CensoListado(
-            fila.Id ?? string.Empty,
-            fila.FechaCenso ?? string.Empty,
-            fila.PabellonNombre ?? string.Empty,
-            fila.ModuloNombre ?? string.Empty,
-            fila.HabitacionNombre ?? string.Empty,
-            fila.HabitacionId ?? string.Empty,
-            fila.EstadoDesc ?? string.Empty,
-            fila.EstadoHabitacion ?? string.Empty,
-            fila.NumeroCamas ?? string.Empty,
-            fila.CamasOcupadas ?? string.Empty,
-            fila.CamasCheckIn ?? string.Empty,
-            string.IsNullOrWhiteSpace(fila.Turno) ? filtro.Turno : fila.Turno)).ToList();
+        var listaFilas = filas.AsList();
+        var idsHabitacion = listaFilas
+            .Select(f => int.TryParse(f.HabitacionId, out var id) ? id : 0)
+            .Where(id => id > 0)
+            .Distinct()
+            .ToList();
+        var habitacionPorId = idsHabitacion.Count == 0
+            ? new Dictionary<int, HabitacionCensoMeta>()
+            : await CargarMetaHabitacionesAsync(conexion, filtro.CampamentoId, idsHabitacion, cancellationToken);
+
+        return listaFilas
+            .Select(fila =>
+            {
+                var habitacionId = int.TryParse(fila.HabitacionId, out var id) ? id : 0;
+                var activa = habitacionId <= 0
+                    || !habitacionPorId.TryGetValue(habitacionId, out var meta)
+                    || meta.IsActive;
+                return new CensoListado(
+                    fila.Id ?? string.Empty,
+                    fila.FechaCenso ?? string.Empty,
+                    fila.PabellonNombre ?? string.Empty,
+                    fila.ModuloNombre ?? string.Empty,
+                    fila.HabitacionNombre ?? string.Empty,
+                    fila.HabitacionId ?? string.Empty,
+                    fila.EstadoDesc ?? string.Empty,
+                    fila.EstadoHabitacion ?? string.Empty,
+                    fila.NumeroCamas ?? string.Empty,
+                    fila.CamasOcupadas ?? string.Empty,
+                    fila.CamasCheckIn ?? string.Empty,
+                    string.IsNullOrWhiteSpace(fila.Turno) ? filtro.Turno : fila.Turno,
+                    activa);
+            })
+            .Where(fila =>
+            {
+                if (!int.TryParse(fila.HabitacionId, out var habitacionId) || habitacionId <= 0)
+                    return true;
+                if (!habitacionPorId.TryGetValue(habitacionId, out var meta))
+                    return ReglasCenso.IncluirFilaEnListadoCenso(fila.EstadoHabitacion, null, null);
+                return ReglasCenso.IncluirFilaEnListadoCenso(
+                    fila.EstadoHabitacion,
+                    meta.IsActive,
+                    meta.Estado);
+            })
+            .ToList();
     }
 
     public async Task<IReadOnlyList<CensoUsuarioListado>> BuscarPorUsuarioAsync(
@@ -99,8 +130,43 @@ public sealed class ConsultaCenso : IConsultaCenso
         var modulos = (await lectura.ReadAsync<OpcionFila>()).ToList();
         var pisos = (await lectura.ReadAsync<OpcionFila>()).ToList();
         var habitaciones = (await lectura.ReadAsync<OpcionFila>()).ToList();
-        var tiposInstalacion = (await lectura.ReadAsync<OpcionFila>()).ToList();
-        var habitacionesQr = (await lectura.ReadAsync<HabitacionQrFila>()).ToList();
+        var tiposInstalacion = new List<OpcionFila>();
+        var habitacionesQr = new List<HabitacionQrFila>();
+        if (!lectura.IsConsumed)
+        {
+            try
+            {
+                tiposInstalacion = (await lectura.ReadAsync<OpcionFila>()).ToList();
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException)
+            {
+                /* SP pre-QR: solo tres grillas (pabellón, piso, habitación) */
+            }
+        }
+
+        if (!lectura.IsConsumed)
+        {
+            try
+            {
+                habitacionesQr = (await lectura.ReadAsync<HabitacionQrFila>()).ToList();
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException)
+            {
+                /* SP pre-QR: sin quinta grilla de habitaciones con capacidad */
+            }
+        }
+
+        if (habitacionesQr.Count == 0 && habitaciones.Count > 0)
+        {
+            habitacionesQr = habitaciones.Select(h => new HabitacionQrFila
+            {
+                Id = h.Id,
+                Etiqueta = h.Etiqueta,
+                PadreId = h.PadreId,
+                TipoInstalacionId = 0,
+                Capacidad = 0
+            }).ToList();
+        }
 
         return new CatalogoCenso(
             ALista(modulos),
@@ -136,6 +202,44 @@ public sealed class ConsultaCenso : IConsultaCenso
             Math.Clamp(fila.Capacidad, 0, ReglasCenso.MaxCamasAbsoluto));
     }
 
+    public async Task<bool> HabitacionActivaEnCampamentoAsync(
+        int campamentoId, int habitacionId, CancellationToken cancellationToken)
+    {
+        if (campamentoId <= 0 || habitacionId <= 0)
+            return false;
+        using var conexion = _fabrica.Crear();
+        return await conexion.ExecuteScalarAsync<bool>(new CommandDefinition(
+            """
+            SELECT CAST(CASE WHEN h.IsActive = 1 THEN 1 ELSE 0 END AS bit)
+            FROM dbo.Habitaciones AS h
+            INNER JOIN dbo.Modulos AS m ON m.Id = h.ModuloId
+            INNER JOIN dbo.Pabellones AS p ON p.Id = m.PabellonId
+            WHERE p.CampamentoId = @CampamentoId AND h.Id = @HabitacionId
+            """,
+            new { CampamentoId = campamentoId, HabitacionId = habitacionId },
+            cancellationToken: cancellationToken));
+    }
+
+    public async Task<bool> HabitacionCensableEnCampamentoAsync(
+        int campamentoId, int habitacionId, CancellationToken cancellationToken)
+    {
+        if (campamentoId <= 0 || habitacionId <= 0)
+            return false;
+        using var conexion = _fabrica.Crear();
+        var fila = await conexion.QuerySingleOrDefaultAsync<HabitacionCensoMeta>(new CommandDefinition(
+            """
+            SELECT CAST(CASE WHEN h.IsActive = 1 THEN 1 ELSE 0 END AS bit) AS IsActive,
+                   h.Estado
+            FROM dbo.Habitaciones AS h
+            INNER JOIN dbo.Modulos AS m ON m.Id = h.ModuloId
+            INNER JOIN dbo.Pabellones AS p ON p.Id = m.PabellonId
+            WHERE p.CampamentoId = @CampamentoId AND h.Id = @HabitacionId
+            """,
+            new { CampamentoId = campamentoId, HabitacionId = habitacionId },
+            cancellationToken: cancellationToken));
+        return fila is not null && ReglasCenso.EsHabitacionCensable(fila.IsActive, null, fila.Estado);
+    }
+
     public async Task<bool> FiltroEstaEnCampamentoAsync(int campamentoId, int moduloId, int pisoId, int habitacionId, CancellationToken cancellationToken)
     {
         using var conexion = _fabrica.Crear();
@@ -152,6 +256,40 @@ public sealed class ConsultaCenso : IConsultaCenso
                 commandType: CommandType.StoredProcedure,
                 cancellationToken: cancellationToken));
         return marca.Pertenece;
+    }
+
+    private static async Task<Dictionary<int, HabitacionCensoMeta>> CargarMetaHabitacionesAsync(
+        System.Data.IDbConnection conexion,
+        int campamentoId,
+        IReadOnlyList<int> habitacionIds,
+        CancellationToken cancellationToken)
+    {
+        var filas = await conexion.QueryAsync<(int Id, bool IsActive, string? Estado)>(new CommandDefinition(
+            """
+            SELECT h.Id,
+                   CAST(CASE WHEN h.IsActive = 1 THEN 1 ELSE 0 END AS bit) AS IsActive,
+                   h.Estado
+            FROM dbo.Habitaciones AS h
+            INNER JOIN dbo.Modulos AS m ON m.Id = h.ModuloId
+            INNER JOIN dbo.Pabellones AS p ON p.Id = m.PabellonId
+            WHERE p.CampamentoId = @CampamentoId
+              AND h.Id IN @Ids
+            """,
+            new { CampamentoId = campamentoId, Ids = habitacionIds },
+            cancellationToken: cancellationToken));
+        return filas.ToDictionary(f => f.Id, f => new HabitacionCensoMeta(f.IsActive, f.Estado));
+    }
+
+    private sealed class HabitacionCensoMeta
+    {
+        public HabitacionCensoMeta(bool isActive, string? estado)
+        {
+            IsActive = isActive;
+            Estado = estado;
+        }
+
+        public bool IsActive { get; }
+        public string? Estado { get; }
     }
 
     private static List<OpcionCenso> ALista(IEnumerable<OpcionFila> filas) =>

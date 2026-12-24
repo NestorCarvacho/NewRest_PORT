@@ -111,6 +111,45 @@ public class GestionSolicitudesTests
     }
 
     [Fact]
+    public async Task GuardarPasajeroRechazaUsuarioDuplicadoEnSolicitud()
+    {
+        _falso.Pasajeros =
+        [
+            new PasajeroSolicitudDto(1, 9, "Ana", "123456785", "rut", null, null, null, null, null, null, null, "F")
+        ];
+        var datos = new GuardarPasajeroSolicitudDto(42, 0, 9, 2, 3, 7, DateTime.Today, null);
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => Caso.GuardarPasajeroAsync(datos, CancellationToken.None));
+        Assert.Contains("ya se encuentra", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task CargaVinculaPasajeroExistenteEnGrupoSinLlamarMasivo()
+    {
+        _falso.PasajeroResueltoEnGrupo = 88;
+        var filas = new[] { new FilaCargaPasajeroDto(1, "12.345.678-5", "RUT", "Ana", "Pérez", "F") };
+        var resultado = await Caso.CargarPasajerosAsync(42, 2, 3, 7, filas, CancellationToken.None);
+        Assert.True(resultado[0].Procesada);
+        Assert.Contains("vinculado", resultado[0].Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(_falso.FilasCargadas);
+        Assert.Equal(88, _falso.PasajeroGuardado!.UsuarioPasajeroId);
+    }
+
+    [Fact]
+    public async Task CargaRechazaIdentificadorDuplicadoEnSolicitud()
+    {
+        _falso.PasajeroResueltoEnGrupo = null;
+        _falso.Pasajeros =
+        [
+            new PasajeroSolicitudDto(1, 5, "Ana", "123456785", "rut", null, null, null, null, null, null, null, "F")
+        ];
+        var filas = new[] { new FilaCargaPasajeroDto(1, "12.345.678-5", "RUT", "Luis", "Pérez", "M") };
+        var resultado = await Caso.CargarPasajerosAsync(42, 2, 3, 7, filas, CancellationToken.None);
+        Assert.False(resultado[0].Procesada);
+        Assert.Contains("identificador", resultado[0].Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(_falso.FilasCargadas);
+    }
+
+    [Fact]
     public async Task GeneracionValidaSesionYTransmiteAlcance()
     {
         await Assert.ThrowsAsync<ArgumentException>(() => Caso.GenerarReservasAsync(42, 2, 0, 7, CancellationToken.None));
@@ -163,6 +202,7 @@ public class GestionSolicitudesTests
     [Fact]
     public async Task CargaNormalizaRutYReportaRechazoPorFila()
     {
+        _falso.PasajeroResueltoEnGrupo = null;
         var filas = new[]
         {
             new FilaCargaPasajeroDto(2, "12.345.678-5", "RUT", "Ana", "Pérez", "f"),
@@ -220,10 +260,12 @@ public class GestionSolicitudesTests
         }
 
         private static readonly SolicitudDetalleDto DetalleDePrueba = new(
-            42, DateTime.Today, null, null, 2, null, 0, null, 0, null,
+            42, DateTime.Today, null, null, 2, null, 0, null, 99, null,
             false, null, null, null, null, 3, null, null, null,
-            DateTime.Today, null, "P", null, 7, null, null, null,
+            DateTime.Today, DateTime.Today.AddDays(7), "P", null, 7, null, null, null,
             null, null, null, null, null, null, null, null, false);
+
+        public int? PasajeroResueltoEnGrupo { get; set; }
 
         public Task<IReadOnlyList<PasajeroSolicitudDto>> ListarPasajerosAsync(
             int id, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken)
@@ -231,6 +273,10 @@ public class GestionSolicitudesTests
             ListadoPasajeros = (id, empresaMandanteId, campamentoId);
             return Task.FromResult(Pasajeros);
         }
+
+        public Task<int?> ResolverPasajeroActivoEnGrupoPorIdentificadorAsync(
+            int empresaMandanteId, int grupoId, string tipo, string identificador, CancellationToken cancellationToken) =>
+            Task.FromResult(PasajeroResueltoEnGrupo);
 
         public Task<IReadOnlyList<HabitacionDisponibleSolicitudDto>> HabitacionesDisponiblesAsync(
             int id, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken) =>

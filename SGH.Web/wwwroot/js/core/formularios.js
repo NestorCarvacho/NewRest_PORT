@@ -12,7 +12,9 @@ var UMBRAL_OPCIONES_SELECT2 = 15;
 })();
 
 export function selectUsaSelect2(select) {
-    if (!select || !select.classList.contains("selector-buscable")) return false;
+    if (!select) return false;
+    if (select.getAttribute("data-select2") === "0") return false;
+    if (!select.classList.contains("selector-buscable")) return false;
     if (select.getAttribute("data-catalogo")) return true;
     if (select.getAttribute("data-select2") === "1") return true;
     return select.options.length > UMBRAL_OPCIONES_SELECT2;

@@ -1206,8 +1206,9 @@ SET NOCOUNT ON;
             SET @ErrLegado = LEFT(ERROR_MESSAGE(), 500);
         END CATCH
 
-        WHILE @@TRANCOUNT > 0
-            ROLLBACK TRANSACTION;
+        IF @GuardadoLegado = 0
+            WHILE @@TRANCOUNT > 0
+                ROLLBACK TRANSACTION;
     END
 
     IF @GuardadoLegado = 0
@@ -1342,14 +1343,20 @@ SET NOCOUNT ON;
     END
     ELSE
     BEGIN
+        /* Tras HAB_GuardaHabitacion legado: reforzar estado/bloqueo y campos del modelo nuevo. */
         UPDATE dbo.Habitaciones
         SET ModuloId = CASE WHEN @ModuloId > 0 THEN @ModuloId ELSE ModuloId END,
+            CantidadCamas = @CantidadCamas,
+            Estado = @Estado,
+            ObservacionBloqueo = @ObservacionBloqueo,
             BanoId = @BanoId,
             PermiteUsoExclusivo = @PermiteUsoExclusivo,
             PermiteUsoPorTurnos = @PermiteUsoPorTurnos,
             TiempoHigienizacionMin = NULLIF(@TiempoHigienizacionMin, 0),
             MinutosMin = CASE WHEN @PermiteUsoPorTurnos = 1 AND @TiempoHigienizacionMin > 0 THEN @TiempoHigienizacionMin ELSE MinutosMin END,
-            PersonasCantidadMax = CASE WHEN @PermiteUsoExclusivo = 1 THEN @CantidadCamas ELSE PersonasCantidadMax END
+            PersonasCantidadMax = CASE WHEN @PermiteUsoExclusivo = 1 THEN @CantidadCamas ELSE PersonasCantidadMax END,
+            FechaActualizacion = SYSUTCDATETIME(),
+            UsuarioActualizacionId = @UsuarioId
         WHERE Id = @IdResultado;
     END
 
@@ -1370,5 +1377,52 @@ SET NOCOUNT ON;
         SET @Mensaje = LEFT(ERROR_MESSAGE(), 500);
         RETURN;
     END CATCH
+END
+GO
+
+/* Opcional (no lo usa SGH.Web): bloqueo directo sin HAB_GuardaHabitacion. */
+CREATE OR ALTER PROCEDURE dbo.he_sp_habitacion_alternar_bloqueo
+    @Id int,
+    @CampamentoId int,
+    @Estado varchar(10),
+    @ObservacionBloqueo varchar(500) = NULL,
+    @UsuarioId int,
+    @Mensaje nvarchar(500) OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET @Mensaje = NULL;
+
+    IF @Id <= 0
+    BEGIN
+        SET @Mensaje = N'Seleccione una habitación.';
+        RETURN;
+    END
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM dbo.Habitaciones AS h WITH (NOLOCK)
+        INNER JOIN dbo.Modulos AS m WITH (NOLOCK) ON m.Id = h.ModuloId
+        INNER JOIN dbo.Pabellones AS p WITH (NOLOCK) ON p.Id = m.PabellonId
+        WHERE h.Id = @Id AND p.CampamentoId = @CampamentoId)
+    BEGIN
+        SET @Mensaje = N'La habitación no existe en el campamento.';
+        RETURN;
+    END
+
+    IF NOT EXISTS (
+        SELECT 1 FROM dbo.Listas WITH (NOLOCK)
+        WHERE IdTabla = 8 AND Tipo = N'Detalle' AND Valor1 = @Estado)
+    BEGIN
+        SET @Mensaje = N'El estado no existe en dbo.Listas (IdTabla 8).';
+        RETURN;
+    END
+
+    UPDATE dbo.Habitaciones
+    SET Estado = @Estado,
+        ObservacionBloqueo = @ObservacionBloqueo,
+        FechaActualizacion = SYSUTCDATETIME(),
+        UsuarioActualizacionId = @UsuarioId
+    WHERE Id = @Id;
 END
 GO

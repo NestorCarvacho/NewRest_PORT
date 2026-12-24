@@ -43,7 +43,9 @@ BEGIN
         INNER JOIN dbo.Pabellones AS p ON p.Id = m.PabellonId
         WHERE h.Id = @HabitacionId
           AND p.CampamentoId = @CampamentoId
-          AND h.IsActive = 1)
+          AND h.IsActive = 1
+          AND UPPER(ISNULL(h.Estado, '')) NOT IN ('B', 'BL')
+          AND UPPER(ISNULL(h.Estado, '')) NOT LIKE '%BLOQ%')
         RETURN;
 
     EXEC dbo.HAB_ObtieneCensos
@@ -198,7 +200,9 @@ BEGIN
         INNER JOIN dbo.Pabellones AS p ON p.Id = m.PabellonId
         WHERE h.Id = @HabitacionId
           AND p.CampamentoId = @CampamentoId
-          AND h.IsActive = 1)
+          AND h.IsActive = 1
+          AND UPPER(ISNULL(h.Estado, '')) NOT IN ('B', 'BL')
+          AND UPPER(ISNULL(h.Estado, '')) NOT LIKE '%BLOQ%')
         SET @pertenece = 0;
 
     SELECT @pertenece AS Pertenece;
@@ -224,9 +228,11 @@ BEGIN
         INNER JOIN dbo.Pabellones AS p ON p.Id = m.PabellonId
         WHERE h.Id = @HabitacionId
           AND p.CampamentoId = @CampamentoId
-          AND h.IsActive = 1)
+          AND h.IsActive = 1
+          AND UPPER(ISNULL(h.Estado, '')) NOT IN ('B', 'BL')
+          AND UPPER(ISNULL(h.Estado, '')) NOT LIKE '%BLOQ%')
     BEGIN
-        SELECT 1 AS Resultado, N'La habitación no corresponde al campamento de la sesión.' AS Mensaje;
+        SELECT 1 AS Resultado, N'La habitación no está activa y disponible para censo.' AS Mensaje;
         RETURN;
     END
 

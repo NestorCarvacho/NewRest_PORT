@@ -6,6 +6,15 @@ export function crearSolicitud(d) {
     function opciones(lista) {
         return (lista || []).map(function (x) { return { value: x.id, text: x.nombre }; });
     }
+    function empresaDeGrupo(grupo) {
+        if (!grupo) return "";
+        var empresa = grupo.empresaNombre || grupo.EmpresaNombre;
+        if (empresa) return String(empresa).trim();
+        var nombre = String(grupo.nombre || grupo.Nombre || "").trim();
+        var separador = nombre.lastIndexOf(" - ");
+        if (separador >= 0) return nombre.slice(separador + 3).trim();
+        return "";
+    }
     function filtros() {
         var catalogo = d.obtenerCatalogo() || {};
         return d.camposPeriodoFiltro(d.campo, { etiquetaPeriodo: "Período" }).concat([
@@ -96,13 +105,16 @@ export function crearSolicitud(d) {
             empresaContratista.value = detalle.empresaContratistaNombre;
         } else if (grupo.value) {
             var grupoInicial = catalogo.grupos.find(function (g) { return String(g.id) === grupo.value; });
-            empresaContratista.value = grupoInicial && (grupoInicial.empresaNombre || grupoInicial.EmpresaNombre) || "";
+            empresaContratista.value = empresaDeGrupo(grupoInicial);
         }
         var solicitante = campo(form, "Solicitante", "solicitanteId", "select");
         llenar(solicitante, catalogo.solicitantes, detalle && detalle.usuarioSolicitanteId);
         solicitante.disabled = edicion || (!edicion && !(detalle && detalle.areaEmpresaSolicitanteId));
-        var checkIn = campo(form, "Check In", "fechaCheckIn", "date", edicion ? fecha(detalle.fechaCheckIn) : "", true);
-        var checkOut = campo(form, "Check Out", "fechaCheckOut", "date", edicion ? fecha(detalle.fechaCheckOut) : "", true);
+        var filaCheckFechas = document.createElement("div");
+        filaCheckFechas.className = "formulario-solicitud-check-fechas";
+        form.append(filaCheckFechas);
+        var checkIn = campo(filaCheckFechas, "Check In", "fechaCheckIn", "date", edicion ? fecha(detalle.fechaCheckIn) : "", true);
+        var checkOut = campo(filaCheckFechas, "Check Out", "fechaCheckOut", "date", edicion ? fecha(detalle.fechaCheckOut) : "", true);
         var conTurno = campo(form, "Sistema de turno", "conSistemaTurno", "checkbox", edicion && detalle.conSistemaTurno);
         var turno = campo(form, "Turno", "turnoId", "select", null, true);
         llenar(turno, catalogo.turnos, detalle && detalle.turno);
@@ -175,7 +187,7 @@ export function crearSolicitud(d) {
             turno.value = seleccionado && seleccionado.turnoId ? String(seleccionado.turnoId) : "";
             d.actualizarSelector(turno);
             contrato.value = seleccionado && seleccionado.contrato || "";
-            empresaContratista.value = (seleccionado && (seleccionado.empresaNombre || seleccionado.EmpresaNombre)) || "";
+            empresaContratista.value = empresaDeGrupo(seleccionado);
             if (!edicion && !grupo.value) {
                 [unidad, division, departamento].forEach(function (el) { el.disabled = true; });
                 llenar(unidad, [], null);
@@ -217,6 +229,16 @@ export function crearSolicitud(d) {
                 }).catch(function (ex) { errorEn(ex); }).finally(function () { guardar.disabled = false; });
         });
         d.inicializarSelectores(form);
+        if (!edicion && grupo.value) {
+            var g0 = catalogo.grupos.find(function (g) { return String(g.id) === grupo.value; });
+            if (g0) empresaContratista.value = empresaDeGrupo(g0);
+            grupo.dispatchEvent(new Event("change"));
+        } else if (edicion && grupo.value) {
+            var gEd = catalogo.grupos.find(function (g) { return String(g.id) === grupo.value; });
+            if (gEd && !empresaContratista.value) {
+                empresaContratista.value = empresaDeGrupo(gEd);
+            }
+        }
         return form;
     }
     function abrirFormulario(detalle) {
@@ -362,7 +384,12 @@ export function crearSolicitud(d) {
         if (detalle.estado === "P") {
             var agregar = boton("Agregar pasajero", function () { abrirPasajero(detalle); });
             agregar.className = "boton-primario";
-            accionesPasajeros.append(agregar, boton("Importar pasajeros", function () { abrirImportacion(detalle); }));
+            var crearPasajero = boton("Crear pasajero", function () {
+                abrirPasajeroRut(detalle);
+            });
+            crearPasajero.className = "boton-secundario";
+            accionesPasajeros.append(agregar, crearPasajero,
+                boton("Importar pasajeros", function () { abrirImportacion(detalle); }));
         }
         cabeceraSeccion.append(accionesPasajeros);
         seccion.append(cabeceraSeccion);
@@ -555,14 +582,17 @@ export function crearSolicitud(d) {
             .catch(function (ex) { d.mostrarAviso(ex.message, "error"); });
     }
     function abrirPasajero(detalle, pasajero) {
-        mid("catalogo", { grupoId: detalle.areaEmpresaSolicitanteId }).then(function (catalogo) {
+        Promise.all([
+            mid("catalogo", { grupoId: detalle.areaEmpresaSolicitanteId }),
+            mid("pasajeros", { id: detalle.id })
+        ]).then(function (resultados) {
+            var catalogo = resultados[0];
+            var enSolicitud = (resultados[1] && resultados[1].pasajeros) || [];
             var form = document.createElement("form");
             form.className = "formulario formulario-pasajero";
             var porCantidad = !pasajero ? campo(form, "¿Por cantidad?", "porCantidad", "checkbox", false) : null;
             var cantidad = !pasajero ? campo(form, "Cantidad", "cantidad", "number", 1) : null;
             if (cantidad) { cantidad.min = "1"; cantidad.max = "999"; }
-            var usuario = campo(form, "Pasajero", "usuario", "select", null, true);
-            llenar(usuario, catalogo.solicitantes, pasajero && pasajero.usuarioPasajeroId);
             function normalizarCodigoGenero(valor) {
                 var codigo = (valor || "").trim().toUpperCase();
                 if (codigo === "HOMBRE" || codigo === "MASCULINO" || codigo === "MALE") codigo = "M";
@@ -570,22 +600,40 @@ export function crearSolicitud(d) {
                 return codigo === "M" || codigo === "F" ? codigo : "";
             }
             var generoInicial = pasajero ? normalizarCodigoGenero(pasajero.genero || pasajero.Genero) : "";
-            var genero = campo(form, "Género", "genero", "select", generoInicial, true);
+            var idsEnSolicitud = {};
+            enSolicitud.forEach(function (p) {
+                if (Number(p.usuarioPasajeroId) > 0 && (!pasajero || p.id !== pasajero.id))
+                    idsEnSolicitud[String(p.usuarioPasajeroId)] = true;
+            });
+            var todosSolicitantes = (catalogo.solicitantes || []).filter(function (s) {
+                return !idsEnSolicitud[String(s.id)];
+            });
+            var usuario = campo(form, "Pasajero", "usuario", "select", null, true);
+            var genero = campo(form, "Género", "genero", "select", null, true);
             llenar(genero, [
                 { id: "M", nombre: "Masculino" },
                 { id: "F", nombre: "Femenino" }
-            ], generoInicial);
-            var generosPorUsuario = new Map((catalogo.solicitantes || []).map(function (s) {
-                return [String(s.id), normalizarCodigoGenero(s.genero || s.Genero)];
-            }));
-            function sincronizarGeneroDesdeUsuario() {
-                var codigo = generosPorUsuario.get(usuario.value);
-                if (codigo === "M" || codigo === "F") {
-                    genero.value = codigo;
+            ], generoInicial || "");
+            function sincronizarGeneroConPasajero() {
+                if (!usuario.value) {
+                    genero.value = "";
+                    genero.disabled = true;
                     d.actualizarSelector(genero);
+                    return;
                 }
+                genero.disabled = false;
+                var seleccionado = todosSolicitantes.find(function (s) { return String(s.id) === usuario.value; });
+                var codigo = seleccionado
+                    ? normalizarCodigoGenero(seleccionado.genero || seleccionado.Genero)
+                    : "";
+                if (!codigo && generoInicial && pasajero && String(pasajero.usuarioPasajeroId) === usuario.value)
+                    codigo = generoInicial;
+                if (codigo) genero.value = codigo;
+                d.actualizarSelector(genero);
             }
-            usuario.addEventListener("change", sincronizarGeneroDesdeUsuario);
+            llenar(usuario, todosSolicitantes, pasajero && pasajero.usuarioPasajeroId);
+            sincronizarGeneroConPasajero();
+            usuario.addEventListener("change", sincronizarGeneroConPasajero);
             var desde = campo(form, "Check-in", "desde", "date", fechaPasajero(pasajero && pasajero.checkIn, detalle.fechaCheckIn), true);
             var hasta = campo(form, "Check-out", "hasta", "date", pasajero ? fechaPasajero(pasajero.checkOut, null) : fecha(detalle.fechaCheckOut));
             desde.readOnly = true;
@@ -629,16 +677,66 @@ export function crearSolicitud(d) {
                 ejecutar(guardar, "pasajero", payload, function () { abrirDetalle(detalle.id); });
             });
             d.inicializarSelectores(form);
-            if (!genero.value) sincronizarGeneroDesdeUsuario();
             d.abrirPanel("Pasajero de solicitud " + detalle.id, form);
         }).catch(function (ex) { d.mostrarAviso(ex.message, "error"); });
+    }
+    function abrirPasajeroRut(detalle, alTerminar) {
+        var volver = typeof alTerminar === "function"
+            ? alTerminar
+            : function () { abrirDetalle(detalle.id); };
+        var form = document.createElement("form");
+        form.className = "formulario formulario-pasajero-rut";
+        var tipoIdentificador = campo(form, "Tipo identificador", "tipoIdentificador", "select", null, true);
+        llenar(tipoIdentificador, [
+            { id: "rut", nombre: "RUT" },
+            { id: "dni", nombre: "Pasaporte" }
+        ], "rut");
+        var identificador = campo(form, "Identificador", "identificador", "text", null, true);
+        var nombres = campo(form, "Nombres", "nombres", "text", null, true);
+        var apellidos = campo(form, "Apellidos", "apellidos", "text", null, true);
+        var genero = campo(form, "Género", "genero", "select", null, true);
+        llenar(genero, [
+            { id: "M", nombre: "Masculino" },
+            { id: "F", nombre: "Femenino" }
+        ]);
+        var guardar = document.createElement("button");
+        guardar.type = "submit";
+        guardar.className = "boton-primario";
+        guardar.textContent = "Agregar a la solicitud";
+        var acciones = document.createElement("div");
+        acciones.className = "formulario-pie solicitud-acciones";
+        acciones.append(boton("Cancelar", volver), guardar);
+        form.append(acciones);
+        form.addEventListener("submit", function (e) {
+            e.preventDefault();
+            if (!form.reportValidity()) return;
+            guardar.disabled = true;
+            mid("pasajerorut", {
+                solicitudId: detalle.id,
+                tipoIdentificador: tipoIdentificador.value,
+                identificador: identificador.value.trim(),
+                nombres: nombres.value.trim(),
+                apellidos: apellidos.value.trim(),
+                genero: genero.value
+            }).then(function (resultado) {
+                var avisoPasajero = (resultado && resultado.mensaje) || "Pasajero creado correctamente.";
+                if (/^OK$/i.test(String(avisoPasajero).trim())) avisoPasajero = "Pasajero creado correctamente.";
+                d.mostrarAviso(avisoPasajero, "success");
+                volver();
+            }).catch(errorEn).finally(function () { guardar.disabled = false; });
+        });
+        d.inicializarSelectores(form);
+        d.abrirPanel("Crear pasajero", form);
+    }
+    function abrirPasajeroRutAsignacion(detalle, alTerminar) {
+        abrirPasajeroRut(detalle, alTerminar);
     }
     function abrirHabitacionesMultiples(detalle, pasajeros, todosPasajeros) {
         mid("habitaciones", { id: detalle.id }).then(function (resultado) {
             var form = document.createElement("form");
             form.className = "formulario solicitud-asignacion";
             var modulo = campo(form, "Pabellón", "modulo", "select");
-            var piso = campo(form, "Módulo", "piso", "select");
+            var piso = campo(form, "Piso", "piso", "select");
             var busqueda = campo(form, "Buscar habitaciones", "busquedaHabitaciones", "search");
             var filtroGenero = campo(form, "Género habitación", "filtroGeneroHab", "select");
             llenar(filtroGenero, [
@@ -939,6 +1037,17 @@ export function crearSolicitud(d) {
             saltarSiguiente.type = "button";
             saltarSiguiente.title = "Pasa al siguiente sin asignar habitación a este pasajero";
             siguientePasajero.append(siguienteEtiqueta, siguienteNombre, document.createTextNode(" "), saltarSiguiente);
+            var crearPasajeroBtn = boton("Crear pasajero (RUT)", function () {
+                abrirPasajeroRutAsignacion(detalle, function () {
+                    Promise.all([mid("pasajeros", { id: detalle.id }), mid("habitaciones", { id: detalle.id })])
+                        .then(function (resp) {
+                            var todos = resp[0] && resp[0].pasajeros ? resp[0].pasajeros : resp[0];
+                            abrirHabitacionesMultiples(detalle, pasajeros, todos);
+                        }).catch(errorEn);
+                });
+            });
+            crearPasajeroBtn.type = "button";
+            crearPasajeroBtn.className = "boton-secundario";
             var asignar = document.createElement("button");
             asignar.type = "submit";
             asignar.className = "boton-primario";
@@ -958,7 +1067,7 @@ export function crearSolicitud(d) {
             columnaAsignados.append(tituloAsignados, resumenSeleccion);
             cuerpoAsignacion.append(columnaHabitaciones, columnaAsignados);
             form.prepend(acciones);
-            form.append(contador, instruccion, siguientePasajero, cuerpoAsignacion);
+            form.append(contador, instruccion, siguientePasajero, crearPasajeroBtn, cuerpoAsignacion);
             mostrarHabitaciones();
             async function guardarAsignaciones() {
                 var plan = [];

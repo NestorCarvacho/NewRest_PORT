@@ -47,8 +47,6 @@ public sealed class BuscarCensos : IBuscarCensos
             solicitud.Fecha!.Value,
             solicitud.Turno!), cancellationToken);
 
-        filas = filas.Where(f => !ReglasCenso.EsHabitacionBloqueadaParaCenso(f.EstadoHabitacion)).ToList();
-
         return new ResultadoBusquedaCenso.Lista(filas.Select(fila => new CensoFilaDto(
             fila.Id,
             fila.Fecha,
@@ -61,7 +59,8 @@ public sealed class BuscarCensos : IBuscarCensos
             fila.NumeroCamas,
             fila.CamasOcupadas,
             fila.CamasCheckIn,
-            fila.Turno)).ToList());
+            fila.Turno,
+            fila.HabitacionActiva)).ToList());
     }
 }
 
@@ -211,6 +210,14 @@ public sealed class GuardarCensos : IGuardarCensos
             if (!propia)
             {
                 errores.Add(ReglasCenso.HabitacionAjena);
+                continue;
+            }
+
+            var censable = await _consulta.HabitacionCensableEnCampamentoAsync(
+                solicitud.CampamentoId, fila.HabitacionId, cancellationToken);
+            if (!censable)
+            {
+                errores.Add(ReglasCenso.HabitacionNoCensable);
                 continue;
             }
 

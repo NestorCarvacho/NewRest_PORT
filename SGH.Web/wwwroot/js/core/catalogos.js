@@ -77,7 +77,13 @@ export function crearCatalogos(enviar) {
         obtenerSolicitud: function () { return solicitud; },
         obtenerCenso: function () { return censo; },
         obtenerHabitacion: function () { return habitacion; },
-        invalidarHabitacion: function () { habitacion = null; habitacionObtenidaEn = 0; },
+        invalidarHabitacion: function () {
+            habitacion = null;
+            habitacionObtenidaEn = 0;
+            censo = null;
+            censoObtenidaEn = 0;
+            censoPendiente = null;
+        },
         invalidarReserva: function () { reserva = null; reservaObtenidaEn = 0; reservaPendiente = null; },
         invalidarCenso: function () { censo = null; censoObtenidaEn = 0; censoPendiente = null; },
         invalidarSolicitud: function () { solicitud = null; solicitudObtenidaEn = 0; }

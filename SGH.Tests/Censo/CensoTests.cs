@@ -19,6 +19,33 @@ public class ReglasCensoTests
         Assert.Null(ReglasCenso.ValidarBusqueda(fecha, "D"));
         Assert.Null(ReglasCenso.ValidarBusqueda(fecha, "N"));
     }
+
+    [Theory]
+    [InlineData(true, "D", "D", true)]
+    [InlineData(false, "D", "D", false)]
+    [InlineData(true, "B", "D", false)]
+    [InlineData(true, "D", "BL", false)]
+    [InlineData(true, "Disponible", "Bloqueado", false)]
+    public void EsHabitacionCensable_excluye_inactivas_y_bloqueadas(
+        bool activa, string estadoListado, string estadoBd, bool esperado)
+    {
+        Assert.Equal(esperado, ReglasCenso.EsHabitacionCensable(activa, estadoListado, estadoBd));
+    }
+
+    [Theory]
+    [InlineData("D", true)]
+    [InlineData("BL", false)]
+    [InlineData("Disponible", true)]
+    public void IncluirFilaEnListadoCenso_sin_meta_confia_en_listado(string estadoListado, bool esperado)
+    {
+        Assert.Equal(esperado, ReglasCenso.IncluirFilaEnListadoCenso(estadoListado, null, null));
+    }
+
+    [Fact]
+    public void IncluirFilaEnListadoCenso_con_meta_aplica_inactiva()
+    {
+        Assert.False(ReglasCenso.IncluirFilaEnListadoCenso("D", false, "D"));
+    }
 }
 
 public class GuardarCensosTests
@@ -45,6 +72,32 @@ public class GuardarCensosTests
         var rechazado = Assert.IsType<ResultadoGuardadoCenso.Rechazado>(resultado);
         Assert.Equal("Habitación 2 rechazada.", rechazado.Mensaje);
         Assert.Equal(2, comando.Llamadas);
+    }
+
+    [Fact]
+    public async Task RechazaCuandoLaHabitacionNoEsCensable()
+    {
+        var comando = new ComandoCensoFalso(_ => new ResultadoFilaCenso(0, null));
+        var consulta = new ConsultaCensoFalsa
+        {
+            HabitacionesPropias = [1, 2],
+            EsCensable = id => id == 1
+        };
+        var caso = new GuardarCensos(comando, consulta);
+
+        var resultado = await caso.EjecutarAsync(new SolicitudGuardarCensos(
+            4,
+            1,
+            20,
+            new DateTime(2026, 11, 7),
+            [
+                new FilaGuardarCensoDto("1", 1, "1", "D"),
+                new FilaGuardarCensoDto("2", 2, "1", "D")
+            ]), CancellationToken.None);
+
+        var rechazado = Assert.IsType<ResultadoGuardadoCenso.Rechazado>(resultado);
+        Assert.Contains(ReglasCenso.HabitacionNoCensable, rechazado.Mensaje);
+        Assert.Equal(1, comando.Llamadas);
     }
 
     [Fact]
@@ -133,6 +186,7 @@ public class GuardarCensosTests
     private sealed class ConsultaCensoFalsa : IConsultaCenso
     {
         public HashSet<int>? HabitacionesPropias { get; init; }
+        public Func<int, bool>? EsCensable { get; init; }
 
         public int Busquedas { get; private set; }
 
@@ -158,5 +212,15 @@ public class GuardarCensosTests
 
         public Task<bool> FiltroEstaEnCampamentoAsync(int campamentoId, int moduloId, int pisoId, int habitacionId, CancellationToken cancellationToken) =>
             Task.FromResult(HabitacionesPropias is null || HabitacionesPropias.Contains(habitacionId));
+
+        public Task<bool> HabitacionActivaEnCampamentoAsync(int campamentoId, int habitacionId, CancellationToken cancellationToken) =>
+            Task.FromResult(HabitacionesPropias is null || HabitacionesPropias.Contains(habitacionId));
+
+        public Task<bool> HabitacionCensableEnCampamentoAsync(int campamentoId, int habitacionId, CancellationToken cancellationToken)
+        {
+            if (EsCensable is not null)
+                return Task.FromResult(EsCensable(habitacionId));
+            return Task.FromResult(HabitacionesPropias is null || HabitacionesPropias.Contains(habitacionId));
+        }
     }
 }

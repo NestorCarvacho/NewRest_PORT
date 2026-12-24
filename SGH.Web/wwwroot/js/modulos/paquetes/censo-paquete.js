@@ -43,7 +43,9 @@ export function instalarCenso(base) {
         etiquetaCampo: etiquetaCampoSimple,
         abrirPanel: base.abrirPanel,
         cerrarPanel: base.cerrarPanel,
-        obtenerCatalogo: function () { return base.catalogos.preparar("censo"); }
+        obtenerCatalogo: function () { return base.catalogos.preparar("censo"); },
+        actualizarSelector: base.actualizarSelector,
+        destruirSelector: base.destruirSelector
     });
 
     function fechaCensoDesdeFiltro(filtro) {

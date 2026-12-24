@@ -37,7 +37,7 @@ public class MidCensoListarRangoTests
         public Task<ResultadoBusquedaCenso> EjecutarAsync(SolicitudBuscarCensos solicitud, CancellationToken cancellationToken)
         {
             Llamadas++;
-            var fila = new CensoFilaDto("1", solicitud.Fecha!.Value.ToString("dd/MM/yyyy"), "M", "1", "H1", "9", "ok", "ok", "2", "1", "0", solicitud.Turno!);
+            var fila = new CensoFilaDto("1", solicitud.Fecha!.Value.ToString("dd/MM/yyyy"), "M", "1", "H1", "9", "ok", "ok", "2", "1", "0", solicitud.Turno!, true);
             return Task.FromResult<ResultadoBusquedaCenso>(new ResultadoBusquedaCenso.Lista([fila]));
         }
     }

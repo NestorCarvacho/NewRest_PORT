@@ -18,4 +18,8 @@ public interface IConsultaCenso
     Task<HabitacionCensoQr?> ObtenerHabitacionQrAsync(int campamentoId, int habitacionId, CancellationToken cancellationToken);
 
     Task<bool> FiltroEstaEnCampamentoAsync(int campamentoId, int moduloId, int pisoId, int habitacionId, CancellationToken cancellationToken);
+
+    Task<bool> HabitacionActivaEnCampamentoAsync(int campamentoId, int habitacionId, CancellationToken cancellationToken);
+
+    Task<bool> HabitacionCensableEnCampamentoAsync(int campamentoId, int habitacionId, CancellationToken cancellationToken);
 }
