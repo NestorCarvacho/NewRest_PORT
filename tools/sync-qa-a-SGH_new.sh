@@ -2,8 +2,8 @@
 # Sincroniza NewRest_PORT -> francisco-palacios-newrest/SGH_new (misma logica que .bat).
 set -euo pipefail
 
-SOURCE_BRANCH="${SYNC_SOURCE_BRANCH:-cursor/observaciones-qa-2026-12-22-45b2}"
-DEST_BRANCH="${SYNC_DEST_BRANCH:-fix/observaciones-qa-2026-12-22}"
+SOURCE_BRANCH="${SYNC_SOURCE_BRANCH:-fix/observaciones-qa-2026-12-23}"
+DEST_BRANCH="${SYNC_DEST_BRANCH:-fix/observaciones-qa-2026-12-28}"
 DEST_REMOTE="${SYNC_DEST_REMOTE:-https://github.com/francisco-palacios-newrest/SGH_new.git}"
 COMMIT_MSG_PREFIX="${SYNC_COMMIT_MSG_PREFIX:-fix(qa): sync desde NewRest_PORT}"
 
