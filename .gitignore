@@ -80,6 +80,10 @@ Docs/
 Docs/**/bin/
 Docs/**/obj/
 
+# SQL concatenados (generar con tools/generar-*.py; fuente: **/Persistence/)
+SGH.Infrastructure/Scripts/HOTELDB_desplegar_todo.sql
+SGH.Infrastructure/Scripts/PATCH_solicitud_pasajeros_bulk.sql
+
 #tools
 tools/
 .tools/

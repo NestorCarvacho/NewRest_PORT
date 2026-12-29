@@ -1,33 +1,16 @@
 # SQL — pasajeros solicitud (importación y eliminación bulk)
 
-## Fuente de verdad (evidencia por módulo)
+Ejecutar en **HOTELDB** los archivos modulares (en orden):
 
-Ejecutar o revisar en **`Solicitud/Persistence/`**, en este orden para el parche de import/eliminación:
+1. `Solicitud/Persistence/007_sp_solicitud_asegurar_periodo.sql`
+2. `Solicitud/Persistence/008_sp_reserva_finalizar_checkout.sql`
+3. `Solicitud/Persistence/009_sp_cargar_pasajero_masivo_core.sql`
+4. `Solicitud/Persistence/006_sp_cargar_pasajero.sql`
+5. `Solicitud/Persistence/010_tvp_cargar_pasajeros_bulk.sql`
+6. `Solicitud/Persistence/011_indexes_importacion_pasajeros.sql` (índices; validar en prod)
+7. `Solicitud/Persistence/012_sp_eliminar_pasajeros_bulk.sql`
 
-1. `007_sp_solicitud_asegurar_periodo.sql`
-2. `008_sp_reserva_finalizar_checkout.sql`
-3. `009_sp_cargar_pasajero_masivo_core.sql`
-4. `006_sp_cargar_pasajero.sql`
-5. `010_tvp_cargar_pasajeros_bulk.sql`
-6. `011_indexes_importacion_pasajeros.sql` (índices; validar en prod)
-7. `012_sp_eliminar_pasajeros_bulk.sql`
+Opcional: `python3 tools/generar-patch-solicitud-pasajeros.py` concatena lo anterior en  
+`Scripts/PATCH_solicitud_pasajeros_bulk.sql` **solo en tu máquina** (no versionado).
 
-El resto del módulo solicitud (`001`–`005`, `002_sp_pasajeros_solicitud`, `009_sp_solicitud_buscar_listado`, etc.) son los scripts modulares habituales.
-
-## Un solo archivo en QA (parche incremental)
-
-Tras cambiar los `.sql` modulares:
-
-```bash
-python3 tools/generar-patch-solicitud-pasajeros.py
-```
-
-Genera **`PATCH_solicitud_pasajeros_bulk.sql`** (no reemplaza una instalación desde cero).
-
-## Instalación completa HOTELDB
-
-Ver `LEEME-DESPLEGAR.md` y `HOTELDB_desplegar_todo.sql` (`python3 tools/generar-hotldb-desplegar-todo.py`).
-
-## Medición
-
-`QA_importacion_perf_medicion.sql` — plantilla para `STATISTICS TIME` sobre `he_sp_solicitud_cargar_pasajeros_bulk`.
+Medición: `Scripts/QA_importacion_perf_medicion.sql`.

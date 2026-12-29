@@ -6,8 +6,8 @@
   3) Opcional: SET STATISTICS TIME ON; IO ON;
   4) Ejecutar. Revisar duración total en mensajes de tiempo de SQL.
 
-  Recomendado: correr primero PATCH_solicitud_pasajeros_bulk.sql (o los .sql modulares
-  en Solicitud/Persistence/ según LEEME-SOLICITUD-PASAJEROS-SQL.md) y repetir medición.
+  Recomendado: desplegar antes los .sql modulares en Solicitud/Persistence/ (ver
+  LEEME-SOLICITUD-PASAJEROS-SQL.md) y repetir medición.
 */
 SET NOCOUNT ON;
 
