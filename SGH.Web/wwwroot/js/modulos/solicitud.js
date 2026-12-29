@@ -1349,6 +1349,15 @@ export function crearSolicitud(d) {
             if (sobra === 0) return "Tiempo estimado total: ~" + minutos + " min";
             return "Tiempo estimado total: ~" + minutos + " min " + sobra + " s";
         }
+        function formatearDuracionCompletada(ms) {
+            if (!isFinite(ms) || ms < 0) return "";
+            var totalSeg = Math.round(ms / 1000);
+            if (totalSeg < 60) return totalSeg + " s";
+            var minutos = Math.floor(totalSeg / 60);
+            var sobra = totalSeg % 60;
+            if (sobra === 0) return minutos + " min";
+            return minutos + " min " + sobra + " s";
+        }
         function detenerTemporizadorProgreso() {
             if (temporizadorProgresoImportacion !== null) {
                 window.clearInterval(temporizadorProgresoImportacion);
@@ -1407,7 +1416,7 @@ export function crearSolicitud(d) {
                 }
             };
         }
-        function pintarResultadoImportacion(datos) {
+        function pintarResultadoImportacion(datos, duracionMs) {
             resultado.replaceChildren();
             var filasResultado = datos.filas || [];
             var rechazadas = filasResultado.filter(function (fila) { return !fila.procesada; });
@@ -1428,7 +1437,17 @@ export function crearSolicitud(d) {
                 tarjeta.append(etiqueta, cantidad);
                 resumen.append(tarjeta);
             });
-            resultado.append(titulo, resumen);
+            resultado.append(titulo);
+            if (duracionMs > 0 && filasResultado.length > 0) {
+                var duracion = document.createElement("p");
+                duracion.className = "importacion-progreso-eta";
+                var textoDuracion = formatearDuracionCompletada(duracionMs);
+                var msFila = Math.round(duracionMs / filasResultado.length);
+                duracion.textContent = "Tiempo total: " + textoDuracion
+                    + " (" + filasResultado.length + " filas, ~" + (msFila / 1000).toFixed(1) + " s por fila en el servidor).";
+                resultado.append(duracion);
+            }
+            resultado.append(resumen);
             if (!rechazadas.length) {
                 var completo = document.createElement("p");
                 completo.className = "importacion-completa";
@@ -1467,7 +1486,8 @@ export function crearSolicitud(d) {
             archivo.disabled = true;
             resultado.replaceChildren();
             detenerTemporizadorProgreso();
-            var inicioSubida = Date.now();
+            var inicioImportacion = Date.now();
+            var inicioSubida = inicioImportacion;
             actualizarProgreso(0, "Subiendo planilla…");
             var leerUrl = "/Solicitud/LeerPlanillaPasajeros";
             enviarArchivoProgreso(leerUrl, archivo.files[0], {}, {
@@ -1497,16 +1517,18 @@ export function crearSolicitud(d) {
                     filas: filasPlanilla
                 }).then(function (resp) {
                     cerrarProgreso(Date.now() - inicioProceso);
-                    actualizarProgreso(100, "Importación finalizada.");
+                    var duracionTotalMs = Date.now() - inicioImportacion;
+                    var textoFin = "Importación finalizada en " + formatearDuracionCompletada(duracionTotalMs) + ".";
+                    actualizarProgreso(100, textoFin);
                     progresoEta.hidden = true;
                     var filasResp = (resp && resp.filas) ? resp.filas : [];
-                    return { filas: filasResp };
+                    return { filas: filasResp, duracionMs: duracionTotalMs };
                 }, function (error) {
                     cerrarProgreso(0);
                     throw error;
                 });
             }).then(function (datos) {
-                pintarResultadoImportacion(datos);
+                pintarResultadoImportacion(datos, datos.duracionMs || 0);
             }).catch(function (ex) {
                 detenerTemporizadorProgreso();
                 d.mostrarAviso(ex.message, "error");
