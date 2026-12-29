@@ -1,12 +1,17 @@
 using System.Data;
+using Dapper;
+using Microsoft.Data.SqlClient;
 using SGH.Application.Solicitud.DTOs;
 using SGH.Application.Solicitud.Interfaces;
 using SGH.Infrastructure.Data;
+using SGH.Infrastructure.Persistence;
 
 namespace SGH.Infrastructure.Solicitud.Commands;
 
-public sealed class ComandoSolicitudAlojamiento : IComandoSolicitudAlojamiento
+public sealed class ComandoSolicitudAlojamiento(IFabricaConexionSql fabrica) : IComandoSolicitudAlojamiento
 {
+    private const string TvpTipoFilas = "dbo.TvpFilaCargaPasajeroSolicitud";
+
     public Task AsegurarPeriodoImportacionAsync(int solicitudId, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken) =>
         EjecutarAsync("dbo.he_sp_solicitud_asegurar_periodo", cancellationToken,
             ("@SolicitudId", solicitudId), ("@EmpresaMandanteId", empresaMandanteId),
@@ -27,6 +32,16 @@ public sealed class ComandoSolicitudAlojamiento : IComandoSolicitudAlojamiento
         if (filas.Count == 0)
             return [];
 
+        try
+        {
+            return await CargarPasajerosBulkAsync(
+                solicitudId, empresaMandanteId, campamentoId, usuarioId, filas, cancellationToken);
+        }
+        catch (SqlException ex) when (ex.Number is 2812 or 2715 or 206)
+        {
+            /* SP o tipo TVP aún no desplegados: mismo camino fila a fila que antes. */
+        }
+
         var oDB = new AD_Global();
         var resultados = new List<ResultadoProcedimientoCargaDto>(filas.Count);
         try
@@ -41,6 +56,74 @@ public sealed class ComandoSolicitudAlojamiento : IComandoSolicitudAlojamiento
         }
 
         return resultados;
+    }
+
+    private async Task<IReadOnlyList<ResultadoProcedimientoCargaDto>> CargarPasajerosBulkAsync(
+        int solicitudId, int empresaMandanteId, int campamentoId, int usuarioId,
+        IReadOnlyList<FilaCargaPasajeroDto> filas, CancellationToken cancellationToken)
+    {
+        using var conexion = fabrica.Crear();
+        var parametros = new DynamicParameters();
+        parametros.Add("@SolicitudId", solicitudId);
+        parametros.Add("@EmpresaMandanteId", empresaMandanteId);
+        parametros.Add("@CampamentoId", campamentoId);
+        parametros.Add("@UsuarioId", usuarioId);
+        parametros.Add("@Filas", CrearTablaFilas(filas).AsTableValuedParameter(TvpTipoFilas));
+
+        var filasSalida = (await conexion.QueryAsync<FilaResultadoCargaBulk>(new CommandDefinition(
+            "dbo.he_sp_solicitud_cargar_pasajeros_bulk",
+            parametros,
+            commandType: CommandType.StoredProcedure,
+            commandTimeout: 600,
+            cancellationToken: cancellationToken))).ToList();
+
+        var porNumero = filasSalida.ToDictionary(f => f.NumeroFila);
+        var resultados = new List<ResultadoProcedimientoCargaDto>(filas.Count);
+        foreach (var fila in filas)
+        {
+            if (!porNumero.TryGetValue(fila.NumeroFila, out var salida))
+            {
+                resultados.Add(new ResultadoProcedimientoCargaDto(false, "El procedimiento bulk no devolvió resultado para la fila."));
+                continue;
+            }
+
+            var mensaje = salida.Mensaje;
+            if (string.IsNullOrWhiteSpace(mensaje) && salida.CodigoRetorno > 0)
+                mensaje = "Procesada";
+            resultados.Add(new ResultadoProcedimientoCargaDto(salida.CodigoRetorno > 0, mensaje));
+        }
+
+        return resultados;
+    }
+
+    private static DataTable CrearTablaFilas(IReadOnlyList<FilaCargaPasajeroDto> filas)
+    {
+        var tabla = new DataTable();
+        tabla.Columns.Add("NumeroFila", typeof(int));
+        tabla.Columns.Add("Identificador", typeof(string));
+        tabla.Columns.Add("TipoIdentificador", typeof(string));
+        tabla.Columns.Add("Nombres", typeof(string));
+        tabla.Columns.Add("Apellidos", typeof(string));
+        tabla.Columns.Add("Genero", typeof(string));
+        foreach (var fila in filas)
+        {
+            tabla.Rows.Add(
+                fila.NumeroFila,
+                fila.Identificador,
+                fila.TipoIdentificador,
+                fila.Nombres,
+                fila.Apellidos,
+                fila.Genero);
+        }
+
+        return tabla;
+    }
+
+    private sealed class FilaResultadoCargaBulk
+    {
+        public int NumeroFila { get; init; }
+        public int CodigoRetorno { get; init; }
+        public string? Mensaje { get; init; }
     }
 
     private static async Task<ResultadoProcedimientoCargaDto> EjecutarCargarPasajeroAsync(
