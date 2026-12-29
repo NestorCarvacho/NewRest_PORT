@@ -48,10 +48,14 @@ MANIFEST = [
     "Solicitud/Persistence/003_sp_guardar_pasajero.sql",
     "Solicitud/Persistence/004_sp_generar_reservas.sql",
     "Solicitud/Persistence/005_sp_habitaciones_solicitud.sql",
-    "Solicitud/Persistence/006_sp_cargar_pasajero.sql",
+    "Solicitud/Persistence/009_sp_solicitud_buscar_listado.sql",
     "Solicitud/Persistence/007_sp_solicitud_asegurar_periodo.sql",
     "Solicitud/Persistence/008_sp_reserva_finalizar_checkout.sql",
-    "Solicitud/Persistence/009_sp_solicitud_buscar_listado.sql",
+    "Solicitud/Persistence/009_sp_cargar_pasajero_masivo_core.sql",
+    "Solicitud/Persistence/006_sp_cargar_pasajero.sql",
+    "Solicitud/Persistence/010_tvp_cargar_pasajeros_bulk.sql",
+    "Solicitud/Persistence/011_indexes_importacion_pasajeros.sql",
+    "Solicitud/Persistence/012_sp_eliminar_pasajeros_bulk.sql",
 ]
 
 

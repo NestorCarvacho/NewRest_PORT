@@ -1,6 +1,6 @@
 /*
   HOTELDB — despliegue SGH (un solo archivo)
-  Generado: 2026-12-10 — tools/generar-hotldb-desplegar-todo.py
+  Generado: 2026-12-29 — tools/generar-hotldb-desplegar-todo.py
   Base: HOTELDB (legado + procedimientos he_sp_*)
 
   SSMS: abrir este archivo, USE HOTELDB, ejecutar todo.
@@ -887,7 +887,9 @@ BEGIN
         INNER JOIN dbo.Pabellones AS p ON p.Id = m.PabellonId
         WHERE h.Id = @HabitacionId
           AND p.CampamentoId = @CampamentoId
-          AND h.IsActive = 1)
+          AND h.IsActive = 1
+          AND UPPER(ISNULL(h.Estado, '')) NOT IN ('B', 'BL')
+          AND UPPER(ISNULL(h.Estado, '')) NOT LIKE '%BLOQ%')
         RETURN;
 
     EXEC dbo.HAB_ObtieneCensos
@@ -943,6 +945,8 @@ BEGIN
     INNER JOIN dbo.Pabellones AS p ON p.Id = m.PabellonId
     WHERE h.IsActive = 1
       AND p.CampamentoId = @CampamentoId
+      AND UPPER(ISNULL(h.Estado, '')) NOT IN ('B', 'BL')
+      AND UPPER(ISNULL(h.Estado, '')) NOT LIKE '%BLOQ%'
     ORDER BY h.Nombre;
 
     SELECT t.Id, t.Nombre AS Etiqueta, 0 AS PadreId
@@ -968,6 +972,8 @@ BEGIN
     INNER JOIN dbo.Pabellones AS p ON p.Id = m.PabellonId
     WHERE h.IsActive = 1
       AND p.CampamentoId = @CampamentoId
+      AND UPPER(ISNULL(h.Estado, '')) NOT IN ('B', 'BL')
+      AND UPPER(ISNULL(h.Estado, '')) NOT LIKE '%BLOQ%'
     ORDER BY h.Nombre;
 END
 GO
@@ -994,7 +1000,9 @@ BEGIN
     INNER JOIN dbo.Pabellones AS p ON p.Id = m.PabellonId
     WHERE h.Id = @HabitacionId
       AND h.IsActive = 1
-      AND p.CampamentoId = @CampamentoId;
+      AND p.CampamentoId = @CampamentoId
+      AND UPPER(ISNULL(h.Estado, '')) NOT IN ('B', 'BL')
+      AND UPPER(ISNULL(h.Estado, '')) NOT LIKE '%BLOQ%';
 END
 GO
 
@@ -1036,7 +1044,9 @@ BEGIN
         INNER JOIN dbo.Pabellones AS p ON p.Id = m.PabellonId
         WHERE h.Id = @HabitacionId
           AND p.CampamentoId = @CampamentoId
-          AND h.IsActive = 1)
+          AND h.IsActive = 1
+          AND UPPER(ISNULL(h.Estado, '')) NOT IN ('B', 'BL')
+          AND UPPER(ISNULL(h.Estado, '')) NOT LIKE '%BLOQ%')
         SET @pertenece = 0;
 
     SELECT @pertenece AS Pertenece;
@@ -1062,9 +1072,11 @@ BEGIN
         INNER JOIN dbo.Pabellones AS p ON p.Id = m.PabellonId
         WHERE h.Id = @HabitacionId
           AND p.CampamentoId = @CampamentoId
-          AND h.IsActive = 1)
+          AND h.IsActive = 1
+          AND UPPER(ISNULL(h.Estado, '')) NOT IN ('B', 'BL')
+          AND UPPER(ISNULL(h.Estado, '')) NOT LIKE '%BLOQ%')
     BEGIN
-        SELECT 1 AS Resultado, N'La habitación no corresponde al campamento de la sesión.' AS Mensaje;
+        SELECT 1 AS Resultado, N'La habitación no está activa y disponible para censo.' AS Mensaje;
         RETURN;
     END
 
@@ -1206,7 +1218,17 @@ BEGIN
         h.BanoId,
         b.CodigoNombre AS BanoNombre,
         CAST(ISNULL(h.PermiteUsoPorTurnos, CASE WHEN h.MinutosMin > 0 OR h.MinutosMax > 0 THEN 1 ELSE 0 END) AS bit) AS PermiteUsoPorTurnos,
-        CAST(ISNULL(h.PermiteUsoExclusivo, CASE WHEN h.PersonasCantidadMax >= h.CantidadCamas AND h.CantidadCamas > 0 THEN 1 ELSE 0 END) AS bit) AS PermiteUsoExclusivo
+        CAST(ISNULL(h.PermiteUsoExclusivo, CASE WHEN h.PersonasCantidadMax >= h.CantidadCamas AND h.CantidadCamas > 0 THEN 1 ELSE 0 END) AS bit) AS PermiteUsoExclusivo,
+        (
+            SELECT TOP 1 RTRIM(ISNULL(e.Nombre, N'')) + N' - ' + RTRIM(ISNULL(a.Nombre, N''))
+            FROM dbo.Reservas AS r WITH (NOLOCK)
+            INNER JOIN dbo.AreasEmpresa AS a WITH (NOLOCK) ON a.Id = r.AreaEmpresaContratistaId
+            INNER JOIN dbo.Empresas AS e WITH (NOLOCK) ON e.Id = a.EmpresaId
+            WHERE r.HabitacionId = h.Id
+              AND r.CampamentoId = @CampamentoId
+              AND r.Estado IN (N'A', N'P')
+            ORDER BY r.FechaLlegada DESC, r.Id DESC
+        ) AS GrupoEmpresa
     FROM dbo.Habitaciones AS h WITH (NOLOCK)
     INNER JOIN dbo.Modulos AS m WITH (NOLOCK) ON m.Id = h.ModuloId
     INNER JOIN dbo.Pabellones AS p WITH (NOLOCK) ON p.Id = m.PabellonId
@@ -1375,9 +1397,10 @@ BEGIN
             SELECT 1 FROM dbo.Banos AS b
             WHERE b.Id = @BanoId
               AND NOT (
-                    b.TipoSexo IN ('MIXTO', 'M', 'F')
-                    OR (b.TipoSexo IN ('HOMBRE', 'M') AND @Sexo IN ('M', 'MIXTO', 'HOMBRE'))
-                    OR (b.TipoSexo IN ('MUJER', 'F') AND @Sexo IN ('F', 'MIXTO', 'MUJER'))
+                    (UPPER(b.TipoSexo) = N'MIXTO' AND UPPER(@Sexo) IN (N'M', N'F', N'MIXTO', N'O', N'HOMBRE', N'MUJER', N'OTROS'))
+                    OR (UPPER(@Sexo) IN (N'O', N'MIXTO', N'OTROS') AND UPPER(b.TipoSexo) = N'MIXTO')
+                    OR (UPPER(b.TipoSexo) IN (N'HOMBRE', N'M') AND UPPER(@Sexo) IN (N'M', N'MIXTO', N'HOMBRE'))
+                    OR (UPPER(b.TipoSexo) IN (N'MUJER', N'F') AND UPPER(@Sexo) IN (N'F', N'MIXTO', N'MUJER'))
                   ))
         BEGIN
             SET @Mensaje = N'RN-02: El sexo de la habitación no es compatible con el baño.';
@@ -1454,6 +1477,19 @@ BEGIN
           AND SCHEMA_NAME(s.schema_id) = N'files'
           AND OBJECT_ID(s.base_object_name) IS NULL)
         SET @UsarNativo = 1;
+
+    /* QA / entornos sin permiso en HOTELDB_FILES: no llamar al legado (evita error 916). */
+    IF @UsarNativo = 0
+    BEGIN
+        DECLARE @FilesDb sysname = N'HOTELDB_FILES';
+        SELECT TOP 1 @FilesDb = NULLIF(PARSENAME(s.base_object_name, 3), N'')
+        FROM sys.synonyms AS s
+        WHERE s.name = N'HabitacionFiles'
+          AND SCHEMA_NAME(s.schema_id) = N'files';
+
+        IF @FilesDb IS NOT NULL AND HAS_DBACCESS(@FilesDb) = 0
+            SET @UsarNativo = 1;
+    END
 
     IF @UsarNativo = 0
     BEGIN
@@ -1537,8 +1573,9 @@ BEGIN
             SET @ErrLegado = LEFT(ERROR_MESSAGE(), 500);
         END CATCH
 
-        WHILE @@TRANCOUNT > 0
-            ROLLBACK TRANSACTION;
+        IF @GuardadoLegado = 0
+            WHILE @@TRANCOUNT > 0
+                ROLLBACK TRANSACTION;
     END
 
     IF @GuardadoLegado = 0
@@ -1674,14 +1711,20 @@ BEGIN
     END
     ELSE
     BEGIN
+        /* Tras HAB_GuardaHabitacion legado: reforzar estado/bloqueo y campos del modelo nuevo. */
         UPDATE dbo.Habitaciones
         SET ModuloId = CASE WHEN @ModuloId > 0 THEN @ModuloId ELSE ModuloId END,
+            CantidadCamas = @CantidadCamas,
+            Estado = @Estado,
+            ObservacionBloqueo = @ObservacionBloqueo,
             BanoId = @BanoId,
             PermiteUsoExclusivo = @PermiteUsoExclusivo,
             PermiteUsoPorTurnos = @PermiteUsoPorTurnos,
             TiempoHigienizacionMin = NULLIF(@TiempoHigienizacionMin, 0),
             MinutosMin = CASE WHEN @PermiteUsoPorTurnos = 1 AND @TiempoHigienizacionMin > 0 THEN @TiempoHigienizacionMin ELSE MinutosMin END,
-            PersonasCantidadMax = CASE WHEN @PermiteUsoExclusivo = 1 THEN @CantidadCamas ELSE PersonasCantidadMax END
+            PersonasCantidadMax = CASE WHEN @PermiteUsoExclusivo = 1 THEN @CantidadCamas ELSE PersonasCantidadMax END,
+            FechaActualizacion = SYSUTCDATETIME(),
+            UsuarioActualizacionId = @UsuarioId
         WHERE Id = @IdResultado;
     END
 
@@ -1702,6 +1745,53 @@ BEGIN
         SET @Mensaje = LEFT(ERROR_MESSAGE(), 500);
         RETURN;
     END CATCH
+END
+GO
+
+/* Opcional (no lo usa SGH.Web): bloqueo directo sin HAB_GuardaHabitacion. */
+CREATE OR ALTER PROCEDURE dbo.he_sp_habitacion_alternar_bloqueo
+    @Id int,
+    @CampamentoId int,
+    @Estado varchar(10),
+    @ObservacionBloqueo varchar(500) = NULL,
+    @UsuarioId int,
+    @Mensaje nvarchar(500) OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET @Mensaje = NULL;
+
+    IF @Id <= 0
+    BEGIN
+        SET @Mensaje = N'Seleccione una habitación.';
+        RETURN;
+    END
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM dbo.Habitaciones AS h WITH (NOLOCK)
+        INNER JOIN dbo.Modulos AS m WITH (NOLOCK) ON m.Id = h.ModuloId
+        INNER JOIN dbo.Pabellones AS p WITH (NOLOCK) ON p.Id = m.PabellonId
+        WHERE h.Id = @Id AND p.CampamentoId = @CampamentoId)
+    BEGIN
+        SET @Mensaje = N'La habitación no existe en el campamento.';
+        RETURN;
+    END
+
+    IF NOT EXISTS (
+        SELECT 1 FROM dbo.Listas WITH (NOLOCK)
+        WHERE IdTabla = 8 AND Tipo = N'Detalle' AND Valor1 = @Estado)
+    BEGIN
+        SET @Mensaje = N'El estado no existe en dbo.Listas (IdTabla 8).';
+        RETURN;
+    END
+
+    UPDATE dbo.Habitaciones
+    SET Estado = @Estado,
+        ObservacionBloqueo = @ObservacionBloqueo,
+        FechaActualizacion = SYSUTCDATETIME(),
+        UsuarioActualizacionId = @UsuarioId
+    WHERE Id = @Id;
 END
 GO
 
@@ -2060,8 +2150,12 @@ BEGIN
     SELECT @fisicas = COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1;
     SELECT @operativas = COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1 AND Habilitada = 1;
 
+    /* CantidadCamas alimenta el legado (solicitudes/reservas): priorizar plazas habilitadas. */
     UPDATE dbo.Habitaciones
-    SET CantidadCamas = CASE WHEN @fisicas > 0 THEN @fisicas ELSE CantidadCamas END
+    SET CantidadCamas = CASE
+            WHEN @operativas > 0 THEN @operativas
+            WHEN @fisicas > 0 THEN @fisicas
+            ELSE CantidadCamas END
     WHERE Id = @HabitacionId;
 END
 GO
@@ -2085,20 +2179,58 @@ BEGIN
         WHERE h.Id = @HabitacionId AND p.CampamentoId = @CampamentoId)
         THROW 51081, 'La habitación no pertenece al campamento.', 1;
 
+    DECLARE @reactivar int, @n int;
+
     WHILE (SELECT COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1) < @CantidadObjetivo
     BEGIN
-        DECLARE @n int = (SELECT COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1) + 1;
-        INSERT INTO dbo.Camas (HabitacionId, CodigoCama, Habilitada, Orden, IsActive, UsuarioCreacionId)
-        VALUES (@HabitacionId, CONCAT(N'Cama ', @n), 1, @n, 1, @UsuarioId);
+        SET @reactivar = NULL;
+        SELECT TOP (1) @reactivar = c.Id
+        FROM dbo.Camas AS c
+        WHERE c.HabitacionId = @HabitacionId AND c.IsActive = 0
+        ORDER BY c.Orden, c.Id;
+
+        IF @reactivar IS NOT NULL
+        BEGIN
+            UPDATE dbo.Camas
+            SET IsActive = 1,
+                Habilitada = 1,
+                FechaActualizacion = SYSUTCDATETIME(),
+                UsuarioActualizacionId = @UsuarioId
+            WHERE Id = @reactivar;
+        END
+        ELSE
+        BEGIN
+            SET @n = (SELECT COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1) + 1;
+            INSERT INTO dbo.Camas (HabitacionId, CodigoCama, Habilitada, Orden, IsActive, UsuarioCreacionId)
+            VALUES (@HabitacionId, CONCAT(N'Cama ', @n), 1, @n, 1, @UsuarioId);
+        END
     END
 
-    UPDATE dbo.Camas
-    SET IsActive = 0, FechaActualizacion = SYSUTCDATETIME(), UsuarioActualizacionId = @UsuarioId
-    WHERE HabitacionId = @HabitacionId
-      AND IsActive = 1
-      AND Orden > @CantidadObjetivo;
+    WHILE (SELECT COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1) > @CantidadObjetivo
+    BEGIN
+        ;WITH pick AS (
+            SELECT TOP (1) c.Id
+            FROM dbo.Camas AS c
+            WHERE c.HabitacionId = @HabitacionId AND c.IsActive = 1
+            ORDER BY c.Orden DESC, c.Id DESC)
+        UPDATE c
+        SET IsActive = 0,
+            FechaActualizacion = SYSUTCDATETIME(),
+            UsuarioActualizacionId = @UsuarioId
+        FROM dbo.Camas AS c
+        INNER JOIN pick AS p ON p.Id = c.Id;
+    END
 
-    UPDATE dbo.Habitaciones SET CantidadCamas = @CantidadObjetivo WHERE Id = @HabitacionId;
+    DECLARE @fisicas int, @operativas int;
+    SELECT @fisicas = COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1;
+    SELECT @operativas = COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1 AND Habilitada = 1;
+
+    UPDATE dbo.Habitaciones
+    SET CantidadCamas = CASE
+            WHEN @operativas > 0 THEN @operativas
+            WHEN @fisicas > 0 THEN @fisicas
+            ELSE @CantidadObjetivo END
+    WHERE Id = @HabitacionId;
 END
 GO
 
@@ -2413,7 +2545,10 @@ BEGIN
     SELECT @operativas = COUNT(*) FROM dbo.Camas WHERE HabitacionId = @HabitacionId AND IsActive = 1 AND Habilitada = 1;
 
     UPDATE dbo.Habitaciones
-    SET CantidadCamas = CASE WHEN @fisicas > 0 THEN @fisicas ELSE CantidadCamas END
+    SET CantidadCamas = CASE
+            WHEN @operativas > 0 THEN @operativas
+            WHEN @fisicas > 0 THEN @fisicas
+            ELSE CantidadCamas END
     WHERE Id = @HabitacionId;
 END
 GO
@@ -2500,7 +2635,7 @@ GO
 /*
     Reserva. La búsqueda y el alta reproducen el repositorio legado:
     el listado era LINQ y el alta grababa estado P, origen R, tablas 6, 5 y 10.
-    Check-in y check-out envuelven RES_RealizaCheckX (operación I u O).
+    Check-in y check-out en he_sp_reserva_registrar_movimiento (comparación por día calendario de FechaSalida).
     Los nombres de columna salen del modelo EF del legado. Si HOTELDB difiere, se ajusta este script.
 */
 
@@ -2762,6 +2897,134 @@ BEGIN
 END
 GO
 
+CREATE OR ALTER FUNCTION dbo.he_fn_turno_dia_en_bloqueo (
+    @Ancla date,
+    @Dia date,
+    @DiasTrabajados int,
+    @DiasLibres int
+)
+RETURNS bit
+AS
+BEGIN
+    DECLARE @ciclo int = @DiasTrabajados + @DiasLibres;
+    IF @DiasTrabajados <= 0 OR @ciclo <= 0
+        RETURN 1;
+
+    DECLARE @offset int = DATEDIFF(day, @Ancla, @Dia);
+    IF @offset < 0
+        RETURN 0;
+
+    DECLARE @pos int = @offset % @ciclo;
+    RETURN CASE WHEN @pos < @DiasTrabajados THEN 1 ELSE 0 END;
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.he_sp_reserva_validar_cupo_habitacion
+    @ReservaId int,
+    @HabitacionId int,
+    @FechaLlegada datetime2,
+    @FechaSalida datetime2 = NULL,
+    @TurnoId int,
+    @EmpresaMandanteId int,
+    @CampamentoId int
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF @HabitacionId IS NULL
+        RETURN;
+
+    DECLARE @cap int;
+    SELECT @cap = CantidadCamas
+    FROM dbo.Habitaciones WITH (NOLOCK)
+    WHERE Id = @HabitacionId;
+    IF @cap IS NULL OR @cap <= 0
+        RETURN;
+
+    DECLARE @conTurno bit = 0;
+    DECLARE @diasT int = 0;
+    DECLARE @diasL int = 0;
+
+    SELECT @conTurno = CASE WHEN ISNULL(s.ConSistemaTurno, 0) = 1 THEN 1 ELSE 0 END
+    FROM dbo.Reservas r WITH (NOLOCK)
+    LEFT JOIN dbo.SolicitudesAlojamiento s ON s.Id = r.SolicitudAlojamientoId
+    WHERE r.Id = @ReservaId;
+
+    IF @conTurno = 1 AND @TurnoId IS NOT NULL
+        SELECT @diasT = DiasTrabajados, @diasL = DiasLibres
+        FROM dbo.Turnos WITH (NOLOCK)
+        WHERE Id = @TurnoId AND EmpresaMandanteId = @EmpresaMandanteId AND IsActive = 1;
+
+    DECLARE @desde date = CAST(@FechaLlegada AS date);
+    DECLARE @hasta date = CAST(ISNULL(@FechaSalida, @FechaLlegada) AS date);
+    IF @hasta < @desde
+        THROW 51023, 'La fecha de salida no puede ser anterior a la llegada.', 1;
+
+    DECLARE @anclaPropia date = @desde;
+    DECLARE @d date = @desde;
+
+    WHILE @d <= @hasta
+    BEGIN
+        DECLARE @cuentaPropia bit = CASE
+            WHEN @conTurno = 0 THEN 1
+            ELSE dbo.he_fn_turno_dia_en_bloqueo(@anclaPropia, @d, @diasT, @diasL)
+        END;
+
+        IF @cuentaPropia = 1
+        BEGIN
+            DECLARE @ocupadas int;
+
+            SELECT @ocupadas = COUNT(1)
+            FROM dbo.Reservas AS r WITH (NOLOCK)
+            INNER JOIN dbo.Turnos AS t WITH (NOLOCK) ON t.Id = r.TurnoId
+            LEFT JOIN dbo.SolicitudesAlojamiento AS s WITH (NOLOCK) ON s.Id = r.SolicitudAlojamientoId
+            WHERE r.HabitacionId = @HabitacionId
+              AND r.CampamentoId = @CampamentoId
+              AND r.Id <> @ReservaId
+              AND r.Estado NOT IN ('N', 'F')
+              AND @d >= CAST(r.FechaLlegada AS date)
+              AND @d <= CAST(ISNULL(r.FechaSalida, r.FechaLlegada) AS date)
+              AND (
+                  ISNULL(s.ConSistemaTurno, 0) = 0
+                  OR dbo.he_fn_turno_dia_en_bloqueo(
+                        CAST(r.FechaLlegada AS date),
+                        @d,
+                        t.DiasTrabajados,
+                        t.DiasLibres) = 1
+              );
+
+            IF @ocupadas >= @cap
+                THROW 51024, 'La habitacion no tiene camas disponibles para el periodo indicado.', 1;
+        END
+
+        SET @d = DATEADD(day, 1, @d);
+    END
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.he_sp_reserva_buscar_conflicto_pasajero
+    @ReservaId int,
+    @PasajeroId int,
+    @HabitacionId int,
+    @FechaLlegada datetime2,
+    @FechaSalida datetime2 = NULL,
+    @CampamentoId int
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT TOP 1 r.Id AS ReservaConflicto
+    FROM dbo.Reservas AS r WITH (NOLOCK)
+    WHERE r.CampamentoId = @CampamentoId
+      AND r.PasajeroId = @PasajeroId
+      AND r.HabitacionId = @HabitacionId
+      AND r.Id <> @ReservaId
+      AND r.Estado NOT IN ('N', 'F')
+      AND CAST(@FechaLlegada AS date) <= CAST(ISNULL(r.FechaSalida, r.FechaLlegada) AS date)
+      AND CAST(ISNULL(@FechaSalida, @FechaLlegada) AS date) >= CAST(r.FechaLlegada AS date);
+END
+GO
+
 CREATE OR ALTER PROCEDURE dbo.he_sp_reserva_actualizar
     @ReservaId int,
     @EmpresaMandanteId int,
@@ -2790,34 +3053,39 @@ BEGIN
         THROW 51022, 'El área no corresponde a la empresa.', 1;
     IF @FechaSalida IS NOT NULL AND @FechaSalida < @FechaLlegada
         THROW 51023, 'La fecha de salida no puede ser anterior a la llegada.', 1;
-    IF @HabitacionId IS NOT NULL
+    DECLARE @HabitacionEfectiva int = @HabitacionId;
+    DECLARE @PasajeroEfectivo int = @PasajeroId;
+    SELECT
+        @HabitacionEfectiva = COALESCE(@HabitacionEfectiva, HabitacionId),
+        @PasajeroEfectivo = COALESCE(@PasajeroEfectivo, PasajeroId)
+    FROM dbo.Reservas WITH (NOLOCK)
+    WHERE Id = @ReservaId AND CampamentoId = @CampamentoId;
+
+    IF @HabitacionEfectiva IS NOT NULL
     BEGIN
-        IF OBJECT_ID(N'dbo.he_sp_reserva_validar_cupo_habitacion', N'P') IS NOT NULL
-            EXEC dbo.he_sp_reserva_validar_cupo_habitacion
-                @ReservaId = @ReservaId,
-                @HabitacionId = @HabitacionId,
-                @FechaLlegada = @FechaLlegada,
-                @FechaSalida = @FechaSalida,
-                @TurnoId = @TurnoId,
-                @EmpresaMandanteId = @EmpresaMandanteId,
-                @CampamentoId = @CampamentoId;
-        ELSE IF EXISTS (
-            SELECT 1
-            FROM dbo.Habitaciones AS h WITH (NOLOCK)
-            WHERE h.Id = @HabitacionId
-              AND h.CantidadCamas IS NOT NULL
-              AND (
-                  SELECT COUNT_BIG(1)
-                  FROM dbo.Reservas AS r2 WITH (NOLOCK)
-                  WHERE r2.HabitacionId = @HabitacionId
-                    AND r2.Id <> @ReservaId
-                    AND r2.Estado NOT IN ('N', 'F')
-                    AND r2.FechaLlegada <= ISNULL(@FechaSalida, @FechaLlegada)
-                    AND ISNULL(r2.FechaSalida, r2.FechaLlegada) >= @FechaLlegada
-              ) >= h.CantidadCamas
-        )
-            THROW 51024, 'La habitacion no tiene camas disponibles para el periodo indicado.', 1;
+        EXEC dbo.he_sp_reserva_validar_cupo_habitacion
+            @ReservaId = @ReservaId,
+            @HabitacionId = @HabitacionEfectiva,
+            @FechaLlegada = @FechaLlegada,
+            @FechaSalida = @FechaSalida,
+            @TurnoId = @TurnoId,
+            @EmpresaMandanteId = @EmpresaMandanteId,
+            @CampamentoId = @CampamentoId;
     END
+
+    IF @PasajeroEfectivo IS NOT NULL AND @HabitacionEfectiva IS NOT NULL
+       AND EXISTS (
+            SELECT 1
+            FROM dbo.Reservas AS r WITH (NOLOCK)
+            WHERE r.CampamentoId = @CampamentoId
+              AND r.PasajeroId = @PasajeroEfectivo
+              AND r.HabitacionId = @HabitacionEfectiva
+              AND r.Id <> @ReservaId
+              AND r.Estado NOT IN ('N', 'F')
+              AND CAST(@FechaLlegada AS date) <= CAST(ISNULL(r.FechaSalida, r.FechaLlegada) AS date)
+              AND CAST(ISNULL(@FechaSalida, @FechaLlegada) AS date) >= CAST(r.FechaLlegada AS date)
+        )
+        THROW 51025, 'El pasajero ya tiene una reserva activa en la misma habitación y periodo.', 1;
 
     UPDATE dbo.Reservas
     SET EmpresaMandanteId = @EmpresaMandanteId,
@@ -2827,8 +3095,8 @@ BEGIN
         FechaSalida = @FechaSalida,
         Observacion = @Observacion,
         TurnoId = @TurnoId,
-        PasajeroId = @PasajeroId,
-        HabitacionId = @HabitacionId,
+        PasajeroId = @PasajeroEfectivo,
+        HabitacionId = @HabitacionEfectiva,
         Estado = @Estado,
         TieneAgua = @TieneAgua,
         UsuarioActualizacionId = @UsuarioId,
@@ -2848,25 +3116,104 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF NOT EXISTS (
-        SELECT 1
-        FROM dbo.Reservas WITH (NOLOCK)
-        WHERE Id = @ReservaId
-          AND CampamentoId = @CampamentoId)
+    DECLARE @Estado char(1);
+    DECLARE @CheckIn datetime;
+    DECLARE @CheckOut datetime;
+    DECLARE @FechaSalida datetime2;
+    DECLARE @HabitacionId int;
+    DECLARE @PendientesCheckout int;
+
+    SELECT @Estado = Estado,
+           @CheckIn = CheckIn,
+           @CheckOut = CheckOut,
+           @FechaSalida = FechaSalida,
+           @HabitacionId = HabitacionId
+    FROM dbo.Reservas WITH (UPDLOCK, HOLDLOCK)
+    WHERE Id = @ReservaId AND CampamentoId = @CampamentoId;
+
+    IF @Estado IS NULL
     BEGIN
         RAISERROR('La reserva no corresponde al campamento de la sesión.', 16, 1);
         RETURN;
     END
 
-    EXEC dbo.RES_RealizaCheckX
-        @reservaId = @ReservaId,
-        @fecha = @Fecha,
-        @usuario = @UsuarioId,
-        @operacion = @Operacion,
-        @ret = @Ret OUTPUT;
+    IF @Estado <> 'A'
+    BEGIN
+        RAISERROR('Solo se pueden registrar movimientos en reservas asignadas.', 16, 1);
+        RETURN;
+    END
 
-    IF @Operacion = 'O' AND ISNULL(@Ret, 0) > 0
+    IF @Operacion = 'I'
+    BEGIN
+        IF @CheckIn IS NOT NULL
+        BEGIN
+            RAISERROR('La reserva ya tiene check-in registrado.', 16, 1);
+            RETURN;
+        END
+
+        IF @FechaSalida IS NOT NULL AND CAST(@Fecha AS date) > CAST(@FechaSalida AS date)
+        BEGIN
+            RAISERROR('La fecha de check-in no puede ser posterior a la fecha de salida.', 16, 1);
+            RETURN;
+        END
+
+        UPDATE dbo.Reservas
+        SET CheckIn = @Fecha,
+            UsuarioActualizacionId = @UsuarioId,
+            FechaActualizacion = GETDATE()
+        WHERE Id = @ReservaId AND CampamentoId = @CampamentoId;
+
+        SET @Ret = @ReservaId;
+        RETURN;
+    END
+
+    IF @Operacion = 'O'
+    BEGIN
+        IF @CheckIn IS NULL
+        BEGIN
+            RAISERROR('Registre el check-in antes del check-out.', 16, 1);
+            RETURN;
+        END
+
+        IF @CheckOut IS NOT NULL
+        BEGIN
+            RAISERROR('La reserva ya tiene check-out registrado.', 16, 1);
+            RETURN;
+        END
+
+        IF CAST(@Fecha AS date) < CAST(@CheckIn AS date)
+        BEGIN
+            RAISERROR('La fecha de check-out no puede ser anterior al check-in.', 16, 1);
+            RETURN;
+        END
+
+        SELECT @PendientesCheckout = COUNT(*)
+        FROM dbo.Reservas WITH (NOLOCK)
+        WHERE Estado = 'A'
+          AND HabitacionId = @HabitacionId
+          AND CheckIn IS NOT NULL
+          AND CheckOut IS NULL;
+
+        UPDATE dbo.Reservas
+        SET CheckOut = @Fecha,
+            UsuarioActualizacionId = @UsuarioId,
+            FechaActualizacion = GETDATE()
+        WHERE Id = @ReservaId AND CampamentoId = @CampamentoId;
+
+        IF @HabitacionId IS NOT NULL AND @PendientesCheckout = 1
+        BEGIN
+            UPDATE dbo.Habitaciones
+            SET Estado = 'C'
+            WHERE Id = @HabitacionId;
+        END
+
+        SET @Ret = @ReservaId;
+
         EXEC dbo.he_sp_reserva_finalizar_checkout @ReservaId = @ReservaId, @UsuarioId = @UsuarioId;
+        RETURN;
+    END
+
+    RAISERROR('La operación no corresponde a un check-in ni a un check-out.', 16, 1);
 END
 GO
 
@@ -3292,7 +3639,7 @@ BEGIN
         SET @Hasta = CAST(GETDATE() AS date);
 
     SELECT TOP (@MaxFilas) s.Id AS Numero, s.FechaSolicitud AS Fecha,
-           a.Nombre + ' - ' + e.Nombre AS Empresa,
+           e.Nombre AS Empresa,
            u.Nombre + ' ' + u.Apellidos AS Solicitante,
            l.Descripcion AS Estado,
            s.Id AS SolicitudId,
@@ -3344,7 +3691,7 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_listar_catalogo
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT a.Id, a.Nombre + ' - ' + e.Nombre AS Nombre, a.TurnoId, e.UnidadNegocioId, e.Contrato
+    SELECT a.Id, a.Nombre AS Nombre, e.Nombre AS EmpresaNombre, a.TurnoId, e.UnidadNegocioId, e.Contrato
     FROM dbo.EmpresasMandanteAreasEmpresaContratista AS rel
     INNER JOIN dbo.AreasEmpresa AS a ON a.Id = rel.AreaEmpresaContratistaId
     INNER JOIN dbo.Empresas AS e ON e.Id = a.EmpresaId
@@ -3654,7 +4001,7 @@ GO
 /******************************************************************************
  * Solicitud/Persistence/002_sp_solicitud_catalogo_grupo_etiqueta.sql
  ******************************************************************************/
--- Grupo empresa: misma etiqueta que el listado (área - empresa), no empresa - área.
+-- Catálogo: Nombre = grupo (área); EmpresaNombre = empresa contratista.
 -- Ejecutar en HOTELDB local/QA tras desplegar.
 
 CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_listar_catalogo
@@ -3663,7 +4010,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT a.Id, a.Nombre + ' - ' + e.Nombre AS Nombre, a.TurnoId, e.UnidadNegocioId, e.Contrato
+    SELECT a.Id, a.Nombre AS Nombre, e.Nombre AS EmpresaNombre, a.TurnoId, e.UnidadNegocioId, e.Contrato
     FROM dbo.EmpresasMandanteAreasEmpresaContratista AS rel WITH (NOLOCK)
     INNER JOIN dbo.AreasEmpresa AS a WITH (NOLOCK) ON a.Id = rel.AreaEmpresaContratistaId
     INNER JOIN dbo.Empresas AS e WITH (NOLOCK) ON e.Id = a.EmpresaId
@@ -3693,6 +4040,7 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_guardar_pasajero
     @UsuarioId int,
     @FechaCheckIn datetime,
     @FechaCheckOut datetime = NULL,
+    @Genero varchar(10) = NULL,
     @Ret int OUTPUT
 AS
 BEGIN
@@ -3727,6 +4075,13 @@ BEGIN
             SELECT 1 FROM dbo.PasajerosSolicitudAlojamiento
             WHERE SolicitudAlojamientoId = @SolicitudId AND UsuarioPasajeroId = @UsuarioPasajeroId AND Id <> @PasajeroId)
             THROW 51047, 'El pasajero ya se encuentra en la solicitud.', 1;
+
+        IF @Genero IS NOT NULL AND LTRIM(RTRIM(@Genero)) <> ''
+        BEGIN
+            UPDATE dbo.Usuarios
+            SET Genero = UPPER(LTRIM(RTRIM(@Genero)))
+            WHERE Id = @UsuarioPasajeroId AND EmpresaMandanteId = @EmpresaMandanteId;
+        END
 
         DECLARE @Resultado TABLE (resultado int, mensaje varchar(1000));
         INSERT INTO @Resultado
@@ -3776,7 +4131,7 @@ BEGIN
             @LockOwner = 'Transaction', @LockTimeout = 10000;
         IF @Bloqueo < 0
             THROW 51055, 'No se pudo bloquear la generación de reservas. Intente nuevamente.', 1;
-        DECLARE @Estado nvarchar(450), @ConTurno bit, @TurnoId int;
+        DECLARE @Estado nvarchar(450), @ConTurno bit, @TurnoId int, @Detalle51056 nvarchar(500);
         SELECT @Estado = Estado, @ConTurno = ConSistemaTurno, @TurnoId = TurnoId
         FROM dbo.SolicitudesAlojamiento WITH (UPDLOCK, HOLDLOCK)
         WHERE Id = @SolicitudId AND EmpresaMandanteId = @EmpresaMandanteId AND CampamentoId = @CampamentoId;
@@ -3811,8 +4166,39 @@ BEGIN
             LEFT JOIN @Disponibles d ON d.habitacionId = p.HabitacionId
             WHERE p.SolicitudAlojamientoId = @SolicitudId
             GROUP BY p.HabitacionId, d.habitacionId, d.cantidadCamasDisponibles
-            HAVING d.habitacionId IS NULL OR COUNT(*) > d.cantidadCamasDisponibles)
-            THROW 51056, 'La disponibilidad de las habitaciones cambió. Revise las asignaciones antes de generar reservas.', 1;
+            HAVING (d.habitacionId IS NULL AND MAX(CASE WHEN ISNULL(p.UsuarioPasajeroId, 0) > 0 THEN 1 ELSE 0 END) = 0)
+                OR (d.habitacionId IS NOT NULL AND COUNT(*) > d.cantidadCamasDisponibles))
+        BEGIN
+            SET @Detalle51056 = NULL;
+            SELECT TOP (1) @Detalle51056 = CASE
+                WHEN d.habitacionId IS NULL THEN
+                    CONCAT(
+                        N'La habitación asignada ',
+                        COALESCE(NULLIF(LTRIM(RTRIM(h.Nombre)), N''), CONCAT(N'Id ', p.HabitacionId)),
+                        N' no está disponible para el período o grupo de esta solicitud. Desasígnela y elija una habitación del listado de asignación.')
+                ELSE
+                    CONCAT(
+                        N'La habitación ',
+                        COALESCE(d.habitacionName, CONCAT(N'Id ', p.HabitacionId)),
+                        N' no tiene cupo suficiente (',
+                        CAST(COUNT(*) AS nvarchar(10)),
+                        N' pasajero(s) asignados, ',
+                        CAST(d.cantidadCamasDisponibles AS nvarchar(10)),
+                        N' cama(s) disponibles).')
+            END
+            FROM dbo.PasajerosSolicitudAlojamiento p
+            LEFT JOIN @Disponibles d ON d.habitacionId = p.HabitacionId
+            LEFT JOIN dbo.Habitaciones h ON h.Id = p.HabitacionId
+            WHERE p.SolicitudAlojamientoId = @SolicitudId
+            GROUP BY p.HabitacionId, d.habitacionId, d.habitacionName, d.cantidadCamasDisponibles, h.Nombre
+            HAVING (d.habitacionId IS NULL AND MAX(CASE WHEN ISNULL(p.UsuarioPasajeroId, 0) > 0 THEN 1 ELSE 0 END) = 0)
+                OR (d.habitacionId IS NOT NULL AND COUNT(*) > d.cantidadCamasDisponibles);
+
+            IF @Detalle51056 IS NULL OR @Detalle51056 = N''
+                SET @Detalle51056 = N'La disponibilidad de las habitaciones cambió. Revise las asignaciones antes de generar reservas.';
+
+            ;THROW 51056, @Detalle51056, 1;
+        END
 
         UPDATE r
         SET r.FechaSalida = COALESCE(r.FechaSalida, r.CheckOut),
@@ -3880,10 +4266,22 @@ BEGIN
     WHERE s.Id = @SolicitudId AND s.EmpresaMandanteId = @EmpresaMandanteId AND s.CampamentoId = @CampamentoId;
     IF @Grupo IS NULL
         THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;
-    EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
-        @grupoEmpresa = @Grupo, @empresaContratista = @Empresa, @modulo = 0, @piso = 0,
-        @habitacion = 0, @fechaLlegada = @Desde, @fechaSalida = @Hasta,
-        @EmpresaMandante = @EmpresaMandanteId, @Campamento = @CampamentoId;
+
+    IF EXISTS (
+        SELECT 1
+        FROM sys.parameters AS p
+        WHERE p.object_id = OBJECT_ID(N'dbo.HAB_ObtieneHabitacionesDisponiblesV2', N'P')
+          AND p.name = N'@solicitudEmpresaId')
+        EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
+            @grupoEmpresa = @Grupo, @empresaContratista = @Empresa, @modulo = 0, @piso = 0,
+            @habitacion = 0, @fechaLlegada = @Desde, @fechaSalida = @Hasta,
+            @EmpresaMandante = @EmpresaMandanteId, @Campamento = @CampamentoId,
+            @solicitudEmpresaId = @SolicitudId;
+    ELSE
+        EXEC dbo.HAB_ObtieneHabitacionesDisponiblesV2
+            @grupoEmpresa = @Grupo, @empresaContratista = @Empresa, @modulo = 0, @piso = 0,
+            @habitacion = 0, @fechaLlegada = @Desde, @fechaSalida = @Hasta,
+            @EmpresaMandante = @EmpresaMandanteId, @Campamento = @CampamentoId;
 END
 GO
 
@@ -3939,7 +4337,15 @@ BEGIN
                   AND d.cantidadCamasDisponibles > (
                       SELECT COUNT(*) FROM dbo.PasajerosSolicitudAlojamiento p
                       WHERE p.SolicitudAlojamientoId = @SolicitudId AND p.HabitacionId = @HabitacionId))
-                THROW 51056, 'La habitación no está disponible para esta solicitud o no tiene camas disponibles.', 1;
+            BEGIN
+                IF NOT (
+                    EXISTS (
+                        SELECT 1 FROM dbo.PasajerosSolicitudAlojamiento p
+                        WHERE p.Id = @PasajeroId AND p.SolicitudAlojamientoId = @SolicitudId
+                          AND ISNULL(p.UsuarioPasajeroId, 0) > 0)
+                    AND NOT EXISTS (SELECT 1 FROM @Disponibles d WHERE d.habitacionId = @HabitacionId))
+                    THROW 51056, 'La habitación no está disponible para esta solicitud o no tiene camas disponibles.', 1;
+            END
 
             DECLARE @Ret int;
             EXEC dbo.SOL_AsignaHabitacionPasajeroSolicitudEmpresa
@@ -4012,68 +4418,69 @@ END
 GO
 
 /******************************************************************************
- * Solicitud/Persistence/006_sp_cargar_pasajero.sql
+ * Solicitud/Persistence/009_sp_solicitud_buscar_listado.sql
  ******************************************************************************/
-CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_cargar_pasajero
-    @SolicitudId int,
+/*
+    Incremental QA — ejecutar después de 001_sp_solicitud.sql si ese archivo ya se aplicó
+    sin columnas técnicas en el listado, @MaxFilas, rango por defecto de 30 días ni TOP.
+
+    Agrupa: depuración Mid (columnas extra) + listados con período y TOP 5000.
+    Instalación en frío: basta con 001_sp_solicitud.sql (ya incluye este contenido).
+*/
+CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_buscar
     @EmpresaMandanteId int,
     @CampamentoId int,
-    @UsuarioId int,
-    @Identificador varchar(25),
-    @TipoIdentificador varchar(10),
-    @Nombres varchar(100),
-    @Apellidos varchar(100),
-    @Genero varchar(10),
-    @Ret int OUTPUT,
-    @Mensaje varchar(1000) OUTPUT
+    @Desde date = NULL,
+    @Hasta date = NULL,
+    @GrupoId int,
+    @SolicitanteId int,
+    @Estado varchar(1),
+    @Numero int,
+    @MaxFilas int = 5000
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
-    DECLARE @Estado nvarchar(450);
-    SELECT @Estado = Estado
-    FROM dbo.SolicitudesAlojamiento
-    WHERE Id = @SolicitudId AND EmpresaMandanteId = @EmpresaMandanteId AND CampamentoId = @CampamentoId;
-    IF @Estado IS NULL
-        THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;
-    IF @Estado IN ('R', 'A')
-        THROW 51043, 'No se pueden modificar los pasajeros de una solicitud reservada o anulada.', 1;
+    IF @Desde IS NULL AND @Hasta IS NULL
+    BEGIN
+        SET @Hasta = CAST(GETDATE() AS date);
+        SET @Desde = DATEADD(day, -30, @Hasta);
+    END
+    ELSE IF @Desde IS NULL
+        SET @Desde = DATEADD(day, -30, @Hasta);
+    ELSE IF @Hasta IS NULL
+        SET @Hasta = CAST(GETDATE() AS date);
 
-    /* Fuera de la transacción: si el masivo rechaza la fila, el cierre no debe revertirse con ROLLBACK. */
-    EXEC dbo.he_sp_solicitud_asegurar_periodo
-        @SolicitudId = @SolicitudId,
-        @EmpresaMandanteId = @EmpresaMandanteId,
-        @CampamentoId = @CampamentoId,
-        @UsuarioId = @UsuarioId;
-
-    EXEC dbo.he_sp_reserva_finalizar_checkout
-        @EmpresaMandanteId = @EmpresaMandanteId,
-        @IdentificadorRut = @Identificador,
-        @UsuarioId = @UsuarioId;
-
-    BEGIN TRY
-        BEGIN TRANSACTION;
-        DECLARE @Resultado TABLE (resultado int, mensaje varchar(1000));
-        INSERT INTO @Resultado
-        EXEC dbo.SOL_GuardaPasajeroSolicitudAlojamientoMasivo
-            @rut = @Identificador, @tipoIdentificador = @TipoIdentificador,
-            @nombres = @Nombres, @apellidos = @Apellidos, @solicitud = @SolicitudId,
-            @usuario = @UsuarioId, @genero = @Genero, @ret = @Ret OUTPUT;
-        SELECT TOP (1) @Mensaje = mensaje FROM @Resultado;
-        IF @Ret IS NULL
-            THROW 51048, 'El procedimiento legado no devolvió un resultado válido.', 1;
-        IF @Ret <= 0
-        BEGIN
-            ROLLBACK TRANSACTION;
-            RETURN;
-        END
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW;
-    END CATCH
+    SELECT TOP (@MaxFilas) s.Id AS Numero, s.FechaSolicitud AS Fecha,
+           e.Nombre AS Empresa,
+           u.Nombre + ' ' + u.Apellidos AS Solicitante,
+           l.Descripcion AS Estado,
+           s.Id AS SolicitudId,
+           s.Estado AS EstadoCodigo,
+           s.EstadoTabla,
+           s.CampamentoId,
+           s.EmpresaMandanteId,
+           s.AreaEmpresaSolicitanteId,
+           s.UsuarioSolicitanteId,
+           a.EmpresaId AS EmpresaContratistaId,
+           s.FechaCheckIn,
+           s.FechaCheckOut,
+           s.TurnoId,
+           s.ConSistemaTurno,
+           (SELECT TOP (1) r.Id FROM dbo.Reservas AS r WHERE r.SolicitudAlojamientoId = s.Id ORDER BY r.Id) AS PrimeraReservaGeneradaId
+    FROM dbo.SolicitudesAlojamiento AS s WITH (NOLOCK)
+    INNER JOIN dbo.AreasEmpresa AS a WITH (NOLOCK) ON a.Id = s.AreaEmpresaSolicitanteId
+    INNER JOIN dbo.Empresas AS e WITH (NOLOCK) ON e.Id = a.EmpresaId
+    LEFT JOIN dbo.Usuarios AS u WITH (NOLOCK) ON u.Id = s.UsuarioSolicitanteId
+    LEFT JOIN dbo.Listas AS l WITH (NOLOCK) ON l.IdTabla = s.EstadoTabla AND l.Valor1 = s.Estado AND l.Tipo = 'Detalle'
+    WHERE s.EmpresaMandanteId = @EmpresaMandanteId
+      AND s.CampamentoId = @CampamentoId
+      AND s.FechaSolicitud >= @Desde AND s.FechaSolicitud < DATEADD(day, 1, @Hasta)
+      AND (@GrupoId = 0 OR s.AreaEmpresaSolicitanteId = @GrupoId)
+      AND (@SolicitanteId = 0 OR s.UsuarioSolicitanteId = @SolicitanteId)
+      AND (@Estado = '0' OR s.Estado = @Estado)
+      AND (@Numero = 0 OR s.Id = @Numero)
+    ORDER BY s.FechaSolicitud, s.Id;
 END
 GO
 
@@ -4147,16 +4554,16 @@ BEGIN
         r.FechaActualizacion = GETDATE(),
         r.UsuarioActualizacionId = COALESCE(@UsuarioId, r.UsuarioActualizacionId)
     FROM dbo.Reservas AS r
-    INNER JOIN dbo.Campamentos AS camp ON camp.Id = r.CampamentoId
-    INNER JOIN dbo.Empresas AS emprCamp ON emprCamp.Id = camp.EmpresaMandanteId
-    INNER JOIN dbo.Empresas AS emprSesion ON emprSesion.Id = @EmpresaMandanteId
+    INNER JOIN dbo.Campamentos AS camp WITH (NOLOCK) ON camp.Id = r.CampamentoId
+    INNER JOIN dbo.Empresas AS emprCamp WITH (NOLOCK) ON emprCamp.Id = camp.EmpresaMandanteId
+    INNER JOIN dbo.Empresas AS emprSesion WITH (NOLOCK) ON emprSesion.Id = @EmpresaMandanteId
     WHERE r.CheckOut IS NOT NULL
       AND r.Estado = 'A'
       AND (@ReservaId IS NULL OR r.Id = @ReservaId)
       AND emprCamp.MineraId = emprSesion.MineraId
       AND (@RutNorm IS NULL OR EXISTS (
             SELECT 1
-            FROM dbo.Usuarios AS u
+            FROM dbo.Usuarios AS u WITH (NOLOCK)
             WHERE u.Id = r.PasajeroId
               AND REPLACE(REPLACE(REPLACE(UPPER(RTRIM(ISNULL(u.Rut, ''))), '.', ''), '-', ''), ' ', '') = @RutNorm
       ));
@@ -4164,68 +4571,738 @@ END
 GO
 
 /******************************************************************************
- * Solicitud/Persistence/009_sp_solicitud_buscar_listado.sql
+ * Solicitud/Persistence/009_sp_cargar_pasajero_masivo_core.sql
  ******************************************************************************/
 /*
-    Incremental QA — ejecutar después de 001_sp_solicitud.sql si ese archivo ya se aplicó
-    sin columnas técnicas en el listado, @MaxFilas, rango por defecto de 30 días ni TOP.
-
-    Agrupa: depuración Mid (columnas extra) + listados con período y TOP 5000.
-    Instalación en frío: basta con 001_sp_solicitud.sql (ya incluye este contenido).
+    Regla de carga masiva por fila (port desde SOL_GuardaPasajeroSolicitudAlojamientoMasivo).
+    Usado por he_sp_solicitud_cargar_pasajero (una fila) y he_sp_solicitud_cargar_pasajeros_bulk (TVP).
+    No abre transacción: la envuelve el llamador.
+    Lecturas con WITH (NOLOCK), convención HOTELDB / legado.
 */
-CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_buscar
-    @EmpresaMandanteId int,
-    @CampamentoId int,
-    @Desde date = NULL,
-    @Hasta date = NULL,
-    @GrupoId int,
-    @SolicitanteId int,
-    @Estado varchar(1),
-    @Numero int,
-    @MaxFilas int = 5000
+CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_cargar_pasajero_masivo_core
+    @Rut varchar(25),
+    @TipoIdentificador varchar(10),
+    @Nombres varchar(100),
+    @Apellidos varchar(100),
+    @Solicitud int,
+    @Usuario int,
+    @Genero varchar(10),
+    @Ret int OUTPUT,
+    @Mensaje varchar(1000) OUTPUT,
+    @ModoBulk bit = 0,
+    @BulkPasajeroId int = NULL,
+    @BulkGrupoEmpresaPasajero int = NULL,
+    @BulkEmpresaContratistaPasajero int = NULL,
+    @BulkEmpresaContratistaSolicitud int = NULL,
+    @BulkEmpresaMandante int = NULL,
+    @BulkFechaCheckIn datetime = NULL,
+    @BulkFechaCheckOut datetime = NULL,
+    @BulkGrupoEmpresa int = NULL,
+    @BulkCampamento int = NULL,
+    @BulkYaEnSolicitud bit = NULL,
+    @BulkConflictoReservaId int = NULL,
+    @BulkConflictoCampamento nvarchar(255) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF @Desde IS NULL AND @Hasta IS NULL
-    BEGIN
-        SET @Hasta = CAST(GETDATE() AS date);
-        SET @Desde = DATEADD(day, -30, @Hasta);
-    END
-    ELSE IF @Desde IS NULL
-        SET @Desde = DATEADD(day, -30, @Hasta);
-    ELSE IF @Hasta IS NULL
-        SET @Hasta = CAST(GETDATE() AS date);
+    SET @Ret = 0;
+    SET @Mensaje = NULL;
 
-    SELECT TOP (@MaxFilas) s.Id AS Numero, s.FechaSolicitud AS Fecha,
-           a.Nombre + ' - ' + e.Nombre AS Empresa,
-           u.Nombre + ' ' + u.Apellidos AS Solicitante,
-           l.Descripcion AS Estado,
-           s.Id AS SolicitudId,
-           s.Estado AS EstadoCodigo,
-           s.EstadoTabla,
-           s.CampamentoId,
-           s.EmpresaMandanteId,
-           s.AreaEmpresaSolicitanteId,
-           s.UsuarioSolicitanteId,
-           a.EmpresaId AS EmpresaContratistaId,
-           s.FechaCheckIn,
-           s.FechaCheckOut,
-           s.TurnoId,
-           s.ConSistemaTurno,
-           (SELECT TOP (1) r.Id FROM dbo.Reservas AS r WHERE r.SolicitudAlojamientoId = s.Id ORDER BY r.Id) AS PrimeraReservaGeneradaId
-    FROM dbo.SolicitudesAlojamiento AS s WITH (NOLOCK)
-    INNER JOIN dbo.AreasEmpresa AS a WITH (NOLOCK) ON a.Id = s.AreaEmpresaSolicitanteId
-    INNER JOIN dbo.Empresas AS e WITH (NOLOCK) ON e.Id = a.EmpresaId
-    LEFT JOIN dbo.Usuarios AS u WITH (NOLOCK) ON u.Id = s.UsuarioSolicitanteId
-    LEFT JOIN dbo.Listas AS l WITH (NOLOCK) ON l.IdTabla = s.EstadoTabla AND l.Valor1 = s.Estado AND l.Tipo = 'Detalle'
-    WHERE s.EmpresaMandanteId = @EmpresaMandanteId
-      AND s.CampamentoId = @CampamentoId
-      AND s.FechaSolicitud >= @Desde AND s.FechaSolicitud < DATEADD(day, 1, @Hasta)
-      AND (@GrupoId = 0 OR s.AreaEmpresaSolicitanteId = @GrupoId)
-      AND (@SolicitanteId = 0 OR s.UsuarioSolicitanteId = @SolicitanteId)
-      AND (@Estado = '0' OR s.Estado = @Estado)
-      AND (@Numero = 0 OR s.Id = @Numero)
-    ORDER BY s.FechaSolicitud, s.Id;
+    CREATE TABLE #ReservasExistentes (
+        Id INT,
+        Nombre NVARCHAR(255)
+    );
+
+    DECLARE @empresaMandante int;
+    DECLARE @empresaContratistaSolicitud int;
+    DECLARE @grupoEmpresaPasajero int;
+    DECLARE @empresaContratistaPasajero int;
+    DECLARE @fechaCheckIn datetime;
+    DECLARE @fechaCheckOut datetime;
+    DECLARE @pasajeroId int;
+    DECLARE @grupoEmpresa int;
+    DECLARE @idNuevoPasajero int;
+    DECLARE @campamento int;
+
+    IF @ModoBulk = 1
+    BEGIN
+        SET @empresaMandante = @BulkEmpresaMandante;
+        SET @fechaCheckIn = @BulkFechaCheckIn;
+        SET @fechaCheckOut = @BulkFechaCheckOut;
+        SET @grupoEmpresa = @BulkGrupoEmpresa;
+        SET @campamento = @BulkCampamento;
+        SET @empresaContratistaSolicitud = @BulkEmpresaContratistaSolicitud;
+        SET @pasajeroId = NULLIF(@BulkPasajeroId, 0);
+        SET @grupoEmpresaPasajero = @BulkGrupoEmpresaPasajero;
+        SET @empresaContratistaPasajero = @BulkEmpresaContratistaPasajero;
+    END
+    ELSE
+    BEGIN
+        SELECT @empresaMandante = EmpresaMandanteId,
+               @fechaCheckIn = FechaCheckIn,
+               @fechaCheckOut = FechaCheckOut,
+               @grupoEmpresa = AreaEmpresaSolicitanteId,
+               @campamento = CampamentoId
+        FROM dbo.SolicitudesAlojamiento WITH (NOLOCK)
+        WHERE Id = @Solicitud;
+
+        SELECT TOP (1) @pasajeroId = Id, @grupoEmpresaPasajero = AreaEmpresaContratistaId
+        FROM dbo.Usuarios WITH (NOLOCK)
+        WHERE EmpresaMandanteId = @empresaMandante
+          AND Rut = @Rut
+          AND IsActive = 1;
+    END
+
+    IF (@pasajeroId IS NOT NULL)
+    BEGIN
+        IF NOT EXISTS (
+            SELECT 1 FROM dbo.PerfilesUsuario WITH (NOLOCK)
+            WHERE EmpresaMandanteId = @empresaMandante AND usuarioRut = @Rut AND PerfilId = 2)
+        BEGIN
+            INSERT INTO dbo.PerfilesUsuario (
+                usuarioId, perfilId, usuarioRut, campamentoId, empresaMandanteId,
+                fechaCreacion, usuarioCreacionId, IsActive)
+            VALUES (@pasajeroId, 2, @Rut, @campamento, @empresaMandante, GETDATE(), @Usuario, 1);
+        END
+
+        IF @ModoBulk = 0 OR @BulkEmpresaContratistaPasajero IS NULL
+            SELECT TOP (1) @empresaContratistaPasajero = EmpresaId FROM dbo.AreasEmpresa WITH (NOLOCK) WHERE Id = @grupoEmpresaPasajero;
+        IF @ModoBulk = 0 OR @BulkEmpresaContratistaSolicitud IS NULL
+            SELECT TOP (1) @empresaContratistaSolicitud = EmpresaId FROM dbo.AreasEmpresa WITH (NOLOCK) WHERE Id = @grupoEmpresa;
+
+        IF (@ModoBulk = 1 AND @BulkYaEnSolicitud = 1)
+            OR (@ModoBulk = 0 AND EXISTS (
+            SELECT 1 FROM dbo.PasajerosSolicitudAlojamiento WITH (NOLOCK)
+            WHERE SolicitudAlojamientoId = @Solicitud AND UsuarioPasajeroId = @pasajeroId))
+        BEGIN
+            SET @Ret = 1;
+            SET @Mensaje = N'OK';
+
+            UPDATE dbo.Usuarios
+            SET Nombre = @Nombres,
+                Apellidos = @Apellidos,
+                FechaActualizacion = GETDATE(),
+                UsuarioActualizacionId = @Usuario,
+                Genero = SUBSTRING(@Genero, 1, 1)
+            WHERE Id = @pasajeroId;
+        END
+        ELSE IF (@ModoBulk = 0 OR @BulkYaEnSolicitud = 0)
+        BEGIN
+            DECLARE @RutPasajero varchar(20) = @Rut;
+            DECLARE @MineraId int;
+
+            IF @ModoBulk = 1 AND @BulkConflictoReservaId IS NOT NULL
+            BEGIN
+                IF @BulkConflictoReservaId > 0
+                    INSERT INTO #ReservasExistentes (Id, Nombre)
+                    VALUES (@BulkConflictoReservaId, @BulkConflictoCampamento);
+            END
+            ELSE
+            BEGIN
+                SELECT @MineraId = MineraId FROM dbo.Empresas WITH (NOLOCK) WHERE Id = @empresaMandante;
+
+                INSERT INTO #ReservasExistentes (Id, Nombre)
+                SELECT r.Id, c.Nombre
+                FROM dbo.Reservas r WITH (NOLOCK)
+                INNER JOIN dbo.Habitaciones h WITH (NOLOCK) ON h.Id = r.HabitacionId
+                INNER JOIN dbo.Modulos m WITH (NOLOCK) ON m.Id = h.ModuloId
+                INNER JOIN dbo.Pabellones p WITH (NOLOCK) ON p.Id = m.PabellonId
+                LEFT JOIN dbo.Campamentos c WITH (NOLOCK) ON p.CampamentoId = c.Id
+                WHERE r.PasajeroId IN (SELECT Id FROM dbo.Usuarios WITH (NOLOCK) WHERE Rut = @RutPasajero)
+                  AND r.CampamentoId IN (
+                      SELECT Id FROM dbo.Campamentos WITH (NOLOCK)
+                      WHERE EmpresaMandanteId IN (SELECT Id FROM dbo.Empresas WITH (NOLOCK) WHERE MineraId = @MineraId))
+                  AND r.Estado = 'A'
+                  AND (
+                        (@fechaCheckOut IS NOT NULL AND (
+                            (r.FechaLlegada <= @fechaCheckIn AND r.FechaSalida > @fechaCheckIn AND r.FechaSalida <= @fechaCheckOut) OR
+                            ((r.FechaLlegada >= @fechaCheckIn AND r.FechaLlegada < @fechaCheckOut) AND r.FechaSalida >= @fechaCheckOut) OR
+                            ((r.FechaLlegada >= @fechaCheckIn AND r.FechaLlegada < @fechaCheckOut) AND (r.FechaSalida > @fechaCheckIn AND r.FechaSalida <= @fechaCheckOut)) OR
+                            (r.FechaLlegada < @fechaCheckIn AND r.FechaSalida > @fechaCheckOut)))
+                        OR ((r.FechaSalida IS NULL AND r.FechaLlegada >= @fechaCheckIn) AND (r.FechaLlegada < @fechaCheckOut))
+                        OR (r.FechaSalida IS NULL AND r.FechaLlegada <= @fechaCheckIn)
+                        OR (@fechaCheckOut IS NULL AND (r.FechaLlegada <= @fechaCheckIn AND r.FechaSalida > @fechaCheckIn))
+                        OR (@fechaCheckOut IS NULL AND (r.FechaLlegada > @fechaCheckIn))
+                        OR (@fechaCheckOut IS NULL AND r.FechaSalida IS NULL)
+                      );
+            END
+
+            IF NOT EXISTS (SELECT 1 FROM #ReservasExistentes)
+            BEGIN
+                INSERT INTO dbo.PasajerosSolicitudAlojamiento (
+                    SolicitudAlojamientoId, UsuarioPasajeroId, CheckIn, CheckOut, FechaCreacion, UsuarioCreacionId)
+                VALUES (@Solicitud, @pasajeroId, @fechaCheckIn, @fechaCheckOut, GETDATE(), @Usuario);
+
+                SET @Ret = SCOPE_IDENTITY();
+                SET @Mensaje = N'OK';
+
+                UPDATE dbo.Usuarios
+                SET Nombre = @Nombres,
+                    Apellidos = @Apellidos,
+                    FechaActualizacion = GETDATE(),
+                    UsuarioActualizacionId = @Usuario,
+                    Genero = SUBSTRING(@Genero, 1, 1)
+                WHERE Id = @pasajeroId;
+
+                IF (@Ret > 0)
+                BEGIN
+                    DECLARE @empresaMandantePasajero int;
+                    DECLARE @salida int;
+
+                    SELECT @empresaMandantePasajero = EmpresaMandanteId FROM dbo.Usuarios WITH (NOLOCK) WHERE Id = @pasajeroId;
+                    IF @ModoBulk = 0
+                        SELECT @campamento = CampamentoId FROM dbo.SolicitudesAlojamiento WITH (NOLOCK) WHERE Id = @Solicitud;
+
+                    EXEC @salida = dbo.HAB_ObtieneHabitacionesDisponibles_PreAsignadaUsuario
+                        @pasajeroId, @fechaCheckIn, @fechaCheckOut, @empresaMandantePasajero, @campamento, N'S';
+
+                    IF (@salida IS NOT NULL AND @salida > 0)
+                    BEGIN
+                        UPDATE dbo.PasajerosSolicitudAlojamiento
+                        SET HabitacionId = @salida
+                        WHERE Id = @Ret;
+                    END
+                END
+            END
+            ELSE
+            BEGIN
+                DECLARE @IdReservaExistente int;
+                DECLARE @NombreCampamento varchar(200);
+                DECLARE @descPasajero varchar(1000);
+
+                SELECT TOP (1) @IdReservaExistente = Id, @NombreCampamento = Nombre FROM #ReservasExistentes;
+
+                SET @Ret = -1;
+                SELECT @descPasajero = Rut + N' | ' + Nombre + N' ' + Apellidos FROM dbo.Usuarios WITH (NOLOCK) WHERE Id = @pasajeroId;
+                SET @Mensaje = @descPasajero + N'. Pasajero ya cuenta con reservas para el periodo. Reserva #'
+                    + CONVERT(varchar(20), @IdReservaExistente) + N' | Campamento ' + @NombreCampamento;
+            END
+        END
+
+        IF (@empresaContratistaPasajero != @empresaContratistaSolicitud)
+        BEGIN
+            UPDATE dbo.Usuarios
+            SET EmpresaContratistaId = @empresaContratistaSolicitud,
+                AreaEmpresaContratistaId = @grupoEmpresa,
+                FechaActualizacion = GETDATE(),
+                UsuarioActualizacionId = @Usuario
+            WHERE Id = @pasajeroId;
+        END
+
+        IF (@grupoEmpresaPasajero != @grupoEmpresa)
+        BEGIN
+            UPDATE dbo.Usuarios
+            SET AreaEmpresaContratistaId = @grupoEmpresa,
+                FechaActualizacion = GETDATE(),
+                UsuarioActualizacionId = @Usuario
+            WHERE Id = @pasajeroId;
+        END
+    END
+    ELSE
+    BEGIN
+        DECLARE @campamentoId int = @campamento;
+        IF @ModoBulk = 0
+            SELECT @campamentoId = CampamentoId FROM dbo.SolicitudesAlojamiento WITH (NOLOCK) WHERE Id = @Solicitud;
+
+        INSERT INTO dbo.Usuarios (
+            Rut, Nombre, Apellidos, PerfilId, IsActive, EmpresaMandanteId, AreaEmpresaContratistaId,
+            FechaCreacion, UsuarioCreacionId, ResponsableReserva, ReservaUbicaciones, TipoIdentificador, Genero)
+        VALUES (
+            @Rut, @Nombres, @Apellidos, 2, 1, @empresaMandante, @grupoEmpresa, GETDATE(), @Usuario,
+            0, 0, @TipoIdentificador, SUBSTRING(@Genero, 1, 1));
+
+        SET @idNuevoPasajero = SCOPE_IDENTITY();
+
+        INSERT INTO dbo.PerfilesUsuario (
+            usuarioId, perfilId, usuarioRut, campamentoId, empresaMandanteId,
+            fechaCreacion, usuarioCreacionId, IsActive)
+        VALUES (@idNuevoPasajero, 2, @Rut, @campamentoId, @empresaMandante, GETDATE(), @Usuario, 1);
+
+        INSERT INTO dbo.PasajerosSolicitudAlojamiento (
+            SolicitudAlojamientoId, UsuarioPasajeroId, CheckIn, CheckOut, FechaCreacion, UsuarioCreacionId)
+        VALUES (@Solicitud, @idNuevoPasajero, @fechaCheckIn, @fechaCheckOut, GETDATE(), @Usuario);
+
+        SET @Ret = SCOPE_IDENTITY();
+        SET @Mensaje = N'OK';
+    END
+
+    IF @@ERROR <> 0
+        SET @Ret = -1;
+END
+GO
+
+/******************************************************************************
+ * Solicitud/Persistence/006_sp_cargar_pasajero.sql
+ ******************************************************************************/
+CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_cargar_pasajero
+    @SolicitudId int,
+    @EmpresaMandanteId int,
+    @CampamentoId int,
+    @UsuarioId int,
+    @Identificador varchar(25),
+    @TipoIdentificador varchar(10),
+    @Nombres varchar(100),
+    @Apellidos varchar(100),
+    @Genero varchar(10),
+    @PeriodoYaAsegurado bit = 0,
+    @Ret int OUTPUT,
+    @Mensaje varchar(1000) OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    DECLARE @Estado nvarchar(450);
+    SELECT @Estado = Estado
+    FROM dbo.SolicitudesAlojamiento WITH (NOLOCK)
+    WHERE Id = @SolicitudId AND EmpresaMandanteId = @EmpresaMandanteId AND CampamentoId = @CampamentoId;
+    IF @Estado IS NULL
+        THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;
+    IF @Estado IN ('R', 'A')
+        THROW 51043, 'No se pueden modificar los pasajeros de una solicitud reservada o anulada.', 1;
+
+    /* he_sp_solicitud_asegurar_periodo: una vez por importación en C# (@PeriodoYaAsegurado = 1). */
+    IF @PeriodoYaAsegurado = 0
+        EXEC dbo.he_sp_solicitud_asegurar_periodo
+            @SolicitudId = @SolicitudId,
+            @EmpresaMandanteId = @EmpresaMandanteId,
+            @CampamentoId = @CampamentoId,
+            @UsuarioId = @UsuarioId;
+
+    EXEC dbo.he_sp_reserva_finalizar_checkout
+        @EmpresaMandanteId = @EmpresaMandanteId,
+        @IdentificadorRut = @Identificador,
+        @UsuarioId = @UsuarioId;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.he_sp_solicitud_cargar_pasajero_masivo_core
+            @Rut = @Identificador,
+            @TipoIdentificador = @TipoIdentificador,
+            @Nombres = @Nombres,
+            @Apellidos = @Apellidos,
+            @Solicitud = @SolicitudId,
+            @Usuario = @UsuarioId,
+            @Genero = @Genero,
+            @Ret = @Ret OUTPUT,
+            @Mensaje = @Mensaje OUTPUT;
+        IF @Ret IS NULL
+            THROW 51048, 'La carga masiva no devolvió un resultado válido.', 1;
+        IF @Ret <= 0
+        BEGIN
+            ROLLBACK TRANSACTION;
+            RETURN;
+        END
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END
+GO
+
+/******************************************************************************
+ * Solicitud/Persistence/010_tvp_cargar_pasajeros_bulk.sql
+ ******************************************************************************/
+/*
+    Carga masiva: una invocación con todas las filas (TVP).
+    Precálculo set-based (checkout único, conflictos de reserva, hints por fila) + core por fila.
+    Ejecutar 009 (core), 007/008, luego 006 y este script.
+*/
+IF TYPE_ID(N'dbo.TvpFilaCargaPasajeroSolicitud') IS NULL
+BEGIN
+    CREATE TYPE dbo.TvpFilaCargaPasajeroSolicitud AS TABLE
+    (
+        NumeroFila int NOT NULL,
+        Identificador varchar(25) NOT NULL,
+        TipoIdentificador varchar(10) NOT NULL,
+        Nombres varchar(100) NOT NULL,
+        Apellidos varchar(100) NOT NULL,
+        Genero varchar(10) NOT NULL,
+        PRIMARY KEY CLUSTERED (NumeroFila)
+    );
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.he_sp_reserva_finalizar_checkout_importacion
+    @EmpresaMandanteId int,
+    @UsuarioId int = NULL,
+    @Filas dbo.TvpFilaCargaPasajeroSolicitud READONLY
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM @Filas)
+        RETURN;
+
+    ;WITH Ruts AS (
+        SELECT DISTINCT
+            REPLACE(REPLACE(REPLACE(UPPER(RTRIM(Identificador)), '.', ''), '-', ''), ' ', '') AS RutNorm
+        FROM @Filas
+        WHERE Identificador IS NOT NULL AND LTRIM(RTRIM(Identificador)) <> N''
+    )
+    UPDATE r
+    SET r.FechaSalida = COALESCE(r.FechaSalida, r.CheckOut),
+        r.Estado = 'F',
+        r.FechaActualizacion = GETDATE(),
+        r.UsuarioActualizacionId = COALESCE(@UsuarioId, r.UsuarioActualizacionId)
+    FROM dbo.Reservas AS r
+    INNER JOIN dbo.Campamentos AS camp WITH (NOLOCK) ON camp.Id = r.CampamentoId
+    INNER JOIN dbo.Empresas AS emprCamp WITH (NOLOCK) ON emprCamp.Id = camp.EmpresaMandanteId
+    INNER JOIN dbo.Empresas AS emprSesion WITH (NOLOCK) ON emprSesion.Id = @EmpresaMandanteId
+    INNER JOIN dbo.Usuarios AS u WITH (NOLOCK) ON u.Id = r.PasajeroId
+    INNER JOIN Ruts AS rt ON REPLACE(REPLACE(REPLACE(UPPER(RTRIM(ISNULL(u.Rut, ''))), '.', ''), '-', ''), ' ', '') = rt.RutNorm
+    WHERE r.CheckOut IS NOT NULL
+      AND r.Estado = 'A'
+      AND emprCamp.MineraId = emprSesion.MineraId;
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_cargar_pasajeros_bulk
+    @SolicitudId int,
+    @EmpresaMandanteId int,
+    @CampamentoId int,
+    @UsuarioId int,
+    @Filas dbo.TvpFilaCargaPasajeroSolicitud READONLY
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @Estado nvarchar(450);
+    SELECT @Estado = Estado
+    FROM dbo.SolicitudesAlojamiento WITH (NOLOCK)
+    WHERE Id = @SolicitudId AND EmpresaMandanteId = @EmpresaMandanteId AND CampamentoId = @CampamentoId;
+    IF @Estado IS NULL
+        THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;
+    IF @Estado IN ('R', 'A')
+        THROW 51043, 'No se pueden modificar los pasajeros de una solicitud reservada o anulada.', 1;
+
+    IF NOT EXISTS (SELECT 1 FROM @Filas)
+        RETURN;
+
+    EXEC dbo.he_sp_solicitud_asegurar_periodo
+        @SolicitudId = @SolicitudId,
+        @EmpresaMandanteId = @EmpresaMandanteId,
+        @CampamentoId = @CampamentoId,
+        @UsuarioId = @UsuarioId;
+
+    EXEC dbo.he_sp_reserva_finalizar_checkout_importacion
+        @EmpresaMandanteId = @EmpresaMandanteId,
+        @UsuarioId = @UsuarioId,
+        @Filas = @Filas;
+
+    DECLARE @FechaCheckIn datetime, @FechaCheckOut datetime, @GrupoEmpresa int;
+    SELECT @FechaCheckIn = FechaCheckIn,
+           @FechaCheckOut = FechaCheckOut,
+           @GrupoEmpresa = AreaEmpresaSolicitanteId
+    FROM dbo.SolicitudesAlojamiento WITH (NOLOCK)
+    WHERE Id = @SolicitudId
+      AND EmpresaMandanteId = @EmpresaMandanteId
+      AND CampamentoId = @CampamentoId;
+
+    DECLARE @EmpresaContratistaSolicitud int;
+    SELECT TOP (1) @EmpresaContratistaSolicitud = EmpresaId
+    FROM dbo.AreasEmpresa WITH (NOLOCK)
+    WHERE Id = @GrupoEmpresa;
+
+    DECLARE @MineraId int;
+    SELECT @MineraId = MineraId FROM dbo.Empresas WITH (NOLOCK) WHERE Id = @EmpresaMandanteId;
+
+    CREATE TABLE #CampamentosMinera (Id int NOT NULL PRIMARY KEY);
+    INSERT INTO #CampamentosMinera (Id)
+    SELECT c.Id
+    FROM dbo.Campamentos c WITH (NOLOCK)
+    INNER JOIN dbo.Empresas e WITH (NOLOCK) ON e.Id = c.EmpresaMandanteId
+    WHERE e.MineraId = @MineraId;
+
+    CREATE TABLE #ConflictosPorRut (
+        Rut varchar(25) NOT NULL PRIMARY KEY,
+        ReservaId int NOT NULL,
+        NombreCampamento nvarchar(255) NULL
+    );
+
+    ;WITH Ruts AS (SELECT DISTINCT Identificador AS Rut FROM @Filas),
+    OverlapRaw AS (
+        SELECT fr.Rut,
+               res.Id AS ReservaId,
+               camp.Nombre AS NombreCampamento,
+               ROW_NUMBER() OVER (PARTITION BY fr.Rut ORDER BY res.Id) AS rn
+        FROM Ruts fr
+        INNER JOIN dbo.Usuarios u WITH (NOLOCK) ON u.Rut = fr.Rut
+        INNER JOIN dbo.Reservas res WITH (NOLOCK) ON res.PasajeroId = u.Id
+        INNER JOIN #CampamentosMinera cm ON cm.Id = res.CampamentoId
+        INNER JOIN dbo.Habitaciones h WITH (NOLOCK) ON h.Id = res.HabitacionId
+        INNER JOIN dbo.Modulos m WITH (NOLOCK) ON m.Id = h.ModuloId
+        INNER JOIN dbo.Pabellones p WITH (NOLOCK) ON p.Id = m.PabellonId
+        LEFT JOIN dbo.Campamentos camp WITH (NOLOCK) ON camp.Id = p.CampamentoId
+        WHERE res.Estado = 'A'
+          AND (
+                (@FechaCheckOut IS NOT NULL AND (
+                    (res.FechaLlegada <= @FechaCheckIn AND res.FechaSalida > @FechaCheckIn AND res.FechaSalida <= @FechaCheckOut) OR
+                    ((res.FechaLlegada >= @FechaCheckIn AND res.FechaLlegada < @FechaCheckOut) AND res.FechaSalida >= @FechaCheckOut) OR
+                    ((res.FechaLlegada >= @FechaCheckIn AND res.FechaLlegada < @FechaCheckOut) AND (res.FechaSalida > @FechaCheckIn AND res.FechaSalida <= @FechaCheckOut)) OR
+                    (res.FechaLlegada < @FechaCheckIn AND res.FechaSalida > @FechaCheckOut)))
+                OR ((res.FechaSalida IS NULL AND res.FechaLlegada >= @FechaCheckIn) AND (res.FechaLlegada < @FechaCheckOut))
+                OR (res.FechaSalida IS NULL AND res.FechaLlegada <= @FechaCheckIn)
+                OR (@FechaCheckOut IS NULL AND (res.FechaLlegada <= @FechaCheckIn AND res.FechaSalida > @FechaCheckIn))
+                OR (@FechaCheckOut IS NULL AND (res.FechaLlegada > @FechaCheckIn))
+                OR (@FechaCheckOut IS NULL AND res.FechaSalida IS NULL)
+              )
+    )
+    INSERT INTO #ConflictosPorRut (Rut, ReservaId, NombreCampamento)
+    SELECT Rut, ReservaId, NombreCampamento
+    FROM OverlapRaw
+    WHERE rn = 1;
+
+    CREATE TABLE #Prep (
+        NumeroFila int NOT NULL PRIMARY KEY,
+        PasajeroId int NOT NULL,
+        GrupoEmpresaPasajero int NULL,
+        EmpresaContratistaPasajero int NULL,
+        YaEnSolicitud bit NOT NULL,
+        ConflictoReservaId int NULL,
+        ConflictoCampamento nvarchar(255) NULL
+    );
+
+    INSERT INTO #Prep (
+        NumeroFila, PasajeroId, GrupoEmpresaPasajero, EmpresaContratistaPasajero,
+        YaEnSolicitud, ConflictoReservaId, ConflictoCampamento)
+    SELECT f.NumeroFila,
+           ISNULL(u.Id, 0),
+           u.AreaEmpresaContratistaId,
+           ae_p.EmpresaId,
+           CASE WHEN ps.Id IS NOT NULL THEN 1 ELSE 0 END,
+           CASE
+               WHEN ps.Id IS NOT NULL THEN NULL
+               WHEN co.ReservaId IS NOT NULL THEN co.ReservaId
+               ELSE 0
+           END,
+           co.NombreCampamento
+    FROM @Filas f
+    OUTER APPLY (
+        SELECT TOP (1) Id, AreaEmpresaContratistaId
+        FROM dbo.Usuarios WITH (NOLOCK)
+        WHERE Rut = f.Identificador
+          AND EmpresaMandanteId = @EmpresaMandanteId
+          AND IsActive = 1
+    ) u
+    LEFT JOIN dbo.AreasEmpresa ae_p WITH (NOLOCK) ON ae_p.Id = u.AreaEmpresaContratistaId
+    LEFT JOIN dbo.PasajerosSolicitudAlojamiento ps WITH (NOLOCK)
+        ON ps.SolicitudAlojamientoId = @SolicitudId AND ps.UsuarioPasajeroId = u.Id
+    LEFT JOIN #ConflictosPorRut co ON co.Rut = f.Identificador;
+
+    DECLARE @Resultados TABLE
+    (
+        NumeroFila int NOT NULL,
+        CodigoRetorno int NOT NULL,
+        Mensaje varchar(1000) NULL
+    );
+
+    DECLARE @NumeroFila int,
+            @Identificador varchar(25),
+            @TipoIdentificador varchar(10),
+            @Nombres varchar(100),
+            @Apellidos varchar(100),
+            @Genero varchar(10);
+
+    DECLARE cur CURSOR LOCAL FAST_FORWARD FOR
+        SELECT f.NumeroFila, f.Identificador, f.TipoIdentificador, f.Nombres, f.Apellidos, f.Genero
+        FROM @Filas f
+        INNER JOIN #Prep p ON p.NumeroFila = f.NumeroFila
+        ORDER BY f.NumeroFila;
+
+    OPEN cur;
+    FETCH NEXT FROM cur INTO @NumeroFila, @Identificador, @TipoIdentificador, @Nombres, @Apellidos, @Genero;
+
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        DECLARE @Ret int = 0;
+        DECLARE @Mensaje varchar(1000) = NULL;
+
+        DECLARE @PasajeroId int, @GrupoPas int, @EmpresaContrPas int, @YaEn bit, @ConfRes int;
+        DECLARE @ConfCamp nvarchar(255);
+        SELECT @PasajeroId = PasajeroId,
+               @GrupoPas = GrupoEmpresaPasajero,
+               @EmpresaContrPas = EmpresaContratistaPasajero,
+               @YaEn = YaEnSolicitud,
+               @ConfRes = ConflictoReservaId,
+               @ConfCamp = ConflictoCampamento
+        FROM #Prep
+        WHERE NumeroFila = @NumeroFila;
+
+        BEGIN TRY
+            BEGIN TRANSACTION;
+
+            EXEC dbo.he_sp_solicitud_cargar_pasajero_masivo_core
+                @Rut = @Identificador,
+                @TipoIdentificador = @TipoIdentificador,
+                @Nombres = @Nombres,
+                @Apellidos = @Apellidos,
+                @Solicitud = @SolicitudId,
+                @Usuario = @UsuarioId,
+                @Genero = @Genero,
+                @Ret = @Ret OUTPUT,
+                @Mensaje = @Mensaje OUTPUT,
+                @ModoBulk = 1,
+                @BulkPasajeroId = @PasajeroId,
+                @BulkGrupoEmpresaPasajero = @GrupoPas,
+                @BulkEmpresaContratistaPasajero = @EmpresaContrPas,
+                @BulkEmpresaContratistaSolicitud = @EmpresaContratistaSolicitud,
+                @BulkEmpresaMandante = @EmpresaMandanteId,
+                @BulkFechaCheckIn = @FechaCheckIn,
+                @BulkFechaCheckOut = @FechaCheckOut,
+                @BulkGrupoEmpresa = @GrupoEmpresa,
+                @BulkCampamento = @CampamentoId,
+                @BulkYaEnSolicitud = @YaEn,
+                @BulkConflictoReservaId = @ConfRes,
+                @BulkConflictoCampamento = @ConfCamp;
+
+            IF @Ret IS NULL
+                THROW 51048, 'La carga masiva no devolvió un resultado válido.', 1;
+
+            IF @Ret <= 0
+            BEGIN
+                ROLLBACK TRANSACTION;
+                INSERT INTO @Resultados (NumeroFila, CodigoRetorno, Mensaje)
+                VALUES (@NumeroFila, @Ret, @Mensaje);
+            END
+            ELSE
+            BEGIN
+                COMMIT TRANSACTION;
+                INSERT INTO @Resultados (NumeroFila, CodigoRetorno, Mensaje)
+                VALUES (@NumeroFila, @Ret, @Mensaje);
+            END
+        END TRY
+        BEGIN CATCH
+            IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+            INSERT INTO @Resultados (NumeroFila, CodigoRetorno, Mensaje)
+            VALUES (@NumeroFila, -1, ERROR_MESSAGE());
+        END CATCH;
+
+        FETCH NEXT FROM cur INTO @NumeroFila, @Identificador, @TipoIdentificador, @Nombres, @Apellidos, @Genero;
+    END
+
+    CLOSE cur;
+    DEALLOCATE cur;
+
+    SELECT NumeroFila, CodigoRetorno, Mensaje
+    FROM @Resultados
+    ORDER BY NumeroFila;
+END
+GO
+
+/******************************************************************************
+ * Solicitud/Persistence/011_indexes_importacion_pasajeros.sql
+ ******************************************************************************/
+/*
+    Índices de apoyo a importación / carga masiva (idempotente).
+    Ejecutar en QA y medir; en producción validar impacto en escrituras antes de aplicar.
+*/
+SET NOCOUNT ON;
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE name = N'IX_Usuarios_EmpresaMandante_Rut_IsActive'
+      AND object_id = OBJECT_ID(N'dbo.Usuarios'))
+BEGIN
+    CREATE NONCLUSTERED INDEX IX_Usuarios_EmpresaMandante_Rut_IsActive
+    ON dbo.Usuarios (EmpresaMandanteId, Rut, IsActive)
+    INCLUDE (Id, AreaEmpresaContratistaId, Nombre, Apellidos, EmpresaContratistaId, Genero);
+END
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE name = N'IX_Usuarios_Rut_IsActive'
+      AND object_id = OBJECT_ID(N'dbo.Usuarios'))
+BEGIN
+    CREATE NONCLUSTERED INDEX IX_Usuarios_Rut_IsActive
+    ON dbo.Usuarios (Rut, IsActive)
+    INCLUDE (Id);
+END
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE name = N'IX_Reservas_Pasajero_Estado_Campamento'
+      AND object_id = OBJECT_ID(N'dbo.Reservas'))
+BEGIN
+    CREATE NONCLUSTERED INDEX IX_Reservas_Pasajero_Estado_Campamento
+    ON dbo.Reservas (PasajeroId, Estado, CampamentoId)
+    INCLUDE (FechaLlegada, FechaSalida, CheckOut, HabitacionId);
+END
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE name = N'IX_PasajerosSolicitud_Solicitud_Usuario'
+      AND object_id = OBJECT_ID(N'dbo.PasajerosSolicitudAlojamiento'))
+BEGIN
+    CREATE NONCLUSTERED INDEX IX_PasajerosSolicitud_Solicitud_Usuario
+    ON dbo.PasajerosSolicitudAlojamiento (SolicitudAlojamientoId, UsuarioPasajeroId);
+END
+GO
+
+PRINT N'011_indexes_importacion_pasajeros: listo.';
+GO
+
+/******************************************************************************
+ * Solicitud/Persistence/012_sp_eliminar_pasajeros_bulk.sql
+ ******************************************************************************/
+/*
+    Elimina varios registros de PasajerosSolicitudAlojamiento en una transacción.
+    @Ids = Id de fila en la solicitud (no UsuarioPasajeroId).
+*/
+IF TYPE_ID(N'dbo.TvpPasajeroSolicitudId') IS NULL
+BEGIN
+    CREATE TYPE dbo.TvpPasajeroSolicitudId AS TABLE
+    (
+        PasajeroSolicitudId int NOT NULL PRIMARY KEY CLUSTERED
+    );
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_eliminar_pasajeros_bulk
+    @SolicitudId int,
+    @EmpresaMandanteId int,
+    @CampamentoId int,
+    @Ids dbo.TvpPasajeroSolicitudId READONLY
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    DECLARE @Cantidad int = (SELECT COUNT(*) FROM @Ids);
+    IF @Cantidad = 0
+        RETURN;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        DECLARE @Estado nvarchar(450);
+        SELECT @Estado = Estado
+        FROM dbo.SolicitudesAlojamiento WITH (UPDLOCK, HOLDLOCK)
+        WHERE Id = @SolicitudId AND EmpresaMandanteId = @EmpresaMandanteId AND CampamentoId = @CampamentoId;
+        IF @Estado IS NULL
+            THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;
+        IF @Estado IN ('R', 'A')
+            THROW 51043, 'No se pueden modificar los pasajeros de una solicitud reservada o anulada.', 1;
+
+        DELETE p
+        FROM dbo.PasajerosSolicitudAlojamiento AS p
+        INNER JOIN @Ids AS i ON i.PasajeroSolicitudId = p.Id
+        WHERE p.SolicitudAlojamientoId = @SolicitudId;
+
+        IF @@ROWCOUNT <> @Cantidad
+            THROW 51045, 'Uno o más pasajeros no pertenecen a la solicitud o ya fueron eliminados.', 1;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
 END
 GO

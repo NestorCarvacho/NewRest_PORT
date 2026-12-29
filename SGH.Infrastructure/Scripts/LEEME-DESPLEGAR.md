@@ -26,6 +26,16 @@ python3 tools/generar-hotldb-desplegar-todo.py
 
 Commiteá el `.sql` generado si querés que quien haga pull ejecute la versión actual sin correr Python.
 
+## Parche solo pasajeros (import / eliminar bulk)
+
+Si la base ya tiene solicitud y solo actualizás importación o eliminación en lote:
+
+```bash
+python3 tools/generar-patch-solicitud-pasajeros.py
+```
+
+→ `PATCH_solicitud_pasajeros_bulk.sql` (ver también `LEEME-SOLICITUD-PASAJEROS-SQL.md`).
+
 ## Qué no incluye
 
 - `**/20261120_*.sql` (bundles equivalentes; redundantes con `001` + incrementales).

@@ -1,20 +1,15 @@
 /*
-================================================================================
-  HOTELDB — Solicitud pasajeros: importación bulk + eliminación bulk
-  Ejecutar este archivo completo una vez en HOTELDB (SSMS / sqlcmd).
+  PATCH HOTELDB — solicitud pasajeros (import TVP + eliminar lote)
+  Generado: 2026-12-29 — tools/generar-patch-solicitud-pasajeros.py
 
-  Orden: 007 → 008 → 009 → 006 → 010 → 011 (índices) → 012 (eliminar lote).
-  Idempotente.
-
-  Medición import: Scripts/QA_importacion_perf_medicion.sql
-================================================================================
+  Ejecutar en bases que ya tienen el módulo solicitud; no sustituye instalación inicial.
+  Orden interno: 007 → 008 → core → 006 → 010 → 011 → 012.
+  Evidencia modular: ver rutas en Solicitud/Persistence/.
 */
 SET NOCOUNT ON;
 GO
 
-/******************************************************************************
- * Solicitud/Persistence/007_sp_solicitud_asegurar_periodo.sql
- ******************************************************************************/
+/****** Solicitud/Persistence/007_sp_solicitud_asegurar_periodo.sql ******/
 CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_asegurar_periodo
     @SolicitudId int,
     @EmpresaMandanteId int,
@@ -55,9 +50,8 @@ BEGIN
       AND FechaCheckOut IS NULL;
 END
 GO
-/******************************************************************************
- * Solicitud/Persistence/008_sp_reserva_finalizar_checkout.sql
- ******************************************************************************/
+
+/****** Solicitud/Persistence/008_sp_reserva_finalizar_checkout.sql ******/
 /*
     Reservas con check-out operativo deben salir de Estado 'A' para que
     SOL_GuardaPasajeroSolicitudAlojamientoMasivo no las trate como activas.
@@ -96,9 +90,8 @@ BEGIN
       ));
 END
 GO
-/******************************************************************************
- * Solicitud/Persistence/009_sp_cargar_pasajero_masivo_core.sql
- ******************************************************************************/
+
+/****** Solicitud/Persistence/009_sp_cargar_pasajero_masivo_core.sql ******/
 /*
     Regla de carga masiva por fila (port desde SOL_GuardaPasajeroSolicitudAlojamientoMasivo).
     Usado por he_sp_solicitud_cargar_pasajero (una fila) y he_sp_solicitud_cargar_pasajeros_bulk (TVP).
@@ -357,9 +350,8 @@ BEGIN
         SET @Ret = -1;
 END
 GO
-/******************************************************************************
- * Solicitud/Persistence/006_sp_cargar_pasajero.sql
- ******************************************************************************/
+
+/****** Solicitud/Persistence/006_sp_cargar_pasajero.sql ******/
 CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_cargar_pasajero
     @SolicitudId int,
     @EmpresaMandanteId int,
@@ -427,9 +419,8 @@ BEGIN
     END CATCH
 END
 GO
-/******************************************************************************
- * Solicitud/Persistence/010_tvp_cargar_pasajeros_bulk.sql
- ******************************************************************************/
+
+/****** Solicitud/Persistence/010_tvp_cargar_pasajeros_bulk.sql ******/
 /*
     Carga masiva: una invocación con todas las filas (TVP).
     Precálculo set-based (checkout único, conflictos de reserva, hints por fila) + core por fila.
@@ -716,9 +707,8 @@ BEGIN
     ORDER BY NumeroFila;
 END
 GO
-/******************************************************************************
- * Solicitud/Persistence/011_indexes_importacion_pasajeros.sql
- ******************************************************************************/
+
+/****** Solicitud/Persistence/011_indexes_importacion_pasajeros.sql ******/
 /*
     Índices de apoyo a importación / carga masiva (idempotente).
     Ejecutar en QA y medir; en producción validar impacto en escrituras antes de aplicar.
@@ -770,9 +760,8 @@ GO
 
 PRINT N'011_indexes_importacion_pasajeros: listo.';
 GO
-/******************************************************************************
- * Solicitud/Persistence/012_sp_eliminar_pasajeros_bulk.sql
- ******************************************************************************/
+
+/****** Solicitud/Persistence/012_sp_eliminar_pasajeros_bulk.sql ******/
 /*
     Elimina varios registros de PasajerosSolicitudAlojamiento en una transacción.
     @Ids = Id de fila en la solicitud (no UsuarioPasajeroId).
@@ -828,18 +817,6 @@ BEGIN
     END CATCH
 END
 GO
-PRINT N'HOTELDB_deploy_importacion_pasajeros: despliegue terminado.';
-SELECT o.name AS Objeto, o.type_desc AS Tipo
-FROM sys.objects o
-WHERE o.name IN (
-    N'he_sp_solicitud_asegurar_periodo',
-    N'he_sp_reserva_finalizar_checkout',
-    N'he_sp_reserva_finalizar_checkout_importacion',
-    N'he_sp_solicitud_cargar_pasajero_masivo_core',
-    N'he_sp_solicitud_cargar_pasajero',
-    N'he_sp_solicitud_cargar_pasajeros_bulk',
-    N'he_sp_solicitud_eliminar_pasajeros_bulk',
-    N'TvpFilaCargaPasajeroSolicitud',
-    N'TvpPasajeroSolicitudId')
-ORDER BY o.name;
+
+PRINT N'PATCH_solicitud_pasajeros_bulk: listo.';
 GO

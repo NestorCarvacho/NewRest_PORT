@@ -6,8 +6,8 @@
   3) Opcional: SET STATISTICS TIME ON; IO ON;
   4) Ejecutar. Revisar duración total en mensajes de tiempo de SQL.
 
-  Recomendado: correr primero HOTELDB_deploy_importacion_pasajeros.sql, luego
-  Solicitud/Persistence/011_indexes_importacion_pasajeros.sql (índices), y repetir medición.
+  Recomendado: correr primero PATCH_solicitud_pasajeros_bulk.sql (o los .sql modulares
+  en Solicitud/Persistence/ según LEEME-SOLICITUD-PASAJEROS-SQL.md) y repetir medición.
 */
 SET NOCOUNT ON;
 
