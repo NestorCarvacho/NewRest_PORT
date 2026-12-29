@@ -1358,11 +1358,11 @@ export function crearSolicitud(d) {
         function estimarMsProcesamiento(cantidadFilas) {
             return MS_FIJO_ANTES_PROCESO + cantidadFilas * leerMsPorFilaEstimado();
         }
-        function actualizarProgreso(porcentaje, texto, segundosRestantes) {
+        function actualizarProgreso(porcentaje, texto, segundosRestantes, mensajeEta) {
             var valor = Math.max(0, Math.min(100, Math.round(porcentaje)));
             progreso.hidden = false;
             progresoEtiqueta.textContent = texto;
-            var eta = formatearEtaRestante(segundosRestantes);
+            var eta = mensajeEta || formatearEtaRestante(segundosRestantes);
             progresoEta.hidden = !eta;
             progresoEta.textContent = eta;
             progresoRelleno.style.width = valor + "%";
@@ -1371,6 +1371,7 @@ export function crearSolicitud(d) {
         }
         function iniciarProgresoProcesamiento(cantidadFilas) {
             detenerTemporizadorProgreso();
+            progreso.classList.remove("importacion-progreso-demorado");
             var duracionEstimadaMs = estimarMsProcesamiento(cantidadFilas);
             var inicio = Date.now();
             var textoBase = "Procesando " + cantidadFilas + " filas…";
@@ -1379,14 +1380,28 @@ export function crearSolicitud(d) {
             progresoEta.hidden = !etaTotal;
             function pintar() {
                 var transcurrido = Date.now() - inicio;
-                var fraccion = Math.min(0.92, transcurrido / duracionEstimadaMs);
-                var restanteSeg = Math.max(0, (duracionEstimadaMs - transcurrido) / 1000);
-                actualizarProgreso(45 + fraccion * 50, textoBase, restanteSeg);
+                var restanteSeg = (duracionEstimadaMs - transcurrido) / 1000;
+                if (restanteSeg > 0) {
+                    progreso.classList.remove("importacion-progreso-demorado");
+                    var fraccion = Math.min(0.9, transcurrido / duracionEstimadaMs);
+                    actualizarProgreso(45 + fraccion * 45, textoBase, restanteSeg);
+                    return;
+                }
+                progreso.classList.add("importacion-progreso-demorado");
+                var extraMs = transcurrido - duracionEstimadaMs;
+                var avanceExtra = Math.min(8, Math.floor(extraMs / 3000) + 1);
+                var valor = 90 + avanceExtra;
+                actualizarProgreso(
+                    valor,
+                    "Guardando en el servidor (" + cantidadFilas + " filas)…",
+                    null,
+                    "Tarda más de lo estimado; espere sin cerrar el panel. Puede tomar varios minutos en planillas grandes.");
             }
             pintar();
             temporizadorProgresoImportacion = window.setInterval(pintar, 1000);
             return function finalizarProcesamiento(observadoMs) {
                 detenerTemporizadorProgreso();
+                progreso.classList.remove("importacion-progreso-demorado");
                 if (cantidadFilas > 0 && observadoMs > 0) {
                     guardarMsPorFilaObservado(observadoMs / cantidadFilas);
                 }

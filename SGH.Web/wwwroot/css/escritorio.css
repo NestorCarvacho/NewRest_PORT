@@ -2017,6 +2017,21 @@ html:not([data-tema="claro"]) .habitaciones-instruccion {
   transition: width 0.25s ease;
 }
 
+.importacion-progreso-demorado .importacion-progreso-relleno {
+  animation: importacion-progreso-pulso 1.5s ease-in-out infinite;
+}
+
+@keyframes importacion-progreso-pulso {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.55;
+  }
+}
+
 .asignacion-progreso {
   display: grid;
   gap: 0.45rem;
