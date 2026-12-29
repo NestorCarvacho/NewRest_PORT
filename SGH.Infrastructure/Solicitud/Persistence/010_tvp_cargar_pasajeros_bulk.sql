@@ -30,7 +30,7 @@ BEGIN
 
     DECLARE @Estado nvarchar(450);
     SELECT @Estado = Estado
-    FROM dbo.SolicitudesAlojamiento
+    FROM dbo.SolicitudesAlojamiento WITH (NOLOCK)
     WHERE Id = @SolicitudId AND EmpresaMandanteId = @EmpresaMandanteId AND CampamentoId = @CampamentoId;
     IF @Estado IS NULL
         THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;

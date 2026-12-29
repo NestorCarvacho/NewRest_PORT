@@ -2,6 +2,7 @@
     Regla de carga masiva por fila (port desde SOL_GuardaPasajeroSolicitudAlojamientoMasivo).
     Usado por he_sp_solicitud_cargar_pasajero (una fila) y he_sp_solicitud_cargar_pasajeros_bulk (TVP).
     No abre transacción: la envuelve el llamador.
+    Lecturas con WITH (NOLOCK), convención HOTELDB / legado.
 */
 CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_cargar_pasajero_masivo_core
     @Rut varchar(25),
@@ -41,11 +42,11 @@ BEGIN
            @fechaCheckOut = FechaCheckOut,
            @grupoEmpresa = AreaEmpresaSolicitanteId,
            @campamento = CampamentoId
-    FROM dbo.SolicitudesAlojamiento
+    FROM dbo.SolicitudesAlojamiento WITH (NOLOCK)
     WHERE Id = @Solicitud;
 
     SELECT TOP (1) @pasajeroId = Id, @grupoEmpresaPasajero = AreaEmpresaContratistaId
-    FROM dbo.Usuarios
+    FROM dbo.Usuarios WITH (NOLOCK)
     WHERE EmpresaMandanteId = @empresaMandante
       AND Rut = @Rut
       AND IsActive = 1;
@@ -53,7 +54,7 @@ BEGIN
     IF (@pasajeroId IS NOT NULL)
     BEGIN
         IF NOT EXISTS (
-            SELECT 1 FROM dbo.PerfilesUsuario
+            SELECT 1 FROM dbo.PerfilesUsuario WITH (NOLOCK)
             WHERE EmpresaMandanteId = @empresaMandante AND usuarioRut = @Rut AND PerfilId = 2)
         BEGIN
             INSERT INTO dbo.PerfilesUsuario (
@@ -62,29 +63,29 @@ BEGIN
             VALUES (@pasajeroId, 2, @Rut, @campamento, @empresaMandante, GETDATE(), @Usuario, 1);
         END
 
-        SELECT TOP (1) @empresaContratistaPasajero = EmpresaId FROM dbo.AreasEmpresa WHERE Id = @grupoEmpresaPasajero;
-        SELECT TOP (1) @empresaContratistaSolicitud = EmpresaId FROM dbo.AreasEmpresa WHERE Id = @grupoEmpresa;
+        SELECT TOP (1) @empresaContratistaPasajero = EmpresaId FROM dbo.AreasEmpresa WITH (NOLOCK) WHERE Id = @grupoEmpresaPasajero;
+        SELECT TOP (1) @empresaContratistaSolicitud = EmpresaId FROM dbo.AreasEmpresa WITH (NOLOCK) WHERE Id = @grupoEmpresa;
 
         IF NOT EXISTS (
-            SELECT 1 FROM dbo.PasajerosSolicitudAlojamiento
+            SELECT 1 FROM dbo.PasajerosSolicitudAlojamiento WITH (NOLOCK)
             WHERE SolicitudAlojamientoId = @Solicitud AND UsuarioPasajeroId = @pasajeroId)
         BEGIN
             DECLARE @RutPasajero varchar(20) = @Rut;
             DECLARE @MineraId int;
 
-            SELECT @MineraId = MineraId FROM dbo.Empresas WHERE Id = @empresaMandante;
+            SELECT @MineraId = MineraId FROM dbo.Empresas WITH (NOLOCK) WHERE Id = @empresaMandante;
 
             INSERT INTO #ReservasExistentes (Id, Nombre)
             SELECT r.Id, c.Nombre
-            FROM dbo.Reservas r
-            INNER JOIN dbo.Habitaciones h ON h.Id = r.HabitacionId
-            INNER JOIN dbo.Modulos m ON m.Id = h.ModuloId
-            INNER JOIN dbo.Pabellones p ON p.Id = m.PabellonId
-            LEFT JOIN dbo.Campamentos c ON p.CampamentoId = c.Id
-            WHERE r.PasajeroId IN (SELECT Id FROM dbo.Usuarios WHERE Rut = @RutPasajero)
+            FROM dbo.Reservas r WITH (NOLOCK)
+            INNER JOIN dbo.Habitaciones h WITH (NOLOCK) ON h.Id = r.HabitacionId
+            INNER JOIN dbo.Modulos m WITH (NOLOCK) ON m.Id = h.ModuloId
+            INNER JOIN dbo.Pabellones p WITH (NOLOCK) ON p.Id = m.PabellonId
+            LEFT JOIN dbo.Campamentos c WITH (NOLOCK) ON p.CampamentoId = c.Id
+            WHERE r.PasajeroId IN (SELECT Id FROM dbo.Usuarios WITH (NOLOCK) WHERE Rut = @RutPasajero)
               AND r.CampamentoId IN (
-                  SELECT Id FROM dbo.Campamentos
-                  WHERE EmpresaMandanteId IN (SELECT Id FROM dbo.Empresas WHERE MineraId = @MineraId))
+                  SELECT Id FROM dbo.Campamentos WITH (NOLOCK)
+                  WHERE EmpresaMandanteId IN (SELECT Id FROM dbo.Empresas WITH (NOLOCK) WHERE MineraId = @MineraId))
               AND r.Estado = 'A'
               AND (
                     (@fechaCheckOut IS NOT NULL AND (
@@ -121,8 +122,8 @@ BEGIN
                     DECLARE @empresaMandantePasajero int;
                     DECLARE @salida int;
 
-                    SELECT @empresaMandantePasajero = EmpresaMandanteId FROM dbo.Usuarios WHERE Id = @pasajeroId;
-                    SELECT @campamento = CampamentoId FROM dbo.SolicitudesAlojamiento WHERE Id = @Solicitud;
+                    SELECT @empresaMandantePasajero = EmpresaMandanteId FROM dbo.Usuarios WITH (NOLOCK) WHERE Id = @pasajeroId;
+                    SELECT @campamento = CampamentoId FROM dbo.SolicitudesAlojamiento WITH (NOLOCK) WHERE Id = @Solicitud;
 
                     EXEC @salida = dbo.HAB_ObtieneHabitacionesDisponibles_PreAsignadaUsuario
                         @pasajeroId, @fechaCheckIn, @fechaCheckOut, @empresaMandantePasajero, @campamento, N'S';
@@ -144,7 +145,7 @@ BEGIN
                 SELECT TOP (1) @IdReservaExistente = Id, @NombreCampamento = Nombre FROM #ReservasExistentes;
 
                 SET @Ret = -1;
-                SELECT @descPasajero = Rut + N' | ' + Nombre + N' ' + Apellidos FROM dbo.Usuarios WHERE Id = @pasajeroId;
+                SELECT @descPasajero = Rut + N' | ' + Nombre + N' ' + Apellidos FROM dbo.Usuarios WITH (NOLOCK) WHERE Id = @pasajeroId;
                 SET @Mensaje = @descPasajero + N'. Pasajero ya cuenta con reservas para el periodo. Reserva #'
                     + CONVERT(varchar(20), @IdReservaExistente) + N' | Campamento ' + @NombreCampamento;
             END
@@ -185,7 +186,7 @@ BEGIN
     ELSE
     BEGIN
         DECLARE @campamentoId int;
-        SELECT @campamentoId = CampamentoId FROM dbo.SolicitudesAlojamiento WHERE Id = @Solicitud;
+        SELECT @campamentoId = CampamentoId FROM dbo.SolicitudesAlojamiento WITH (NOLOCK) WHERE Id = @Solicitud;
 
         INSERT INTO dbo.Usuarios (
             Rut, Nombre, Apellidos, PerfilId, IsActive, EmpresaMandanteId, AreaEmpresaContratistaId,

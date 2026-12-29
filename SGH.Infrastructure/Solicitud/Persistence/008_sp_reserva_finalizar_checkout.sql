@@ -21,16 +21,16 @@ BEGIN
         r.FechaActualizacion = GETDATE(),
         r.UsuarioActualizacionId = COALESCE(@UsuarioId, r.UsuarioActualizacionId)
     FROM dbo.Reservas AS r
-    INNER JOIN dbo.Campamentos AS camp ON camp.Id = r.CampamentoId
-    INNER JOIN dbo.Empresas AS emprCamp ON emprCamp.Id = camp.EmpresaMandanteId
-    INNER JOIN dbo.Empresas AS emprSesion ON emprSesion.Id = @EmpresaMandanteId
+    INNER JOIN dbo.Campamentos AS camp WITH (NOLOCK) ON camp.Id = r.CampamentoId
+    INNER JOIN dbo.Empresas AS emprCamp WITH (NOLOCK) ON emprCamp.Id = camp.EmpresaMandanteId
+    INNER JOIN dbo.Empresas AS emprSesion WITH (NOLOCK) ON emprSesion.Id = @EmpresaMandanteId
     WHERE r.CheckOut IS NOT NULL
       AND r.Estado = 'A'
       AND (@ReservaId IS NULL OR r.Id = @ReservaId)
       AND emprCamp.MineraId = emprSesion.MineraId
       AND (@RutNorm IS NULL OR EXISTS (
             SELECT 1
-            FROM dbo.Usuarios AS u
+            FROM dbo.Usuarios AS u WITH (NOLOCK)
             WHERE u.Id = r.PasajeroId
               AND REPLACE(REPLACE(REPLACE(UPPER(RTRIM(ISNULL(u.Rut, ''))), '.', ''), '-', ''), ' ', '') = @RutNorm
       ));
