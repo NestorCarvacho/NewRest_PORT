@@ -1719,6 +1719,31 @@ html:not([data-tema="claro"]) input[type="month"]::-webkit-calendar-picker-indic
   font-weight: 650;
 }
 
+.asignacion-progreso {
+  margin: 0.75rem 0 0;
+}
+
+.asignacion-progreso-texto {
+  margin: 0 0 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.asignacion-progreso-barra {
+  height: 0.55rem;
+  border-radius: 999px;
+  background: var(--blizzard, #e8ecf0);
+  overflow: hidden;
+}
+
+.asignacion-progreso-relleno {
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #af6116, #c97a2c);
+  transition: width 0.2s ease;
+}
+
 .habitaciones-instruccion {
   color: var(--gray);
   font-size: 0.85rem;

@@ -784,6 +784,56 @@ export function crearSolicitud(d) {
             function referenciaPasajero(pasajero) {
                 return pasajero.nombrePasajero || pasajero.rut || ("cupo " + pasajero.id);
             }
+            function habitacionesVisiblesOrdenadas(pasajero) {
+                return Array.from(controlesHabitacion.keys()).sort(function (a, b) {
+                    var ha = habitacionesPorId.get(a);
+                    var hb = habitacionesPorId.get(b);
+                    var origen = prioridadOrigenHabitacion(ha) - prioridadOrigenHabitacion(hb);
+                    if (origen !== 0) return origen;
+                    return prioridadHabitacionParaPasajero(ha, pasajero.genero) -
+                        prioridadHabitacionParaPasajero(hb, pasajero.genero);
+                });
+            }
+            function asignarAutomaticamente() {
+                if (!controlesHabitacion.size) {
+                    d.mostrarAviso("No hay habitaciones visibles con los filtros actuales.", "error");
+                    return;
+                }
+                var propuesta = seleccionadas.slice();
+                while (propuesta.length < pasajeros.length) propuesta.push(0);
+                var ocupacion = calcularOcupacion(propuesta);
+                if (ocupacion === null) {
+                    d.mostrarAviso("Las selecciones actuales no son compatibles con la disponibilidad.", "error");
+                    return;
+                }
+                for (var indice = 0; indice < pasajeros.length; indice++) {
+                    if (propuesta[indice] > 0) continue;
+                    var pasajero = pasajeros[indice];
+                    var visibles = habitacionesVisiblesOrdenadas(pasajero);
+                    var asignado = false;
+                    for (var vi = 0; vi < visibles.length; vi++) {
+                        var habitacionId = visibles[vi];
+                        if (aplicarOcupacion(ocupacion, habitacionId, pasajero)) {
+                            propuesta[indice] = habitacionId;
+                            asignado = true;
+                            break;
+                        }
+                    }
+                    if (!asignado) {
+                        var pendientes = pasajeros.reduce(function (total, _, idx) {
+                            return total + (propuesta[idx] > 0 ? 0 : 1);
+                        }, 0);
+                        d.mostrarAviso(
+                            "No se pudo completar la asignación automática. Pasajeros pendientes: " + pendientes
+                                + ". Revise las habitaciones y filtros.",
+                            "error");
+                        return;
+                    }
+                }
+                seleccionadas = propuesta;
+                mostrarHabitaciones();
+                guardarAsignaciones({ desdeAutomatico: true });
+            }
             function actualizarResumen() {
                 var asignados = seleccionadas.filter(function (id) { return id > 0; }).length;
                 var omitidos = seleccionadas.filter(function (id) { return id === 0; }).length;
@@ -943,9 +993,46 @@ export function crearSolicitud(d) {
             asignar.type = "submit";
             asignar.className = "boton-primario";
             asignar.textContent = "Asignar";
+            var automatico = boton("Asignar automático", asignarAutomaticamente);
+            automatico.type = "button";
+            automatico.className = "boton-secundario";
+            automatico.title = "Completa los pasajeros pendientes con las habitaciones visibles y guarda al terminar";
             var acciones = document.createElement("div");
             acciones.className = "solicitud-acciones";
-            acciones.append(boton("Cancelar", function () { abrirDetalle(detalle.id); }), asignar);
+            acciones.append(boton("Cancelar", function () { abrirDetalle(detalle.id); }), asignar, automatico);
+            var progresoAsignacion = document.createElement("div");
+            progresoAsignacion.className = "asignacion-progreso";
+            progresoAsignacion.hidden = true;
+            var progresoTexto = document.createElement("p");
+            progresoTexto.className = "asignacion-progreso-texto";
+            var progresoBarra = document.createElement("div");
+            progresoBarra.className = "asignacion-progreso-barra";
+            progresoBarra.setAttribute("role", "progressbar");
+            progresoBarra.setAttribute("aria-valuemin", "0");
+            var progresoRelleno = document.createElement("div");
+            progresoRelleno.className = "asignacion-progreso-relleno";
+            progresoBarra.append(progresoRelleno);
+            progresoAsignacion.append(progresoTexto, progresoBarra);
+            var progreso = {
+                mostrar: function (total, etiqueta) {
+                    progresoAsignacion.hidden = false;
+                    progreso._etiqueta = etiqueta || "Guardando asignaciones";
+                    progreso.actualizar(0, total);
+                },
+                actualizar: function (completadas, total) {
+                    var maximo = total > 0 ? total : 1;
+                    var porcentaje = Math.round((completadas / maximo) * 100);
+                    progresoTexto.textContent = progreso._etiqueta + ": " + completadas + " de " + total;
+                    progresoRelleno.style.width = porcentaje + "%";
+                    progresoBarra.setAttribute("aria-valuenow", String(completadas));
+                    progresoBarra.setAttribute("aria-valuemax", String(total));
+                    progresoBarra.setAttribute("aria-valuetext", porcentaje + "%");
+                },
+                ocultar: function () {
+                    progresoAsignacion.hidden = true;
+                    progresoRelleno.style.width = "0%";
+                }
+            };
             var tituloAsignados = document.createElement("h3");
             tituloAsignados.textContent = "Pasajeros asignados";
             var cuerpoAsignacion = document.createElement("div");
@@ -958,13 +1045,25 @@ export function crearSolicitud(d) {
             columnaAsignados.append(tituloAsignados, resumenSeleccion);
             cuerpoAsignacion.append(columnaHabitaciones, columnaAsignados);
             form.prepend(acciones);
-            form.append(contador, instruccion, siguientePasajero, cuerpoAsignacion);
+            form.append(contador, progresoAsignacion, instruccion, siguientePasajero, cuerpoAsignacion);
             mostrarHabitaciones();
-            async function guardarAsignaciones() {
+            async function guardarAsignaciones(opciones) {
+                opciones = opciones || {};
                 var plan = [];
-                for (var i = 0; i < seleccionadas.length; i++) {
-                    if (seleccionadas[i] > 0) {
-                        plan.push({ pasajeroId: pasajeros[i].id, habitacionId: seleccionadas[i] });
+                if (opciones.desdeAutomatico) {
+                    if (seleccionadas.length !== pasajeros.length ||
+                        seleccionadas.some(function (id) { return !(id > 0); })) {
+                        d.mostrarAviso("No se pudo completar la asignación automática. Revise las habitaciones y filtros.", "error");
+                        return;
+                    }
+                    for (var auto = 0; auto < pasajeros.length; auto++) {
+                        plan.push({ pasajeroId: pasajeros[auto].id, habitacionId: seleccionadas[auto] });
+                    }
+                } else {
+                    for (var i = 0; i < seleccionadas.length; i++) {
+                        if (seleccionadas[i] > 0) {
+                            plan.push({ pasajeroId: pasajeros[i].id, habitacionId: seleccionadas[i] });
+                        }
                     }
                 }
                 if (!plan.length) {
@@ -973,7 +1072,7 @@ export function crearSolicitud(d) {
                 }
                 var pendientes = pasajeros.length - seleccionadas.length;
                 var omitidos = seleccionadas.filter(function (id) { return id === 0; }).length;
-                if (pendientes > 0 || omitidos > 0) {
+                if (!opciones.desdeAutomatico && (pendientes > 0 || omitidos > 0)) {
                     var mensaje = "Se guardarán " + plan.length + " asignación(es).";
                     if (omitidos) mensaje += " " + omitidos + " pasajero(s) quedaron omitidos en este lote.";
                     if (pendientes) mensaje += " " + pendientes + " pasajero(s) no se procesaron en el panel.";
@@ -981,19 +1080,25 @@ export function crearSolicitud(d) {
                     if (!window.confirm(mensaje)) return;
                 }
                 form.querySelectorAll("button, input, select").forEach(function (control) { control.disabled = true; });
+                var etiquetaProgreso = opciones.desdeAutomatico ? "Asignación automática" : "Guardando asignaciones";
+                progreso.mostrar(plan.length, etiquetaProgreso);
                 var realizados = 0;
                 try {
                     for (var j = 0; j < plan.length; j++) {
+                        progreso.actualizar(realizados, plan.length);
                         await mid("asignar", {
                             solicitudId: detalle.id,
                             pasajeroId: plan[j].pasajeroId,
                             habitacionId: plan[j].habitacionId
                         });
                         realizados++;
+                        progreso.actualizar(realizados, plan.length);
                     }
                     d.mostrarAviso("Habitaciones asignadas: " + realizados + ".", "success");
                 } catch (ex) {
                     d.mostrarAviso("Asignaciones realizadas antes del error: " + realizados + ". " + ex.message, "error");
+                } finally {
+                    progreso.ocultar();
                 }
                 abrirDetalle(detalle.id);
             }
