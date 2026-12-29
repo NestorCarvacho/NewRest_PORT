@@ -58,6 +58,8 @@ public sealed record HabitacionDisponibleSolicitudDto(
     public bool EsPreasignada { get; init; }
 }
 
+public sealed record AsignacionHabitacionItemDto(int PasajeroId, int HabitacionId);
+
 public sealed record OpcionSolicitudDto(int Id, string Nombre);
 public sealed record SolicitanteCatalogoDto(int Id, string Nombre, string? Genero);
 public sealed record GrupoSolicitudDto(int Id, string Nombre, string? EmpresaNombre, int? TurnoId, int? UnidadNegocioId, string? Contrato);

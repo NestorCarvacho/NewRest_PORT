@@ -164,6 +164,31 @@ public class GestionSolicitudesTests
     }
 
     [Fact]
+    public async Task AsignarLoteCargaInventarioUnaVezYPersisteTodas()
+    {
+        _falso.Pasajeros =
+        [
+            new PasajeroSolicitudDto(9, 2, "Ana", null, null, null, null, null, null, null, null, null, "F"),
+            new PasajeroSolicitudDto(10, 2, "Luis", null, null, null, null, null, null, null, null, null, "M")
+        ];
+        _falso.HabitacionesDisponibles =
+        [
+            new(1, "P", 1, "M", 10, "101", 4, "MIXTO", null, null, 0, 0, 4)
+        ];
+        _falso.ReiniciarContadoresConsulta();
+        var items = new[]
+        {
+            new AsignacionHabitacionItemDto(9, 10),
+            new AsignacionHabitacionItemDto(10, 10)
+        };
+        var total = await Caso.AsignarHabitacionesLoteAsync(42, items, 2, 3, 7, CancellationToken.None);
+        Assert.Equal(2, total);
+        Assert.Equal(1, _falso.LecturasPasajeros);
+        Assert.Equal(1, _falso.LecturasHabitaciones);
+        Assert.Equal(2, _falso.Asignaciones.Count);
+    }
+
+    [Fact]
     public async Task AsignacionValidaIdentificadoresYTransmiteAlcance()
     {
         _falso.Pasajeros = [new PasajeroSolicitudDto(9, 2, "Ana", null, null, null, null, null, null, null, null, null, "F")];
@@ -241,7 +266,16 @@ public class GestionSolicitudesTests
         public GuardarPasajeroSolicitudDto? PasajeroGuardado { get; private set; }
         public (int, int, int, int) Generacion { get; private set; }
         public (int, int, int, int, int, int) Asignacion { get; private set; }
+        public List<(int, int, int, int, int, int)> Asignaciones { get; } = [];
+        public int LecturasPasajeros { get; private set; }
+        public int LecturasHabitaciones { get; private set; }
         public (int, int, int, int, int) Desasignacion { get; private set; }
+
+        public void ReiniciarContadoresConsulta()
+        {
+            LecturasPasajeros = 0;
+            LecturasHabitaciones = 0;
+        }
         public List<FilaCargaPasajeroDto> FilasCargadas { get; } = [];
         public (int, int, int, int)? PeriodoImportacion { get; private set; }
 
@@ -271,6 +305,7 @@ public class GestionSolicitudesTests
             int id, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken)
         {
             ListadoPasajeros = (id, empresaMandanteId, campamentoId);
+            LecturasPasajeros++;
             return Task.FromResult(Pasajeros);
         }
 
@@ -279,8 +314,11 @@ public class GestionSolicitudesTests
             Task.FromResult(PasajeroResueltoEnGrupo);
 
         public Task<IReadOnlyList<HabitacionDisponibleSolicitudDto>> HabitacionesDisponiblesAsync(
-            int id, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken) =>
-            Task.FromResult(HabitacionesDisponibles);
+            int id, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken)
+        {
+            LecturasHabitaciones++;
+            return Task.FromResult(HabitacionesDisponibles);
+        }
 
         public Task<CatalogoSolicitudDto> CatalogoAsync(
             int empresaMandanteId, int campamentoId, int grupoId, CancellationToken cancellationToken) =>
@@ -330,6 +368,7 @@ public class GestionSolicitudesTests
         public Task AsignarHabitacionAsync(int id, int pasajero, int habitacion, int empresa, int campamento, int usuario, CancellationToken cancellationToken)
         {
             Asignacion = (id, pasajero, habitacion, empresa, campamento, usuario);
+            Asignaciones.Add(Asignacion);
             return Task.CompletedTask;
         }
 

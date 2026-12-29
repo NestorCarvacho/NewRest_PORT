@@ -249,32 +249,65 @@ public sealed class GestionSolicitudes(IConsultaSolicitudAlojamiento consulta, I
 
     public async Task AsignarHabitacionAsync(int id, int pasajeroId, int habitacionId, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken)
     {
+        _ = await AsignarHabitacionesLoteAsync(
+            id, [new AsignacionHabitacionItemDto(pasajeroId, habitacionId)],
+            empresaMandanteId, campamentoId, usuarioId, cancellationToken);
+    }
+
+    public async Task<int> AsignarHabitacionesLoteAsync(
+        int id,
+        IReadOnlyList<AsignacionHabitacionItemDto> asignaciones,
+        int empresaMandanteId,
+        int campamentoId,
+        int usuarioId,
+        CancellationToken cancellationToken)
+    {
         await ExigirSolicitudDelCampamentoAsync(id, empresaMandanteId, campamentoId, cancellationToken);
-        if (pasajeroId <= 0 || habitacionId <= 0 || usuarioId <= 0)
+        if (usuarioId <= 0)
             throw new ArgumentException("Indique un pasajero y una habitación válidos.");
+        if (asignaciones.Count == 0)
+            throw new ArgumentException("Indique al menos una asignación.");
 
         var pasajeros = await consulta.ListarPasajerosAsync(id, empresaMandanteId, campamentoId, cancellationToken);
-        var pasajero = pasajeros.FirstOrDefault(p => p.Id == pasajeroId)
-            ?? throw new ArgumentException("El pasajero no pertenece a la solicitud.");
+        var pasajerosPorId = pasajeros.ToDictionary(p => p.Id);
         var habitaciones = await consulta.HabitacionesDisponiblesAsync(id, empresaMandanteId, campamentoId, cancellationToken);
-        var habitacion = habitaciones.FirstOrDefault(h => h.HabitacionId == habitacionId);
-        if (habitacion is null)
+        var habitacionesPorId = habitaciones.ToDictionary(h => h.HabitacionId);
+
+        var realizados = 0;
+        foreach (var item in asignaciones)
+        {
+            if (item.PasajeroId <= 0 || item.HabitacionId <= 0)
+                throw new ArgumentException("Indique un pasajero y una habitación válidos.");
+            if (!pasajerosPorId.TryGetValue(item.PasajeroId, out var pasajero))
+                throw new ArgumentException("El pasajero no pertenece a la solicitud.");
+            ExigirHabitacionAsignable(pasajero, item.HabitacionId, habitacionesPorId);
+            await comando.AsignarHabitacionAsync(
+                id, item.PasajeroId, item.HabitacionId, empresaMandanteId, campamentoId, usuarioId, cancellationToken);
+            realizados++;
+        }
+
+        return realizados;
+    }
+
+    private static void ExigirHabitacionAsignable(
+        PasajeroSolicitudDto pasajero,
+        int habitacionId,
+        IReadOnlyDictionary<int, HabitacionDisponibleSolicitudDto> habitacionesPorId)
+    {
+        if (!habitacionesPorId.TryGetValue(habitacionId, out var habitacion))
         {
             if (!ReglasSolicitudAsignacion.EximeListadoDisponibles(pasajero.UsuarioPasajeroId, habitacionId))
                 throw new ArgumentException("La habitación no está disponible para esta solicitud o no tiene camas disponibles.");
-        }
-        else
-        {
-            var referencia = string.IsNullOrWhiteSpace(pasajero.NombrePasajero)
-                ? pasajero.Rut
-                : pasajero.NombrePasajero;
-            var mensajeGenero = ReglasSolicitudHabitacion.MensajeAsignacionIncompatible(
-                pasajero.Genero, habitacion.Sexo, referencia);
-            if (mensajeGenero is not null)
-                throw new ArgumentException(mensajeGenero);
+            return;
         }
 
-        await comando.AsignarHabitacionAsync(id, pasajeroId, habitacionId, empresaMandanteId, campamentoId, usuarioId, cancellationToken);
+        var referencia = string.IsNullOrWhiteSpace(pasajero.NombrePasajero)
+            ? pasajero.Rut
+            : pasajero.NombrePasajero;
+        var mensajeGenero = ReglasSolicitudHabitacion.MensajeAsignacionIncompatible(
+            pasajero.Genero, habitacion.Sexo, referencia);
+        if (mensajeGenero is not null)
+            throw new ArgumentException(mensajeGenero);
     }
 
     public async Task DesasignarHabitacionAsync(int id, int pasajeroId, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken)

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using SGH.Application.Sesion;
 using SGH.Application.Solicitud.DTOs;
 using SGH.Application.Solicitud.Interfaces;
@@ -25,6 +26,7 @@ public sealed class MidSolicitudes(IGestionSolicitudes gestion, INotificadorSoli
         Accion("pasajerorut", "Pasajero por RUT", "dbo.he_sp_solicitud_cargar_pasajero", "Alta o vinculación por RUT y agrega a la solicitud."),
         Accion("eliminar", "Eliminar pasajero", "dbo.he_sp_solicitud_eliminar_pasajero", "Quita un pasajero."),
         Accion("asignar", "Asignar", "dbo.he_sp_solicitud_asignar_habitacion", "Asigna una habitación."),
+        Accion("asignarlote", "Asignar lote", "dbo.he_sp_solicitud_asignar_habitacion", "Asigna varias habitaciones en una sola petición."),
         Accion("desasignar", "Desasignar", "dbo.he_sp_solicitud_desasignar_habitacion", "Quita la habitación preasignada."),
         Accion("generar", "Generar reservas", "dbo.he_sp_solicitud_generar_reservas", "Genera las reservas de la solicitud."),
         Accion("notificar", "Notificar", "correo", "Reenvía el correo de reservas generadas."),
@@ -54,6 +56,7 @@ public sealed class MidSolicitudes(IGestionSolicitudes gestion, INotificadorSoli
             "pasajerorut" => await PasajeroRutAsync(filtro, sesion, cancellationToken),
             "eliminar" => await EliminarAsync(filtro, sesion, cancellationToken),
             "asignar" => await AsignarAsync(filtro, sesion, cancellationToken),
+            "asignarlote" => await AsignarLoteAsync(filtro, sesion, cancellationToken),
             "desasignar" => await DesasignarAsync(filtro, sesion, cancellationToken),
             "generar" => await GenerarAsync(filtro, sesion, cancellationToken),
             "notificar" => await NotificarOpcionAsync(filtro, sesion, cancellationToken),
@@ -375,6 +378,40 @@ public sealed class MidSolicitudes(IGestionSolicitudes gestion, INotificadorSoli
             sesion.UsuarioId, cancellationToken);
         return EjecucionMid.Ok(new { listo = true });
     }
+
+    private async Task<EjecucionMid> AsignarLoteAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
+    {
+        var solicitudId = LecturaPeticion.Entero(filtro, "solicitudId");
+        var asignaciones = LeerAsignacionesLote(filtro);
+        if (asignaciones.Count == 0)
+            return EjecucionMid.Fallo(400, "Indique al menos una asignación en el arreglo asignaciones.");
+
+        var realizados = await gestion.AsignarHabitacionesLoteAsync(
+            solicitudId, asignaciones, sesion.EmpresaMandanteId, sesion.CampamentoId,
+            sesion.UsuarioId, cancellationToken);
+        return EjecucionMid.Ok(new { realizados });
+    }
+
+    private static List<AsignacionHabitacionItemDto> LeerAsignacionesLote(FiltroPeticion filtro)
+    {
+        var lista = LecturaPeticion.Lista(filtro, "asignaciones");
+        if (lista is null)
+            return [];
+
+        var items = new List<AsignacionHabitacionItemDto>();
+        foreach (var elemento in lista.Value.EnumerateArray())
+        {
+            var pasajeroId = EnteroEn(elemento, "pasajeroId");
+            var habitacionId = EnteroEn(elemento, "habitacionId");
+            if (pasajeroId > 0 && habitacionId > 0)
+                items.Add(new AsignacionHabitacionItemDto(pasajeroId, habitacionId));
+        }
+
+        return items;
+    }
+
+    private static int EnteroEn(JsonElement item, string nombre) =>
+        item.TryGetProperty(nombre, out var valor) && valor.TryGetInt32(out var numero) ? numero : 0;
 
     /// <summary>
     /// Desasigna una habitación de un pasajero en una solicitud específica.
