@@ -69,10 +69,10 @@
             </div>
         </div>
         @await Component.InvokeAsync("MenuPerfil")
+        <div class="solapas" id="solapas" hidden></div>
     </header>
 
     <main class="contenido">
-        <div class="solapas" id="solapas" hidden></div>
         <div id="vista-inicial" class="vista-inicial">
             @RenderBody()
         </div>

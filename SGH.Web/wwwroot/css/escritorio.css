@@ -10,9 +10,10 @@
   --green: #2f3b23;
   --teal: #2ca19c;
   --alto-navbar: 56px;
-  --alto-menu: 44px;
-  --alto-cromo-borde: -2.5%;
-  --alto-cromo: calc(var(--alto-navbar) + var(--alto-menu) + var(--alto-cromo-borde));
+  --alto-menu: 40px;
+  --alto-cromo-base: calc(var(--alto-navbar) + var(--alto-menu));
+  --alto-fila-solapas: 2.375rem;
+  --alto-cromo: var(--alto-cromo-base);
 }
 
 [hidden] {
@@ -33,6 +34,8 @@ body.app-body {
   right: 0;
   left: 0;
   z-index: 40;
+  display: flex;
+  flex-direction: column;
   background: var(--white);
   border-bottom: 1px solid var(--blizzard);
 }
@@ -48,7 +51,7 @@ body.app-body {
 
 .navbar-app {
   position: relative;
-  z-index: 3;
+  z-index: 6;
   height: var(--alto-navbar);
   justify-content: space-between;
 }
@@ -97,7 +100,7 @@ body.app-body {
   top: calc(100% + 0.35rem);
   right: 0;
   left: 0;
-  z-index: 5;
+  z-index: 10;
   margin: 0;
   padding: 0.35rem;
   list-style: none;
@@ -177,7 +180,7 @@ body.app-body {
   position: absolute;
   top: calc(100% + 0.4rem);
   right: 0;
-  z-index: 4;
+  z-index: 10;
   width: 16rem;
   padding: 0.85rem;
   border: 1px solid var(--blizzard);
@@ -219,7 +222,7 @@ body.app-body {
 
 .menu-app {
   position: relative;
-  z-index: 1;
+  z-index: 5;
   height: var(--alto-menu);
   justify-content: space-between;
   border-top: 1px solid color-mix(in srgb, var(--blizzard) 72%, transparent);
@@ -247,7 +250,7 @@ body.app-body {
   position: absolute;
   top: 100%;
   left: 0;
-  z-index: 6;
+  z-index: 10;
   display: none;
   padding-top: 0.45rem;
 }
@@ -512,20 +515,32 @@ body.menu-lateral-abierto {
 }
 
 .contenido {
-  padding-top: var(--alto-cromo);
+  padding-top: calc(var(--alto-cromo-base) + 1px);
   min-height: 100vh;
 }
 
+.app-cromo:has(#solapas:not([hidden])) + .contenido {
+  padding-top: calc(var(--alto-cromo-base) + var(--alto-fila-solapas) + 1px);
+}
+
+.solapas:not([hidden]) {
+  min-height: var(--alto-fila-solapas);
+  box-sizing: border-box;
+}
+
 .solapas {
-  position: sticky;
-  top: var(--alto-cromo);
-  z-index: 35;
+  position: relative;
+  z-index: 1;
   display: flex;
+  flex-shrink: 0;
+  align-items: flex-end;
   gap: 0.25rem;
   overflow-x: auto;
-  padding: 0.28rem 0.75rem 0;
+  margin: 0;
+  padding: 0.2rem 0.75rem 0;
   background: var(--white);
-  border-bottom: 1px solid color-mix(in srgb, var(--blizzard) 80%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--blizzard) 72%, transparent);
+  border-bottom: 0;
 }
 
 .solapa {
@@ -533,7 +548,7 @@ body.menu-lateral-abierto {
   align-items: center;
   gap: 0.35rem;
   max-width: 14rem;
-  padding: 0.32rem 0.45rem 0.3rem 0.7rem;
+  padding: 0.4rem 0.45rem 0.4rem 0.7rem;
   border: 1px solid transparent;
   border-bottom: 0;
   border-radius: 0.55rem 0.55rem 0 0;
