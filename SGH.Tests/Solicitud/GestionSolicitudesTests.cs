@@ -97,7 +97,10 @@ public class GestionSolicitudesTests
         await Assert.ThrowsAsync<ArgumentException>(() => Caso.EliminarPasajerosEnLoteAsync(42, [], 2, 3, CancellationToken.None));
         Assert.Equal(2, await Caso.EliminarPasajerosEnLoteAsync(42, [9, 10], 2, 3, CancellationToken.None));
         Assert.Equal((42, 2, 3, 7, 3), _falso.Cupos);
-        Assert.Equal((42, [9, 10], 2, 3), _falso.PasajerosEliminados);
+        Assert.Equal(42, _falso.PasajerosEliminados.SolicitudId);
+        Assert.Equal([9, 10], _falso.PasajerosEliminados.PasajeroIds);
+        Assert.Equal(2, _falso.PasajerosEliminados.Empresa);
+        Assert.Equal(3, _falso.PasajerosEliminados.Campamento);
     }
 
     [Fact]
