@@ -882,6 +882,81 @@ export function crearSolicitud(d) {
             function referenciaPasajero(pasajero) {
                 return pasajero.nombrePasajero || pasajero.rut || ("cupo " + pasajero.id);
             }
+            function clonarOcupacion(ocupacion) {
+                return new Map(ocupacion);
+            }
+            function reservarCamaPlanificacion(ocupacion, habitacionId, pasajero) {
+                var habitacion = habitacionesPorId.get(habitacionId);
+                if (!habitacion) return false;
+                var usadas = ocupacion.get(habitacionId) || 0;
+                if (usadas >= habitacion.cantidadCamasDisponibles) return false;
+                if (!sexoCompatiblePasajero(pasajero.genero, habitacion.sexo)) return false;
+                ocupacion.set(habitacionId, usadas + 1);
+                return true;
+            }
+            function ocupacionFueraDelLote() {
+                var ocupacion = new Map();
+                (todosPasajeros || []).forEach(function (pasajero) {
+                    if (!pasajero.habitacionId || idsLote.has(pasajero.id)) return;
+                    var id = pasajero.habitacionId;
+                    ocupacion.set(id, (ocupacion.get(id) || 0) + 1);
+                });
+                return ocupacion;
+            }
+            function candidatosHabitacionOrdenados(pasajero) {
+                return habitaciones.slice().sort(function (a, b) {
+                    var origen = prioridadOrigenHabitacion(a) - prioridadOrigenHabitacion(b);
+                    if (origen !== 0) return origen;
+                    return prioridadHabitacionParaPasajero(a, pasajero.genero) -
+                        prioridadHabitacionParaPasajero(b, pasajero.genero) ||
+                        a.habitacionId - b.habitacionId;
+                });
+            }
+            function elegirHabitacionAutomatica(pasajero, ocupacion, habitacionesUsadasEnLote) {
+                var candidatos = [];
+                function probar(id) {
+                    if (candidatos.indexOf(id) >= 0) return;
+                    if (!habitacionesPorId.has(id)) return;
+                    var prueba = clonarOcupacion(ocupacion);
+                    if (reservarCamaPlanificacion(prueba, id, pasajero)) candidatos.push(id);
+                }
+                if (Number(pasajero.habitacionId) > 0) probar(pasajero.habitacionId);
+                habitacionesUsadasEnLote.forEach(probar);
+                candidatosHabitacionOrdenados(pasajero).forEach(function (h) { probar(h.habitacionId); });
+                return candidatos.length ? candidatos[0] : 0;
+            }
+            function asignarAutomaticamente() {
+                var propuesta = seleccionadas.slice();
+                var ocupacion = calcularOcupacion(propuesta);
+                if (!ocupacion) {
+                    d.mostrarAviso("Las asignaciones actuales no son válidas. Ajuste las cantidades o cancele.", "error");
+                    return;
+                }
+                var habitacionesUsadas = new Set(propuesta.filter(function (id) { return id > 0; }));
+                while (propuesta.length < pasajeros.length) {
+                    var pasajero = pasajeros[propuesta.length];
+                    var habitacionId = elegirHabitacionAutomatica(pasajero, ocupacion, habitacionesUsadas);
+                    if (habitacionId > 0) {
+                        reservarCamaPlanificacion(ocupacion, habitacionId, pasajero);
+                        habitacionesUsadas.add(habitacionId);
+                    }
+                    propuesta.push(habitacionId);
+                }
+                seleccionadas = propuesta;
+                mostrarHabitaciones();
+                var asignadosNuevos = propuesta.filter(function (id) { return id > 0; }).length;
+                var sinCama = propuesta.filter(function (id) { return !id; }).length;
+                if (!asignadosNuevos) {
+                    d.mostrarAviso("No se pudo asignar ningún pasajero con las habitaciones disponibles.", "error");
+                    return;
+                }
+                if (sinCama) {
+                    d.mostrarAviso(
+                        "Asignación automática parcial: " + asignadosNuevos + " con cama, "
+                        + sinCama + " sin habitación. Revise el resumen y confirme al guardar.", "warning");
+                }
+                guardarAsignaciones();
+            }
             function actualizarResumen() {
                 var asignados = seleccionadas.filter(function (id) { return id > 0; }).length;
                 var omitidos = seleccionadas.filter(function (id) { return id === 0; }).length;
@@ -1052,9 +1127,16 @@ export function crearSolicitud(d) {
             asignar.type = "submit";
             asignar.className = "boton-primario";
             asignar.textContent = "Asignar";
+            var automatico = boton("Asignar automático", asignarAutomaticamente);
+            automatico.type = "button";
+            automatico.className = "boton-secundario";
+            automatico.title = "Completa el lote con habitaciones de la empresa disponibles, respetando género y preferencias.";
             var acciones = document.createElement("div");
             acciones.className = "solicitud-acciones";
-            acciones.append(boton("Cancelar", function () { abrirDetalle(detalle.id); }), asignar);
+            acciones.append(
+                boton("Cancelar", function () { abrirDetalle(detalle.id); }),
+                asignar,
+                automatico);
             var tituloAsignados = document.createElement("h3");
             tituloAsignados.textContent = "Pasajeros asignados";
             var cuerpoAsignacion = document.createElement("div");
