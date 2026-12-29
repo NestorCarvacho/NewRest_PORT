@@ -135,7 +135,7 @@ Copiá esta lista en el PR y tachá ítems al cerrarlos.
 | Login | `SGH.Web/Pages/Cuenta/Login.cshtml`, `Login.cshtml.cs`, `SGH.Application/Cuenta/UseCases/CompletarSesion.cs` |
 | Solicitud | `SGH.Web/wwwroot/js/modulos/solicitud.js`, `MidSolicitudes.cs` |
 | Reserva | `reserva.js`, `movimientos-reserva.js`, `MidReservas.cs`, `ReglasReserva.cs`, `OperacionesReserva.cs` |
-| Habitación | `habitacion.js`, `MidHabitaciones.cs`, `Pages/Habitacion/_ModuloHabitacionBanos.cshtml`, `20261120_habitacion.sql` |
+| Habitación | `habitacion.js`, `MidHabitaciones.cs`, `Pages/Habitacion/_ModuloHabitacionBanos.cshtml`, `Habitacion/Persistence/001_sp_habitacion.sql` (+ incrementales) |
 | Censo | `censo.js`, `censo-camas-*.js`, `Pages/Censo/_Listado.cshtml`, `MidCenso.cs` |
 | Selectores buscables | `SGH.Web/wwwroot/js/core/formularios.js` (`selector-buscable`) |
 

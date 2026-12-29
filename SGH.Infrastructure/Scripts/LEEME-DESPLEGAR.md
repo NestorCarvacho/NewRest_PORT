@@ -1,55 +1,47 @@
-# Despliegue SQL en un solo archivo (HOTELDB)
+# Persistencia SQL (HOTELDB)
 
-## Archivo
+La fuente de verdad son los scripts por módulo bajo `SGH.Infrastructure/**/Persistence/*.sql`.
+Cada carpeta documenta los procedimientos `he_sp_*` (y parches de esquema legado) de ese bounded context.
 
-`HOTELDB_desplegar_todo.sql` — concatena todos los scripts modulares de `SGH.Infrastructure/**/Persistence/` en el orden correcto (login → menú → censo → habitación → reserva → solicitud), incluyendo parches incrementales y turnos (T2 parcial).
+## Cómo actualizar una base existente
 
-## Cómo ejecutar
+No hay un script único de instalación nueva: las bases QA/producción ya tienen HOTELDB.
+Ante un cambio en la aplicación, ejecutá en SSMS (o `sqlcmd`) **solo los `.sql` del módulo tocado**,
+en orden numérico dentro de esa carpeta (`001_`, `002_`, …).
 
-**SSMS:** conectar a la instancia, `USE HOTELDB`, abrir `HOTELDB_desplegar_todo.sql` y ejecutar (F5).
-
-**sqlcmd:**
-
-```bash
-sqlcmd -S localhost -d HOTELDB -E -i SGH.Infrastructure/Scripts/HOTELDB_desplegar_todo.sql
-```
-
-Ajustá `-S`, autenticación (`-U`/`-P`) y nombre de base si no es `HOTELDB`.
-
-## Regenerar el archivo
-
-Tras cambiar cualquier `.sql` en `Persistence/`:
+Ejemplo (reserva):
 
 ```bash
-python3 tools/generar-hotldb-desplegar-todo.py
+sqlcmd -S localhost -d HOTELDB -E -i SGH.Infrastructure/Reserva/Persistence/003_sp_reserva_anular.sql
 ```
 
-Commiteá el `.sql` generado si querés que quien haga pull ejecute la versión actual sin correr Python.
+Los scripts usan `CREATE OR ALTER` cuando aplica; repetir la ejecución es seguro.
 
-## Qué no incluye
+## Módulos con scripts
 
-- `**/20261120_*.sql` (bundles equivalentes; redundantes con `001` + incrementales).
-- `001_sp_login_borrador.sql`
-- `Scripts/T2_investigacion_local.sql` (solo consultas de diagnóstico).
+| Carpeta | Alcance |
+|---------|---------|
+| `Cuenta/Persistence` | Login |
+| `Navegacion/Persistence` | Menú y entradas de configuración |
+| `Censo/Persistence` | Censo y QR |
+| `Habitacion/Persistence` | Habitaciones, baños, tipos de cama |
+| `Reserva/Persistence` | Reservas y turnos |
+| `Solicitud/Persistence` | Solicitudes y pasajeros |
+| `Empresa/Persistence` | Maestros empresa / organización |
+| `EstructuraFisica/Persistence` | Campamentos, pabellones, módulos |
+| `Seguridad/Persistence` | Perfiles y usuarios (admin) |
+| `Inventario/Persistence` | Inventario escritorio |
+| `Listas/Persistence` | Seeds de listas (p. ej. tipos empresa) |
 
-## Después del script
+`SGH.Infrastructure/Persistence/` solo contiene infraestructura .NET (`FabricaConexionSql.cs`), no scripts de despliegue.
 
-Recargar la aplicación. El catálogo de solicitud en el navegador puede cachearse ~5 minutos.
+## Diagnóstico (opcional)
 
-## Error al anular reserva finalizada (51025)
+- `T2_investigacion_local.sql` — consultas para turnos en entorno local.
+- `solicitud_diagnostico_habitacion_disponible.sql` — habitación disponible en solicitud.
 
-Si al pulsar **Anular reserva** en una fila **finalizada (F)** aparece  
-`(51025) La reserva ya está anulada o finalizada.`, la base aún tiene el procedimiento antiguo.
+No forman parte del contrato de la app; no ejecutarlos en producción salvo soporte.
 
-Ejecutar solo:
+## Después de aplicar SQL
 
-`PATCH_anular_reserva_finalizada_51025.sql`
-
-(o `Reserva/Persistence/003_sp_reserva_anular.sql`).
-
-La aplicación (.NET) ya permite anular **F**; el bloqueo venía del SQL legacy.
-
-## Catálogo habitación (historial reserva)
-
-Si el filtro solo lista oficinas, ejecutar  
-`PATCH_reserva_catalogo_habitaciones_historial.sql` (o el bundle completo).
+Recargar la aplicación. El catálogo de solicitud en el navegador puede cachearse unos minutos.
