@@ -996,10 +996,11 @@ export function crearSolicitud(d) {
                 }
                 if (sinCama) {
                     d.mostrarAviso(
-                        "Asignación automática parcial: " + asignadosNuevos + " con cama, "
-                        + sinCama + " sin habitación. Revise el resumen y confirme al guardar.", "warning");
+                        "No hay habitación compatible para " + sinCama + " pasajero(s) con los filtros actuales. "
+                        + "Ajuste pabellón, piso o asigne manualmente.", "error");
+                    return;
                 }
-                guardarAsignaciones();
+                guardarAsignaciones({ modoProgreso: "auto", omitirConfirmacion: true });
             }
             function actualizarResumen() {
                 var asignados = seleccionadas.filter(function (id) { return id > 0; }).length;
@@ -1150,6 +1151,29 @@ export function crearSolicitud(d) {
             var contador = document.createElement("p");
             contador.className = "habitaciones-contador";
             contador.setAttribute("aria-live", "polite");
+            var progresoAsignacion = document.createElement("div");
+            progresoAsignacion.className = "asignacion-progreso";
+            progresoAsignacion.hidden = true;
+            var progresoAsignacionEtiqueta = document.createElement("p");
+            progresoAsignacionEtiqueta.className = "asignacion-progreso-etiqueta";
+            var progresoAsignacionBarra = document.createElement("div");
+            progresoAsignacionBarra.className = "asignacion-progreso-barra";
+            progresoAsignacionBarra.setAttribute("role", "progressbar");
+            progresoAsignacionBarra.setAttribute("aria-valuemin", "0");
+            progresoAsignacionBarra.setAttribute("aria-valuemax", "100");
+            var progresoAsignacionRelleno = document.createElement("div");
+            progresoAsignacionRelleno.className = "asignacion-progreso-relleno";
+            progresoAsignacionBarra.append(progresoAsignacionRelleno);
+            progresoAsignacion.append(progresoAsignacionEtiqueta, progresoAsignacionBarra);
+            function actualizarProgresoAsignacion(actual, total, modo) {
+                var valor = total > 0 ? Math.round((actual / total) * 100) : 0;
+                progresoAsignacion.hidden = false;
+                var prefijo = modo === "auto" ? "Asignación automática: " : "Guardando asignaciones: ";
+                progresoAsignacionEtiqueta.textContent = prefijo + actual + " de " + total;
+                progresoAsignacionRelleno.style.width = valor + "%";
+                progresoAsignacionBarra.setAttribute("aria-valuenow", String(valor));
+                progresoAsignacionBarra.setAttribute("aria-valuetext", valor + "%");
+            }
             var instruccion = document.createElement("p");
             instruccion.className = "habitaciones-instruccion";
             instruccion.textContent =
@@ -1201,9 +1225,11 @@ export function crearSolicitud(d) {
             columnaAsignados.append(tituloAsignados, resumenSeleccion);
             cuerpoAsignacion.append(columnaHabitaciones, columnaAsignados);
             form.prepend(acciones);
-            form.append(contador, instruccion, siguientePasajero, crearPasajeroBtn, cuerpoAsignacion);
+            form.append(contador, progresoAsignacion, instruccion, siguientePasajero, crearPasajeroBtn, cuerpoAsignacion);
             mostrarHabitaciones();
-            async function guardarAsignaciones() {
+            async function guardarAsignaciones(opciones) {
+                opciones = opciones || {};
+                var modoProgreso = opciones.modoProgreso === "auto" ? "auto" : "manual";
                 var plan = [];
                 for (var i = 0; i < seleccionadas.length; i++) {
                     if (seleccionadas[i] > 0) {
@@ -1216,7 +1242,7 @@ export function crearSolicitud(d) {
                 }
                 var pendientes = pasajeros.length - seleccionadas.length;
                 var omitidos = seleccionadas.filter(function (id) { return id === 0; }).length;
-                if (pendientes > 0 || omitidos > 0) {
+                if (!opciones.omitirConfirmacion && (pendientes > 0 || omitidos > 0)) {
                     var mensaje = "Se guardarán " + plan.length + " asignación(es).";
                     if (omitidos) mensaje += " " + omitidos + " pasajero(s) quedaron omitidos en este lote.";
                     if (pendientes) mensaje += " " + pendientes + " pasajero(s) no se procesaron en el panel.";
@@ -1225,21 +1251,27 @@ export function crearSolicitud(d) {
                 }
                 form.querySelectorAll("button, input, select").forEach(function (control) { control.disabled = true; });
                 var textoGuardar = asignar.textContent;
-                asignar.textContent = "Guardando " + plan.length + "…";
+                asignar.textContent = "Guardando…";
                 var realizados = 0;
                 try {
-                    var respuesta = await mid("asignarlote", {
-                        solicitudId: detalle.id,
-                        asignaciones: plan
-                    });
-                    realizados = (respuesta && respuesta.realizados) || plan.length;
+                    for (var j = 0; j < plan.length; j++) {
+                        actualizarProgresoAsignacion(j, plan.length, modoProgreso);
+                        await mid("asignar", {
+                            solicitudId: detalle.id,
+                            pasajeroId: plan[j].pasajeroId,
+                            habitacionId: plan[j].habitacionId
+                        });
+                        realizados++;
+                        actualizarProgresoAsignacion(realizados, plan.length, modoProgreso);
+                    }
                     d.mostrarAviso("Habitaciones asignadas: " + realizados + ".", "success");
+                    abrirDetalle(detalle.id);
                 } catch (ex) {
                     d.mostrarAviso(ex.message || "No se pudieron guardar las asignaciones.", "error");
+                    form.querySelectorAll("button, input, select").forEach(function (control) { control.disabled = false; });
                 } finally {
                     asignar.textContent = textoGuardar;
                 }
-                abrirDetalle(detalle.id);
             }
             form.addEventListener("submit", function (e) {
                 e.preventDefault();
@@ -1345,7 +1377,6 @@ export function crearSolicitud(d) {
             resultado.replaceChildren();
             actualizarProgreso(0, "Subiendo planilla…");
             var leerUrl = "/Solicitud/LeerPlanillaPasajeros";
-            var tamanoLote = 8;
             enviarArchivoProgreso(leerUrl, archivo.files[0], {}, {
                 onUploadProgress: function (fraccion) {
                     actualizarProgreso(fraccion * 35, "Subiendo planilla…");
@@ -1360,29 +1391,15 @@ export function crearSolicitud(d) {
                     return filasPlanilla;
                 });
             }).then(function (filasPlanilla) {
-                var acumulado = [];
-                var indice = 0;
-                function siguienteLote() {
-                    if (indice >= filasPlanilla.length) return Promise.resolve(acumulado);
-                    var lote = filasPlanilla.slice(indice, indice + tamanoLote);
-                    indice += lote.length;
-                    var base = 40 + ((indice - lote.length) / filasPlanilla.length) * 55;
-                    var tope = 40 + (indice / filasPlanilla.length) * 55;
-                    actualizarProgreso(base, "Importando filas " + (indice - lote.length + 1) + "–" + indice + " de " + filasPlanilla.length + "…");
-                    return mid("cargarfilas", {
-                        id: detalle.id,
-                        prepararPeriodo: "0",
-                        filas: lote
-                    }).then(function (resp) {
-                        var filasResp = (resp && resp.filas) ? resp.filas : [];
-                        filasResp.forEach(function (f) { acumulado.push(f); });
-                        actualizarProgreso(tope, "Importando filas " + Math.min(indice, filasPlanilla.length) + " de " + filasPlanilla.length + "…");
-                        return siguienteLote();
-                    });
-                }
-                return siguienteLote().then(function (todas) {
+                actualizarProgreso(45, "Procesando " + filasPlanilla.length + " filas…");
+                return mid("cargarfilas", {
+                    id: detalle.id,
+                    prepararPeriodo: "0",
+                    filas: filasPlanilla
+                }).then(function (resp) {
                     actualizarProgreso(100, "Importación finalizada.");
-                    return { filas: todas };
+                    var filasResp = (resp && resp.filas) ? resp.filas : [];
+                    return { filas: filasResp };
                 });
             }).then(function (datos) {
                 pintarResultadoImportacion(datos);

@@ -13,9 +13,40 @@ public sealed class ComandoSolicitudAlojamiento : IComandoSolicitudAlojamiento
             ("@CampamentoId", campamentoId), ("@UsuarioId", usuarioId));
 
     public async Task<ResultadoProcedimientoCargaDto> CargarPasajeroAsync(int solicitudId, int empresaMandanteId, int campamentoId,
-        int usuarioId, FilaCargaPasajeroDto fila, CancellationToken cancellationToken)
+        int usuarioId, FilaCargaPasajeroDto fila, CancellationToken cancellationToken, bool periodoYaAsegurado = false)
     {
+        var lista = await CargarPasajerosEnLoteAsync(
+            solicitudId, empresaMandanteId, campamentoId, usuarioId, [fila], periodoYaAsegurado, cancellationToken);
+        return lista[0];
+    }
+
+    public async Task<IReadOnlyList<ResultadoProcedimientoCargaDto>> CargarPasajerosEnLoteAsync(
+        int solicitudId, int empresaMandanteId, int campamentoId, int usuarioId,
+        IReadOnlyList<FilaCargaPasajeroDto> filas, bool periodoYaAsegurado, CancellationToken cancellationToken)
+    {
+        if (filas.Count == 0)
+            return [];
+
         var oDB = new AD_Global();
+        var resultados = new List<ResultadoProcedimientoCargaDto>(filas.Count);
+        try
+        {
+            foreach (var fila in filas)
+                resultados.Add(await EjecutarCargarPasajeroAsync(
+                    oDB, solicitudId, empresaMandanteId, campamentoId, usuarioId, fila, periodoYaAsegurado, cancellationToken));
+        }
+        finally
+        {
+            oDB.DBClose();
+        }
+
+        return resultados;
+    }
+
+    private static async Task<ResultadoProcedimientoCargaDto> EjecutarCargarPasajeroAsync(
+        AD_Global oDB, int solicitudId, int empresaMandanteId, int campamentoId, int usuarioId,
+        FilaCargaPasajeroDto fila, bool periodoYaAsegurado, CancellationToken cancellationToken)
+    {
         var oCRB = await AbrirAsync(oDB, "dbo.he_sp_solicitud_cargar_pasajero", cancellationToken);
         if (oCRB.Resultado)
         {
@@ -28,6 +59,7 @@ public sealed class ComandoSolicitudAlojamiento : IComandoSolicitudAlojamiento
             oCRB = oDB.AddParameter("@Nombres", fila.Nombres);
             oCRB = oDB.AddParameter("@Apellidos", fila.Apellidos);
             oCRB = oDB.AddParameter("@Genero", fila.Genero);
+            oCRB = oDB.AddParameter("@PeriodoYaAsegurado", periodoYaAsegurado ? 1 : 0);
             oCRB = oDB.AddParameter("@Ret", null, ParameterDirection.Output, SqlDbType.Int);
             oCRB = oDB.AddParameter("@Mensaje", null, ParameterDirection.Output, SqlDbType.VarChar, 1000);
         }
@@ -37,7 +69,6 @@ public sealed class ComandoSolicitudAlojamiento : IComandoSolicitudAlojamiento
 
         var codigo = oDB.LeerSalidaInt("@Ret");
         var mensaje = oDB.LeerSalidaString("@Mensaje");
-        oDB.DBClose();
         if (!oCRB.Resultado)
             throw new InvalidOperationException(oCRB.Mensaje);
         if (codigo is not int resultado)

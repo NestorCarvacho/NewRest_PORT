@@ -173,7 +173,9 @@ public sealed class GestionSolicitudes(IConsultaSolicitudAlojamiento consulta, I
         var pasajerosEnSolicitud = (await consulta.ListarPasajerosAsync(id, empresaMandanteId, campamentoId, cancellationToken))
             .Select(p => (p.Id, p.UsuarioPasajeroId, p.TipoIdentificador, p.Rut))
             .ToList();
-        var resultados = new List<ResultadoCargaPasajeroDto>();
+        var porNumeroFila = new Dictionary<int, ResultadoCargaPasajeroDto>();
+        var filasParaSql = new List<FilaCargaPasajeroDto>();
+        var numerosSql = new List<int>();
         foreach (var fila in filas)
         {
             var tipo = ReglasSolicitudIdentificador.NormalizarTipo(fila.TipoIdentificador);
@@ -182,14 +184,14 @@ public sealed class GestionSolicitudes(IConsultaSolicitudAlojamiento consulta, I
             var error = ValidarFilaCarga(fila, tipo, identificador, genero);
             if (error is not null)
             {
-                resultados.Add(new(fila.NumeroFila, false, error));
+                porNumeroFila[fila.NumeroFila] = new(fila.NumeroFila, false, error);
                 continue;
             }
             var duplicado = ReglasSolicitudIdentificador.MensajeSiIdentificadorYaEnSolicitud(
                 pasajerosEnSolicitud, 0, tipo, identificador);
             if (duplicado is not null)
             {
-                resultados.Add(new(fila.NumeroFila, false, duplicado));
+                porNumeroFila[fila.NumeroFila] = new(fila.NumeroFila, false, duplicado);
                 continue;
             }
             try
@@ -202,30 +204,46 @@ public sealed class GestionSolicitudes(IConsultaSolicitudAlojamiento consulta, I
                         pasajerosEnSolicitud.Select(p => (p.Id, p.UsuarioPasajeroId)), 0, existente);
                     if (yaEnSolicitud is not null)
                     {
-                        resultados.Add(new(fila.NumeroFila, false, yaEnSolicitud));
+                        porNumeroFila[fila.NumeroFila] = new(fila.NumeroFila, false, yaEnSolicitud);
                         continue;
                     }
                     await GuardarPasajeroAsync(new GuardarPasajeroSolicitudDto(
                         id, 0, existente, empresaMandanteId, campamentoId, usuarioId,
                         detalle.FechaCheckIn, detalle.FechaCheckOut, genero), cancellationToken);
-                    resultados.Add(new(fila.NumeroFila, true, "Pasajero existente vinculado a la solicitud."));
+                    porNumeroFila[fila.NumeroFila] = new(fila.NumeroFila, true, "Pasajero existente vinculado a la solicitud.");
                     pasajerosEnSolicitud.Add((0, existente, tipo, identificador));
                     continue;
                 }
             }
             catch (ArgumentException ex)
             {
-                resultados.Add(new(fila.NumeroFila, false, ex.Message));
+                porNumeroFila[fila.NumeroFila] = new(fila.NumeroFila, false, ex.Message);
                 continue;
             }
-            var resultado = await comando.CargarPasajeroAsync(id, empresaMandanteId, campamentoId, usuarioId,
-                fila with { TipoIdentificador = tipo, Identificador = identificador, Genero = genero }, cancellationToken);
-            resultados.Add(new(fila.NumeroFila, resultado.Procesada,
-                resultado.Mensaje ?? (resultado.Procesada ? "Procesada" : "El procedimiento rechazó la fila sin indicar el motivo.")));
-            if (resultado.Procesada)
-                pasajerosEnSolicitud.Add((0, 1, tipo, identificador));
+
+            numerosSql.Add(fila.NumeroFila);
+            filasParaSql.Add(fila with { TipoIdentificador = tipo, Identificador = identificador, Genero = genero });
         }
-        return resultados;
+
+        if (filasParaSql.Count > 0)
+        {
+            var salidasSql = await comando.CargarPasajerosEnLoteAsync(
+                id, empresaMandanteId, campamentoId, usuarioId, filasParaSql, periodoYaAsegurado: true, cancellationToken);
+            for (var i = 0; i < salidasSql.Count; i++)
+            {
+                var numero = numerosSql[i];
+                var resultado = salidasSql[i];
+                porNumeroFila[numero] = new(numero, resultado.Procesada,
+                    resultado.Mensaje ?? (resultado.Procesada ? "Procesada" : "El procedimiento rechazó la fila sin indicar el motivo."));
+                if (resultado.Procesada)
+                {
+                    var filaOk = filasParaSql[i];
+                    pasajerosEnSolicitud.Add((0, 1, filaOk.TipoIdentificador, filaOk.Identificador));
+                }
+            }
+        }
+
+        return filas.Select(f => porNumeroFila[f.NumeroFila]).ToList();
     }
 
     private static string? ValidarFilaCarga(FilaCargaPasajeroDto fila, string tipo, string identificador, string genero)

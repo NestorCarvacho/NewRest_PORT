@@ -8,6 +8,7 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_cargar_pasajero
     @Nombres varchar(100),
     @Apellidos varchar(100),
     @Genero varchar(10),
+    @PeriodoYaAsegurado bit = 0,
     @Ret int OUTPUT,
     @Mensaje varchar(1000) OUTPUT
 AS
@@ -24,12 +25,13 @@ BEGIN
     IF @Estado IN ('R', 'A')
         THROW 51043, 'No se pueden modificar los pasajeros de una solicitud reservada o anulada.', 1;
 
-    /* Fuera de la transacción: si el masivo rechaza la fila, el cierre no debe revertirse con ROLLBACK. */
-    EXEC dbo.he_sp_solicitud_asegurar_periodo
-        @SolicitudId = @SolicitudId,
-        @EmpresaMandanteId = @EmpresaMandanteId,
-        @CampamentoId = @CampamentoId,
-        @UsuarioId = @UsuarioId;
+    /* he_sp_solicitud_asegurar_periodo: una vez por importación en C# (@PeriodoYaAsegurado = 1). */
+    IF @PeriodoYaAsegurado = 0
+        EXEC dbo.he_sp_solicitud_asegurar_periodo
+            @SolicitudId = @SolicitudId,
+            @EmpresaMandanteId = @EmpresaMandanteId,
+            @CampamentoId = @CampamentoId,
+            @UsuarioId = @UsuarioId;
 
     EXEC dbo.he_sp_reserva_finalizar_checkout
         @EmpresaMandanteId = @EmpresaMandanteId,

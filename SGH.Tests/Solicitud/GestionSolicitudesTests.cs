@@ -353,10 +353,19 @@ public class GestionSolicitudesTests
         }
 
         public Task<ResultadoProcedimientoCargaDto> CargarPasajeroAsync(int id, int empresa, int campamento,
-            int usuario, FilaCargaPasajeroDto fila, CancellationToken cancellationToken)
+            int usuario, FilaCargaPasajeroDto fila, CancellationToken cancellationToken, bool periodoYaAsegurado = false)
         {
             FilasCargadas.Add(fila);
             return Task.FromResult(new ResultadoProcedimientoCargaDto(true, "OK"));
+        }
+
+        public Task<IReadOnlyList<ResultadoProcedimientoCargaDto>> CargarPasajerosEnLoteAsync(int id, int empresa, int campamento,
+            int usuario, IReadOnlyList<FilaCargaPasajeroDto> filas, bool periodoYaAsegurado, CancellationToken cancellationToken)
+        {
+            foreach (var fila in filas)
+                FilasCargadas.Add(fila);
+            var salidas = filas.Select(_ => new ResultadoProcedimientoCargaDto(true, "OK")).ToList();
+            return Task.FromResult<IReadOnlyList<ResultadoProcedimientoCargaDto>>(salidas);
         }
 
         public Task<int> GenerarReservasAsync(int id, int empresa, int campamento, int usuario, CancellationToken cancellationToken)

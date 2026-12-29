@@ -2011,6 +2011,34 @@ html:not([data-tema="claro"]) .habitaciones-instruccion {
   transition: width 0.25s ease;
 }
 
+.asignacion-progreso {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.35rem 0 0;
+}
+
+.asignacion-progreso-etiqueta {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--gray);
+}
+
+.asignacion-progreso-barra {
+  height: 0.65rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--blizzard);
+  border: 1px solid color-mix(in srgb, var(--blizzard) 70%, var(--gray) 30%);
+}
+
+.asignacion-progreso-relleno {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #8a4d12, #af6116);
+  transition: width 0.25s ease;
+}
+
 .importacion-resultado:empty {
   display: none;
 }
