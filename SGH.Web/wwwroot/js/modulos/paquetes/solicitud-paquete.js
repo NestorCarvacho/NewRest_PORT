@@ -6,6 +6,7 @@ export function instalarSolicitud(base) {
         pedir: base.pedir,
         enviar: base.enviar,
         enviarArchivo: base.api.enviarArchivo,
+        enviarArchivoConProgreso: base.api.enviarArchivoConProgreso,
         consulta: base.consulta,
         campo: base.campo,
         inicializarSelectores: base.inicializarSelectores,

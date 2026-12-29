@@ -82,6 +82,53 @@ export function crearApi() {
         });
     }
 
+    function enviarArchivoConProgreso(url, archivo, datos, callbacks) {
+        callbacks = callbacks || {};
+        return new Promise(function (resolver, rechazar) {
+            var cuerpo = new FormData();
+            cuerpo.append("archivo", archivo);
+            if (datos) {
+                Object.keys(datos).forEach(function (clave) { cuerpo.append(clave, datos[clave]); });
+            }
+            var xhr = new XMLHttpRequest();
+            xhr.open("POST", url);
+            xhr.setRequestHeader("RequestVerificationToken", token());
+            xhr.upload.addEventListener("progress", function (evento) {
+                if (evento.lengthComputable && typeof callbacks.onUploadProgress === "function") {
+                    callbacks.onUploadProgress(evento.loaded / evento.total);
+                }
+            });
+            xhr.addEventListener("load", function () {
+                var texto = xhr.responseText || "";
+                var cuerpoRespuesta = {};
+                if (texto) {
+                    try { cuerpoRespuesta = JSON.parse(texto); } catch (error) { cuerpoRespuesta = {}; }
+                }
+                if (cuerpoRespuesta && cuerpoRespuesta.registros && cuerpoRespuesta.registros.resultado === false) {
+                    rechazar(new Error(cuerpoRespuesta.registros.mensaje || "No se pudo completar la operación."));
+                    return;
+                }
+                if (cuerpoRespuesta && Object.prototype.hasOwnProperty.call(cuerpoRespuesta, "registros")) {
+                    cuerpoRespuesta = cuerpoRespuesta.registros;
+                }
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    resolver(cuerpoRespuesta);
+                    return;
+                }
+                rechazar(new Error((cuerpoRespuesta && cuerpoRespuesta.mensaje) || texto || "No se pudo completar la operación."));
+            });
+            xhr.addEventListener("error", function () {
+                rechazar(new TypeError("Error de red al enviar el archivo."));
+            });
+            xhr.addEventListener("abort", function () {
+                var error = new Error("Carga cancelada.");
+                error.name = "AbortError";
+                rechazar(error);
+            });
+            xhr.send(cuerpo);
+        });
+    }
+
     function consulta(parametros) {
         var partes = [];
         Object.keys(parametros).forEach(function (clave) {
@@ -91,5 +138,5 @@ export function crearApi() {
         return partes.length ? "&" + partes.join("&") : "";
     }
 
-    return { pedir: pedir, enviar: enviar, enviarArchivo: enviarArchivo, consulta: consulta };
+    return { pedir: pedir, enviar: enviar, enviarArchivo: enviarArchivo, enviarArchivoConProgreso: enviarArchivoConProgreso, consulta: consulta };
 }

@@ -903,11 +903,28 @@ export function crearSolicitud(d) {
                 });
                 return ocupacion;
             }
+            function coincideFiltrosFormulario(h) {
+                if (modulo.value && String(h.pabellonId) !== modulo.value) return false;
+                if (piso.value && String(h.moduloId) !== piso.value) return false;
+                var termino = normalizar(busqueda.value.trim());
+                if (termino && !normalizar(descripcionHabitacion(h)).includes(termino)) return false;
+                if (filtroGenero.value) {
+                    var g = normalizarCodigoSexo(filtroGenero.value);
+                    var hs = normalizarCodigoSexo(h.sexo) || "MIXTO";
+                    if (g !== hs) return false;
+                }
+                return true;
+            }
             var habitacionesOrdenadasPorGenero = new Map();
-            function candidatosHabitacionOrdenados(pasajero) {
-                var clave = normalizarCodigoSexo(pasajero.genero) || "_";
+            function indiceFiltrosAsignacion() {
+                return [modulo.value || "", piso.value || "", normalizar(busqueda.value.trim()),
+                    filtroGenero.value || "", soloCompatibles.checked ? "1" : "0"].join("|");
+            }
+            function candidatosHabitacionOrdenados(pasajero, base) {
+                var lista = base || habitaciones;
+                var clave = (normalizarCodigoSexo(pasajero.genero) || "_") + "@" + indiceFiltrosAsignacion() + "#" + lista.length;
                 if (!habitacionesOrdenadasPorGenero.has(clave)) {
-                    habitacionesOrdenadasPorGenero.set(clave, habitaciones.slice().sort(function (a, b) {
+                    habitacionesOrdenadasPorGenero.set(clave, lista.slice().sort(function (a, b) {
                         var origen = prioridadOrigenHabitacion(a) - prioridadOrigenHabitacion(b);
                         if (origen !== 0) return origen;
                         var prio = prioridadHabitacionParaPasajero(a, pasajero.genero) -
@@ -917,9 +934,20 @@ export function crearSolicitud(d) {
                 }
                 return habitacionesOrdenadasPorGenero.get(clave);
             }
+            function habitacionesElegiblesParaPasajero(pasajero, ocupacion) {
+                return habitaciones.filter(function (h) {
+                    if (!coincideFiltrosFormulario(h)) return false;
+                    if (soloCompatibles.checked &&
+                        !sexoCompatiblePasajero(pasajero.genero, h.sexo)) return false;
+                    if (camasDisponibles(h, ocupacion) < 1) return false;
+                    return true;
+                });
+            }
             function elegirHabitacionAutomatica(pasajero, ocupacion, habitacionesUsadasEnLote) {
+                var elegibles = habitacionesElegiblesParaPasajero(pasajero, ocupacion);
+                var idsElegibles = new Set(elegibles.map(function (h) { return h.habitacionId; }));
                 function intentar(id) {
-                    if (!habitacionesPorId.has(id)) return 0;
+                    if (!idsElegibles.has(id)) return 0;
                     var prueba = clonarOcupacion(ocupacion);
                     return reservarCamaPlanificacion(prueba, id, pasajero) ? id : 0;
                 }
@@ -934,7 +962,7 @@ export function crearSolicitud(d) {
                     if (reusada) return reusada;
                     siguienteUsada = usadas.next();
                 }
-                var ordenadas = candidatosHabitacionOrdenados(pasajero);
+                var ordenadas = candidatosHabitacionOrdenados(pasajero, elegibles);
                 for (var i = 0; i < ordenadas.length; i++) {
                     var elegida = intentar(ordenadas[i].habitacionId);
                     if (elegida) return elegida;
@@ -1024,18 +1052,10 @@ export function crearSolicitud(d) {
             function mostrarHabitaciones() {
                 lista.replaceChildren();
                 controlesHabitacion.clear();
-                var termino = normalizar(busqueda.value.trim());
                 var siguiente = pasajeros[seleccionadas.length];
                 var ocupacionListado = calcularOcupacion(seleccionadas);
                 var filtradas = habitaciones.filter(function (h) {
-                    if (modulo.value && String(h.pabellonId) !== modulo.value) return false;
-                    if (piso.value && String(h.moduloId) !== piso.value) return false;
-                    if (!normalizar(descripcionHabitacion(h)).includes(termino)) return false;
-                    if (filtroGenero.value) {
-                        var g = normalizarCodigoSexo(filtroGenero.value);
-                        var hs = normalizarCodigoSexo(h.sexo) || "MIXTO";
-                        if (g !== hs) return false;
-                    }
+                    if (!coincideFiltrosFormulario(h)) return false;
                     if (siguiente) {
                         if (!ocupacionListado) return false;
                         if (soloCompatibles.checked &&
@@ -1098,15 +1118,31 @@ export function crearSolicitud(d) {
                 });
                 actualizarResumen();
             }
+            function invalidarCacheOrdenAutomatico() {
+                habitacionesOrdenadasPorGenero.clear();
+            }
             modulo.addEventListener("change", function () {
+                invalidarCacheOrdenAutomatico();
                 var filtradas = habitaciones.filter(function (h) { return !modulo.value || String(h.pabellonId) === modulo.value; });
                 llenar(piso, opcionesUnicas(filtradas, "moduloId", "moduloName"));
                 mostrarHabitaciones();
             });
-            piso.addEventListener("change", mostrarHabitaciones);
-            filtroGenero.addEventListener("change", mostrarHabitaciones);
-            soloCompatibles.addEventListener("change", mostrarHabitaciones);
-            busqueda.addEventListener("input", mostrarHabitaciones);
+            piso.addEventListener("change", function () {
+                invalidarCacheOrdenAutomatico();
+                mostrarHabitaciones();
+            });
+            filtroGenero.addEventListener("change", function () {
+                invalidarCacheOrdenAutomatico();
+                mostrarHabitaciones();
+            });
+            soloCompatibles.addEventListener("change", function () {
+                invalidarCacheOrdenAutomatico();
+                mostrarHabitaciones();
+            });
+            busqueda.addEventListener("input", function () {
+                invalidarCacheOrdenAutomatico();
+                mostrarHabitaciones();
+            });
             busqueda.addEventListener("keydown", function (evento) {
                 if (evento.key === "Enter") evento.preventDefault();
             });
@@ -1146,7 +1182,7 @@ export function crearSolicitud(d) {
             var automatico = boton("Asignar automático", asignarAutomaticamente);
             automatico.type = "button";
             automatico.className = "boton-secundario";
-            automatico.title = "Completa el lote con habitaciones de la empresa disponibles, respetando género y preferencias.";
+            automatico.title = "Completa el lote usando los filtros del formulario (pabellón, piso, búsqueda, género y solo compatibles), con las mismas reglas de empresa y disponibilidad.";
             var acciones = document.createElement("div");
             acciones.className = "solicitud-acciones";
             acciones.append(
@@ -1226,64 +1262,136 @@ export function crearSolicitud(d) {
         var resultado = document.createElement("div");
         resultado.className = "importacion-resultado";
         resultado.setAttribute("aria-live", "polite");
+        var progreso = document.createElement("div");
+        progreso.className = "importacion-progreso";
+        progreso.hidden = true;
+        var progresoEtiqueta = document.createElement("p");
+        progresoEtiqueta.className = "importacion-progreso-etiqueta";
+        var progresoBarra = document.createElement("div");
+        progresoBarra.className = "importacion-progreso-barra";
+        progresoBarra.setAttribute("role", "progressbar");
+        progresoBarra.setAttribute("aria-valuemin", "0");
+        progresoBarra.setAttribute("aria-valuemax", "100");
+        var progresoRelleno = document.createElement("div");
+        progresoRelleno.className = "importacion-progreso-relleno";
+        progresoBarra.append(progresoRelleno);
+        progreso.append(progresoEtiqueta, progresoBarra);
+        function actualizarProgreso(porcentaje, texto) {
+            var valor = Math.max(0, Math.min(100, Math.round(porcentaje)));
+            progreso.hidden = false;
+            progresoEtiqueta.textContent = texto;
+            progresoRelleno.style.width = valor + "%";
+            progresoBarra.setAttribute("aria-valuenow", String(valor));
+            progresoBarra.setAttribute("aria-valuetext", valor + "%");
+        }
+        function pintarResultadoImportacion(datos) {
+            resultado.replaceChildren();
+            var filasResultado = datos.filas || [];
+            var rechazadas = filasResultado.filter(function (fila) { return !fila.procesada; });
+            var titulo = document.createElement("h3");
+            titulo.textContent = "Resultado de la importación";
+            var resumen = document.createElement("dl");
+            resumen.className = "importacion-resumen";
+            [
+                ["Total de filas", filasResultado.length],
+                ["Procesadas", filasResultado.length - rechazadas.length],
+                ["No procesadas", rechazadas.length]
+            ].forEach(function (dato) {
+                var tarjeta = document.createElement("div");
+                var etiqueta = document.createElement("dt");
+                var cantidad = document.createElement("dd");
+                etiqueta.textContent = dato[0];
+                cantidad.textContent = dato[1];
+                tarjeta.append(etiqueta, cantidad);
+                resumen.append(tarjeta);
+            });
+            resultado.append(titulo, resumen);
+            if (!rechazadas.length) {
+                var completo = document.createElement("p");
+                completo.className = "importacion-completa";
+                completo.textContent = "No hay filas pendientes de revisión.";
+                resultado.append(completo);
+                return;
+            }
+            d.mostrarAviso("Hay filas de la importación pendientes de revisión.", "error");
+            var subtitulo = document.createElement("h4");
+            subtitulo.textContent = "Detalle de filas no procesadas";
+            var lista = document.createElement("ol");
+            lista.className = "importacion-errores";
+            rechazadas.forEach(function (x) {
+                var item = document.createElement("li");
+                var fila = document.createElement("span");
+                fila.className = "importacion-fila";
+                fila.textContent = "Fila " + x.numeroFila;
+                var mensaje = document.createElement("span");
+                mensaje.textContent = x.mensaje;
+                item.append(fila, mensaje);
+                lista.append(item);
+            });
+            resultado.append(subtitulo, lista);
+        }
+        var enviarArchivoProgreso = d.enviarArchivoConProgreso || d.enviarArchivo;
         var importar = document.createElement("button");
         importar.type = "submit";
         importar.className = "boton-primario";
         importar.textContent = "Importar";
         form.prepend(aviso, plantilla);
-        form.append(importar, resultado, boton("Volver a la solicitud", function () { abrirDetalle(detalle.id); }));
+        form.append(importar, progreso, resultado, boton("Volver a la solicitud", function () { abrirDetalle(detalle.id); }));
         form.addEventListener("submit", function (e) {
             e.preventDefault();
             if (!form.reportValidity() || !window.confirm("La carga puede modificar usuarios existentes. ¿Desea continuar?")) return;
             importar.disabled = true;
+            archivo.disabled = true;
             resultado.replaceChildren();
-            d.enviarArchivo(ruta, archivo.files[0], { id: detalle.id }).then(function (datos) {
-                var rechazadas = datos.filas.filter(function (fila) { return !fila.procesada; });
-                var titulo = document.createElement("h3");
-                titulo.textContent = "Resultado de la importación";
-                var resumen = document.createElement("dl");
-                resumen.className = "importacion-resumen";
-                [
-                    ["Total de filas", datos.filas.length],
-                    ["Procesadas", datos.filas.length - rechazadas.length],
-                    ["No procesadas", rechazadas.length]
-                ].forEach(function (dato) {
-                    var tarjeta = document.createElement("div");
-                    var etiqueta = document.createElement("dt");
-                    var cantidad = document.createElement("dd");
-                    etiqueta.textContent = dato[0];
-                    cantidad.textContent = dato[1];
-                    tarjeta.append(etiqueta, cantidad);
-                    resumen.append(tarjeta);
-                });
-                resultado.append(titulo, resumen);
-                if (!rechazadas.length) {
-                    var completo = document.createElement("p");
-                    completo.className = "importacion-completa";
-                    completo.textContent = "No hay filas pendientes de revisión.";
-                    resultado.append(completo);
-                    return;
+            actualizarProgreso(0, "Subiendo planilla…");
+            var leerUrl = "/Solicitud/LeerPlanillaPasajeros";
+            var tamanoLote = 8;
+            enviarArchivoProgreso(leerUrl, archivo.files[0], {}, {
+                onUploadProgress: function (fraccion) {
+                    actualizarProgreso(fraccion * 35, "Subiendo planilla…");
                 }
-                d.mostrarAviso("Hay filas de la importación pendientes de revisión.", "error");
-                var subtitulo = document.createElement("h4");
-                subtitulo.textContent = "Detalle de filas no procesadas";
-                var lista = document.createElement("ol");
-                lista.className = "importacion-errores";
-                rechazadas.forEach(function (x) {
-                    var item = document.createElement("li");
-                    var fila = document.createElement("span");
-                    fila.className = "importacion-fila";
-                    fila.textContent = "Fila " + x.numeroFila;
-                    var mensaje = document.createElement("span");
-                    mensaje.textContent = x.mensaje;
-                    item.append(fila, mensaje);
-                    lista.append(item);
+            }).then(function (lectura) {
+                var filasPlanilla = lectura.filas || [];
+                if (!filasPlanilla.length) {
+                    throw new Error("La planilla no contiene filas para importar.");
+                }
+                actualizarProgreso(38, "Preparando solicitud…");
+                return mid("prepararimportacion", { id: detalle.id }).then(function () {
+                    return filasPlanilla;
                 });
-                resultado.append(subtitulo, lista);
+            }).then(function (filasPlanilla) {
+                var acumulado = [];
+                var indice = 0;
+                function siguienteLote() {
+                    if (indice >= filasPlanilla.length) return Promise.resolve(acumulado);
+                    var lote = filasPlanilla.slice(indice, indice + tamanoLote);
+                    indice += lote.length;
+                    var base = 40 + ((indice - lote.length) / filasPlanilla.length) * 55;
+                    var tope = 40 + (indice / filasPlanilla.length) * 55;
+                    actualizarProgreso(base, "Importando filas " + (indice - lote.length + 1) + "–" + indice + " de " + filasPlanilla.length + "…");
+                    return mid("cargarfilas", {
+                        id: detalle.id,
+                        prepararPeriodo: "0",
+                        filas: lote
+                    }).then(function (resp) {
+                        var filasResp = (resp && resp.filas) ? resp.filas : [];
+                        filasResp.forEach(function (f) { acumulado.push(f); });
+                        actualizarProgreso(tope, "Importando filas " + Math.min(indice, filasPlanilla.length) + " de " + filasPlanilla.length + "…");
+                        return siguienteLote();
+                    });
+                }
+                return siguienteLote().then(function (todas) {
+                    actualizarProgreso(100, "Importación finalizada.");
+                    return { filas: todas };
+                });
+            }).then(function (datos) {
+                pintarResultadoImportacion(datos);
             }).catch(function (ex) {
                 d.mostrarAviso(ex.message, "error");
-            })
-                .finally(function () { importar.disabled = false; });
+            }).finally(function () {
+                importar.disabled = false;
+                archivo.disabled = false;
+            });
         });
         d.abrirPanel("Importar pasajeros", form);
     }

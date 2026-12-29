@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SGH.Application.Mid;
 using SGH.Application.Sesion;
+using SGH.Application.Solicitud.Interfaces;
 using SGH.Web.Autorizacion;
 using SGH.Web.Cuenta;
 using SGH.Web.Mid;
@@ -9,7 +10,7 @@ using SGH.Web.Mid;
 namespace SGH.Web.Controllers;
 
 [Authorize(Policy = PoliticasAplicacion.GestionarReservas)]
-public sealed class SolicitudesController(MidSolicitudes mid, EjecutorPeticionMid ejecutor) : Controller
+public sealed class SolicitudesController(MidSolicitudes mid, EjecutorPeticionMid ejecutor, IPlanillaPasajeros planilla) : Controller
 {
     public const string MidRuta = "/Solicitud/Mid/MidSolicitudes.cs";
     private const string Modulo = "Solicitudes";
@@ -56,6 +57,49 @@ public sealed class SolicitudesController(MidSolicitudes mid, EjecutorPeticionMi
             async () => RespuestaDeMid.De(await mid.EjecutarAsync(filtro, SesionDesde(sesion), cancellationToken)),
             Modulo,
             filtro.Opcion,
+            sesion.UsuarioId,
+            cancellationToken);
+    }
+
+    [HttpPost("/Solicitud/LeerPlanillaPasajeros")]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> LeerPlanillaPasajeros(CancellationToken cancellationToken)
+    {
+        var archivo = Request.Form.Files["archivo"];
+        if (archivo is null || archivo.Length == 0
+            || !string.Equals(Path.GetExtension(archivo.FileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
+            return Task.FromResult(RespuestaDeMid.De(EjecucionMid.Fallo(400, "Seleccione una planilla .xlsx válida.")));
+
+        var sesion = LectorSesion.Leer(User);
+        return ejecutor.EjecutarAsync(
+            async () =>
+            {
+                await using var contenido = archivo.OpenReadStream();
+                IReadOnlyList<SGH.Application.Solicitud.DTOs.FilaCargaPasajeroDto> filas;
+                try
+                {
+                    filas = planilla.Leer(contenido);
+                }
+                catch (InvalidDataException ex)
+                {
+                    return RespuestaDeMid.De(EjecucionMid.Fallo(400, ex.Message));
+                }
+
+                return RespuestaDeMid.De(EjecucionMid.Ok(new
+                {
+                    filas = filas.Select(f => new
+                    {
+                        f.NumeroFila,
+                        f.Identificador,
+                        f.TipoIdentificador,
+                        f.Nombres,
+                        f.Apellidos,
+                        f.Genero
+                    })
+                }));
+            },
+            Modulo,
+            "leer_planilla_pasajeros",
             sesion.UsuarioId,
             cancellationToken);
     }

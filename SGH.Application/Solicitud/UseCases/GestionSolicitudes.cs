@@ -150,13 +150,24 @@ public sealed class GestionSolicitudes(IConsultaSolicitudAlojamiento consulta, I
             ? (string.IsNullOrWhiteSpace(pasajero.Rut) ? $"cupo {pasajero.Id}" : pasajero.Rut.Trim())
             : pasajero.NombrePasajero.Trim();
 
-    public async Task<IReadOnlyList<ResultadoCargaPasajeroDto>> CargarPasajerosAsync(
-        int id, int empresaMandanteId, int campamentoId, int usuarioId, IReadOnlyList<FilaCargaPasajeroDto> filas, CancellationToken cancellationToken)
+    public async Task PrepararImportacionPasajerosAsync(
+        int id, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken)
     {
         await ExigirSolicitudDelCampamentoAsync(id, empresaMandanteId, campamentoId, cancellationToken);
         if (usuarioId <= 0)
             throw new ArgumentException("Indique un usuario válido.");
         await comando.AsegurarPeriodoImportacionAsync(id, empresaMandanteId, campamentoId, usuarioId, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ResultadoCargaPasajeroDto>> CargarPasajerosAsync(
+        int id, int empresaMandanteId, int campamentoId, int usuarioId, IReadOnlyList<FilaCargaPasajeroDto> filas,
+        CancellationToken cancellationToken, bool prepararPeriodoImportacion = true)
+    {
+        await ExigirSolicitudDelCampamentoAsync(id, empresaMandanteId, campamentoId, cancellationToken);
+        if (usuarioId <= 0)
+            throw new ArgumentException("Indique un usuario válido.");
+        if (prepararPeriodoImportacion)
+            await comando.AsegurarPeriodoImportacionAsync(id, empresaMandanteId, campamentoId, usuarioId, cancellationToken);
         var detalle = await consulta.ObtenerAsync(id, empresaMandanteId, campamentoId, cancellationToken)
             ?? throw new ArgumentException(ReglasAlcance.RegistroAjenoCampamento);
         var pasajerosEnSolicitud = (await consulta.ListarPasajerosAsync(id, empresaMandanteId, campamentoId, cancellationToken))
