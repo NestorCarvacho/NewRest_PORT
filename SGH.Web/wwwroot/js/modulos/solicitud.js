@@ -1342,8 +1342,12 @@ export function crearSolicitud(d) {
         }
         function formatearEtaTotal(segundos) {
             if (!isFinite(segundos) || segundos <= 0) return "";
-            var texto = formatearEtaRestante(segundos).replace(" restantes", "");
-            return texto ? "Tiempo estimado " + texto.replace(/^~/, "~") : "";
+            var total = Math.ceil(segundos);
+            if (total < 60) return "Tiempo estimado total: ~" + total + " s";
+            var minutos = Math.floor(total / 60);
+            var sobra = total % 60;
+            if (sobra === 0) return "Tiempo estimado total: ~" + minutos + " min";
+            return "Tiempo estimado total: ~" + minutos + " min " + sobra + " s";
         }
         function detenerTemporizadorProgreso() {
             if (temporizadorProgresoImportacion !== null) {
