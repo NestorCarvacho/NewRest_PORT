@@ -25,6 +25,7 @@ public interface IComandoSolicitudAlojamiento
     Task AsignarHabitacionAsync(int solicitudId, int pasajeroId, int habitacionId, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken);
     Task DesasignarHabitacionAsync(int solicitudId, int pasajeroId, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken);
     Task EliminarPasajeroAsync(int solicitudId, int pasajeroId, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken);
+    Task EliminarPasajerosEnLoteAsync(int solicitudId, IReadOnlyList<int> pasajeroIds, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken);
     Task<int> GuardarAsync(DatosSolicitudDto solicitud, CancellationToken cancellationToken);
     Task AnularAsync(int id, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken);
 }

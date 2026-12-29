@@ -465,10 +465,8 @@ export function crearSolicitud(d) {
                 panel.querySelectorAll("button, input").forEach(function (control) { control.disabled = true; });
                 var realizados = 0;
                 try {
-                    for (var id of ids) {
-                        await mid("eliminar", { id: detalle.id, pasajeroId: id });
-                        realizados++;
-                    }
+                    var r = await mid("eliminarlote", { id: detalle.id, pasajeroIds: ids });
+                    realizados = (r && r.eliminados != null) ? Number(r.eliminados) : ids.length;
                     d.mostrarAviso("Pasajeros eliminados: " + realizados + ".", "success");
                 } catch (ex) {
                     d.mostrarAviso("Eliminados antes del error: " + realizados + ". " + ex.message, "error");

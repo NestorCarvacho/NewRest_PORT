@@ -94,8 +94,10 @@ public class GestionSolicitudesTests
         await Assert.ThrowsAsync<ArgumentException>(() => Caso.EliminarPasajeroAsync(42, 0, 2, 3, CancellationToken.None));
         await Caso.AgregarCuposAsync(42, 2, 3, 7, 3, CancellationToken.None);
         await Caso.EliminarPasajeroAsync(42, 9, 2, 3, CancellationToken.None);
+        await Assert.ThrowsAsync<ArgumentException>(() => Caso.EliminarPasajerosEnLoteAsync(42, [], 2, 3, CancellationToken.None));
+        Assert.Equal(2, await Caso.EliminarPasajerosEnLoteAsync(42, [9, 10], 2, 3, CancellationToken.None));
         Assert.Equal((42, 2, 3, 7, 3), _falso.Cupos);
-        Assert.Equal((42, 9, 2, 3), _falso.PasajeroEliminado);
+        Assert.Equal((42, [9, 10], 2, 3), _falso.PasajerosEliminados);
     }
 
     [Fact]
@@ -262,7 +264,7 @@ public class GestionSolicitudesTests
         public IReadOnlyList<PasajeroSolicitudDto> Pasajeros { get; set; } = [];
         public IReadOnlyList<HabitacionDisponibleSolicitudDto> HabitacionesDisponibles { get; set; } = [];
         public (int, int, int, int, int) Cupos { get; private set; }
-        public (int, int, int, int) PasajeroEliminado { get; private set; }
+        public (int SolicitudId, IReadOnlyList<int> PasajeroIds, int Empresa, int Campamento) PasajerosEliminados { get; private set; }
         public GuardarPasajeroSolicitudDto? PasajeroGuardado { get; private set; }
         public (int, int, int, int) Generacion { get; private set; }
         public (int, int, int, int, int, int) Asignacion { get; private set; }
@@ -387,9 +389,12 @@ public class GestionSolicitudesTests
             return Task.CompletedTask;
         }
 
-        public Task EliminarPasajeroAsync(int id, int pasajero, int empresa, int campamento, CancellationToken cancellationToken)
+        public Task EliminarPasajeroAsync(int id, int pasajero, int empresa, int campamento, CancellationToken cancellationToken) =>
+            EliminarPasajerosEnLoteAsync(id, [pasajero], empresa, campamento, cancellationToken);
+
+        public Task EliminarPasajerosEnLoteAsync(int id, IReadOnlyList<int> pasajeros, int empresa, int campamento, CancellationToken cancellationToken)
         {
-            PasajeroEliminado = (id, pasajero, empresa, campamento);
+            PasajerosEliminados = (id, pasajeros.ToList(), empresa, campamento);
             return Task.CompletedTask;
         }
 

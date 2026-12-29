@@ -11,6 +11,7 @@ namespace SGH.Infrastructure.Solicitud.Commands;
 public sealed class ComandoSolicitudAlojamiento(IFabricaConexionSql fabrica) : IComandoSolicitudAlojamiento
 {
     private const string TvpTipoFilas = "dbo.TvpFilaCargaPasajeroSolicitud";
+    private const string TvpTipoPasajeroIds = "dbo.TvpPasajeroSolicitudId";
 
     public Task AsegurarPeriodoImportacionAsync(int solicitudId, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken) =>
         EjecutarAsync("dbo.he_sp_solicitud_asegurar_periodo", cancellationToken,
@@ -195,9 +196,64 @@ public sealed class ComandoSolicitudAlojamiento(IFabricaConexionSql fabrica) : I
             ("@CampamentoId", campamentoId), ("@UsuarioId", usuarioId), ("@Cantidad", cantidad));
 
     public Task EliminarPasajeroAsync(int solicitudId, int pasajeroId, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken) =>
-        EjecutarAsync("dbo.he_sp_solicitud_eliminar_pasajero", cancellationToken,
-            ("@SolicitudId", solicitudId), ("@PasajeroId", pasajeroId),
-            ("@EmpresaMandanteId", empresaMandanteId), ("@CampamentoId", campamentoId));
+        EliminarPasajerosEnLoteAsync(solicitudId, [pasajeroId], empresaMandanteId, campamentoId, cancellationToken);
+
+    public async Task EliminarPasajerosEnLoteAsync(int solicitudId, IReadOnlyList<int> pasajeroIds, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken)
+    {
+        if (pasajeroIds.Count == 0)
+            return;
+
+        if (pasajeroIds.Count == 1)
+        {
+            try
+            {
+                await EjecutarEliminarPasajerosBulkAsync(solicitudId, pasajeroIds, empresaMandanteId, campamentoId, cancellationToken);
+                return;
+            }
+            catch (SqlException ex) when (ex.Number is 2812 or 2715 or 206)
+            {
+                /* bulk no desplegado */
+            }
+
+            await EjecutarAsync("dbo.he_sp_solicitud_eliminar_pasajero", cancellationToken,
+                ("@SolicitudId", solicitudId), ("@PasajeroId", pasajeroIds[0]),
+                ("@EmpresaMandanteId", empresaMandanteId), ("@CampamentoId", campamentoId));
+            return;
+        }
+
+        try
+        {
+            await EjecutarEliminarPasajerosBulkAsync(solicitudId, pasajeroIds, empresaMandanteId, campamentoId, cancellationToken);
+        }
+        catch (SqlException ex) when (ex.Number is 2812 or 2715 or 206)
+        {
+            foreach (var pasajeroId in pasajeroIds)
+                await EjecutarAsync("dbo.he_sp_solicitud_eliminar_pasajero", cancellationToken,
+                    ("@SolicitudId", solicitudId), ("@PasajeroId", pasajeroId),
+                    ("@EmpresaMandanteId", empresaMandanteId), ("@CampamentoId", campamentoId));
+        }
+    }
+
+    private async Task EjecutarEliminarPasajerosBulkAsync(int solicitudId, IReadOnlyList<int> pasajeroIds, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken)
+    {
+        using var conexion = fabrica.Crear();
+        var tabla = new DataTable();
+        tabla.Columns.Add("PasajeroSolicitudId", typeof(int));
+        foreach (var id in pasajeroIds.Distinct())
+            tabla.Rows.Add(id);
+
+        var parametros = new DynamicParameters();
+        parametros.Add("@SolicitudId", solicitudId);
+        parametros.Add("@EmpresaMandanteId", empresaMandanteId);
+        parametros.Add("@CampamentoId", campamentoId);
+        parametros.Add("@Ids", tabla.AsTableValuedParameter(TvpTipoPasajeroIds));
+
+        await conexion.ExecuteAsync(new CommandDefinition(
+            "dbo.he_sp_solicitud_eliminar_pasajeros_bulk",
+            parametros,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken));
+    }
 
     public async Task<int> GuardarAsync(DatosSolicitudDto solicitud, CancellationToken cancellationToken)
     {

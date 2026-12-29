@@ -17,6 +17,7 @@ public interface IGestionSolicitudes
     Task<int> AsignarHabitacionesLoteAsync(int id, IReadOnlyList<AsignacionHabitacionItemDto> asignaciones, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken);
     Task DesasignarHabitacionAsync(int id, int pasajeroId, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken);
     Task EliminarPasajeroAsync(int id, int pasajeroId, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken);
+    Task<int> EliminarPasajerosEnLoteAsync(int id, IReadOnlyList<int> pasajeroIds, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken);
     Task<CatalogoSolicitudDto> CatalogoAsync(int empresaMandanteId, int campamentoId, int grupoId, CancellationToken cancellationToken);
     Task<CatalogoOrganizacionSolicitudDto> OrganizacionAsync(int empresaMandanteId, int campamentoId, int unidadId, int divisionId, CancellationToken cancellationToken);
     Task<int> GuardarAsync(DatosSolicitudDto solicitud, CancellationToken cancellationToken);

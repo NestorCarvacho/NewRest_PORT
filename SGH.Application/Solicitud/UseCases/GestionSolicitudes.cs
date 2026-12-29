@@ -59,10 +59,17 @@ public sealed class GestionSolicitudes(IConsultaSolicitudAlojamiento consulta, I
 
     public async Task EliminarPasajeroAsync(int id, int pasajeroId, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken)
     {
+        await EliminarPasajerosEnLoteAsync(id, [pasajeroId], empresaMandanteId, campamentoId, cancellationToken);
+    }
+
+    public async Task<int> EliminarPasajerosEnLoteAsync(int id, IReadOnlyList<int> pasajeroIds, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken)
+    {
         await ExigirSolicitudDelCampamentoAsync(id, empresaMandanteId, campamentoId, cancellationToken);
-        if (pasajeroId <= 0)
-            throw new ArgumentException("Seleccione un pasajero válido.");
-        await comando.EliminarPasajeroAsync(id, pasajeroId, empresaMandanteId, campamentoId, cancellationToken);
+        var ids = pasajeroIds.Where(p => p > 0).Distinct().ToList();
+        if (ids.Count == 0)
+            throw new ArgumentException("Seleccione al menos un pasajero válido.");
+        await comando.EliminarPasajerosEnLoteAsync(id, ids, empresaMandanteId, campamentoId, cancellationToken);
+        return ids.Count;
     }
 
     public async Task<int> GuardarPasajeroAsync(GuardarPasajeroSolicitudDto pasajero, CancellationToken cancellationToken)

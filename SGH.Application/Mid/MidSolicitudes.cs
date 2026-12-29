@@ -25,6 +25,7 @@ public sealed class MidSolicitudes(IGestionSolicitudes gestion, INotificadorSoli
         Accion("pasajero", "Pasajero", "dbo.he_sp_solicitud_guardar_pasajero", "Guarda un pasajero."),
         Accion("pasajerorut", "Pasajero por RUT", "dbo.he_sp_solicitud_cargar_pasajero", "Alta o vinculación por RUT y agrega a la solicitud."),
         Accion("eliminar", "Eliminar pasajero", "dbo.he_sp_solicitud_eliminar_pasajero", "Quita un pasajero."),
+        Accion("eliminarlote", "Eliminar pasajeros", "dbo.he_sp_solicitud_eliminar_pasajeros_bulk", "Quita varios pasajeros en una petición."),
         Accion("asignar", "Asignar", "dbo.he_sp_solicitud_asignar_habitacion", "Asigna una habitación."),
         Accion("asignarlote", "Asignar lote", "dbo.he_sp_solicitud_asignar_habitacion", "Asigna varias habitaciones en una sola petición."),
         Accion("desasignar", "Desasignar", "dbo.he_sp_solicitud_desasignar_habitacion", "Quita la habitación preasignada."),
@@ -57,6 +58,7 @@ public sealed class MidSolicitudes(IGestionSolicitudes gestion, INotificadorSoli
             "pasajero" => await PasajeroAsync(filtro, sesion, cancellationToken),
             "pasajerorut" => await PasajeroRutAsync(filtro, sesion, cancellationToken),
             "eliminar" => await EliminarAsync(filtro, sesion, cancellationToken),
+            "eliminarlote" => await EliminarLoteAsync(filtro, sesion, cancellationToken),
             "asignar" => await AsignarAsync(filtro, sesion, cancellationToken),
             "asignarlote" => await AsignarLoteAsync(filtro, sesion, cancellationToken),
             "desasignar" => await DesasignarAsync(filtro, sesion, cancellationToken),
@@ -416,6 +418,18 @@ public sealed class MidSolicitudes(IGestionSolicitudes gestion, INotificadorSoli
             LecturaPeticion.Entero(filtro, "id"), LecturaPeticion.Entero(filtro, "pasajeroId"),
             sesion.EmpresaMandanteId, sesion.CampamentoId, cancellationToken);
         return EjecucionMid.Ok(new { listo = true });
+    }
+
+    private async Task<EjecucionMid> EliminarLoteAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
+    {
+        var solicitudId = LecturaPeticion.Entero(filtro, "id");
+        var ids = LecturaPeticion.Enteros(filtro, "pasajeroIds");
+        if (ids.Count == 0)
+            return EjecucionMid.Fallo(400, "Indique al menos un pasajero en pasajeroIds.");
+
+        var eliminados = await gestion.EliminarPasajerosEnLoteAsync(
+            solicitudId, ids, sesion.EmpresaMandanteId, sesion.CampamentoId, cancellationToken);
+        return EjecucionMid.Ok(new { eliminados });
     }
 
     /// <summary>

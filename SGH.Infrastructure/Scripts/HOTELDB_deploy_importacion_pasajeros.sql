@@ -1,12 +1,12 @@
 /*
 ================================================================================
-  HOTELDB — Importación de pasajeros (solicitud) + bulk TVP optimizado
+  HOTELDB — Solicitud pasajeros: importación bulk + eliminación bulk
   Ejecutar este archivo completo una vez en HOTELDB (SSMS / sqlcmd).
 
-  Orden: 007 → 008 → 009 (core) → 006 → 010 (TVP + precálculo) → 011 (índices).
-  Idempotente. Los índices (011) son seguros de re-ejecutar; validar en prod.
+  Orden: 007 → 008 → 009 → 006 → 010 → 011 (índices) → 012 (eliminar lote).
+  Idempotente.
 
-  Medición QA: Scripts/QA_importacion_perf_medicion.sql
+  Medición import: Scripts/QA_importacion_perf_medicion.sql
 ================================================================================
 */
 SET NOCOUNT ON;
@@ -770,6 +770,64 @@ GO
 
 PRINT N'011_indexes_importacion_pasajeros: listo.';
 GO
+/******************************************************************************
+ * Solicitud/Persistence/012_sp_eliminar_pasajeros_bulk.sql
+ ******************************************************************************/
+/*
+    Elimina varios registros de PasajerosSolicitudAlojamiento en una transacción.
+    @Ids = Id de fila en la solicitud (no UsuarioPasajeroId).
+*/
+IF TYPE_ID(N'dbo.TvpPasajeroSolicitudId') IS NULL
+BEGIN
+    CREATE TYPE dbo.TvpPasajeroSolicitudId AS TABLE
+    (
+        PasajeroSolicitudId int NOT NULL PRIMARY KEY CLUSTERED
+    );
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_eliminar_pasajeros_bulk
+    @SolicitudId int,
+    @EmpresaMandanteId int,
+    @CampamentoId int,
+    @Ids dbo.TvpPasajeroSolicitudId READONLY
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    DECLARE @Cantidad int = (SELECT COUNT(*) FROM @Ids);
+    IF @Cantidad = 0
+        RETURN;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        DECLARE @Estado nvarchar(450);
+        SELECT @Estado = Estado
+        FROM dbo.SolicitudesAlojamiento WITH (UPDLOCK, HOLDLOCK)
+        WHERE Id = @SolicitudId AND EmpresaMandanteId = @EmpresaMandanteId AND CampamentoId = @CampamentoId;
+        IF @Estado IS NULL
+            THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;
+        IF @Estado IN ('R', 'A')
+            THROW 51043, 'No se pueden modificar los pasajeros de una solicitud reservada o anulada.', 1;
+
+        DELETE p
+        FROM dbo.PasajerosSolicitudAlojamiento AS p
+        INNER JOIN @Ids AS i ON i.PasajeroSolicitudId = p.Id
+        WHERE p.SolicitudAlojamientoId = @SolicitudId;
+
+        IF @@ROWCOUNT <> @Cantidad
+            THROW 51045, 'Uno o más pasajeros no pertenecen a la solicitud o ya fueron eliminados.', 1;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END
+GO
 PRINT N'HOTELDB_deploy_importacion_pasajeros: despliegue terminado.';
 SELECT o.name AS Objeto, o.type_desc AS Tipo
 FROM sys.objects o
@@ -780,6 +838,8 @@ WHERE o.name IN (
     N'he_sp_solicitud_cargar_pasajero_masivo_core',
     N'he_sp_solicitud_cargar_pasajero',
     N'he_sp_solicitud_cargar_pasajeros_bulk',
-    N'TvpFilaCargaPasajeroSolicitud')
+    N'he_sp_solicitud_eliminar_pasajeros_bulk',
+    N'TvpFilaCargaPasajeroSolicitud',
+    N'TvpPasajeroSolicitudId')
 ORDER BY o.name;
 GO
