@@ -1,7 +1,7 @@
 /*
     Carga masiva: una invocación con todas las filas (TVP).
-    Dentro se llama SOL_GuardaPasajeroSolicitudAlojamientoMasivo por fila (misma regla legado).
-    Ejecutar después de 006_sp_cargar_pasajero.sql y 007/008.
+    Aplica he_sp_solicitud_cargar_pasajero_masivo_core por fila (misma regla que el masivo histórico).
+    Ejecutar 009 (core), 007/008, luego 006 y este script.
 */
 IF TYPE_ID(N'dbo.TvpFilaCargaPasajeroSolicitud') IS NULL
 BEGIN
@@ -81,22 +81,19 @@ BEGIN
         BEGIN TRY
             BEGIN TRANSACTION;
 
-            DECLARE @ResultadoLegacy TABLE (resultado int, mensaje varchar(1000));
-            INSERT INTO @ResultadoLegacy
-            EXEC dbo.SOL_GuardaPasajeroSolicitudAlojamientoMasivo
-                @rut = @Identificador,
-                @tipoIdentificador = @TipoIdentificador,
-                @nombres = @Nombres,
-                @apellidos = @Apellidos,
-                @solicitud = @SolicitudId,
-                @usuario = @UsuarioId,
-                @genero = @Genero,
-                @ret = @Ret OUTPUT;
-
-            SELECT TOP (1) @Mensaje = mensaje FROM @ResultadoLegacy;
+            EXEC dbo.he_sp_solicitud_cargar_pasajero_masivo_core
+                @Rut = @Identificador,
+                @TipoIdentificador = @TipoIdentificador,
+                @Nombres = @Nombres,
+                @Apellidos = @Apellidos,
+                @Solicitud = @SolicitudId,
+                @Usuario = @UsuarioId,
+                @Genero = @Genero,
+                @Ret = @Ret OUTPUT,
+                @Mensaje = @Mensaje OUTPUT;
 
             IF @Ret IS NULL
-                THROW 51048, 'El procedimiento legado no devolvió un resultado válido.', 1;
+                THROW 51048, 'La carga masiva no devolvió un resultado válido.', 1;
 
             IF @Ret <= 0
             BEGIN
