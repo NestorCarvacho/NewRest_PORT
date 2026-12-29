@@ -1307,14 +1307,86 @@ export function crearSolicitud(d) {
         var progresoRelleno = document.createElement("div");
         progresoRelleno.className = "importacion-progreso-relleno";
         progresoBarra.append(progresoRelleno);
-        progreso.append(progresoEtiqueta, progresoBarra);
-        function actualizarProgreso(porcentaje, texto) {
+        var progresoEta = document.createElement("p");
+        progresoEta.className = "importacion-progreso-eta";
+        progresoEta.hidden = true;
+        progreso.append(progresoEtiqueta, progresoBarra, progresoEta);
+        var temporizadorProgresoImportacion = null;
+        var CLAVE_MS_POR_FILA = "sgh.importacion.msPorFila";
+        var MS_POR_FILA_DEFECTO = 250;
+        var MS_FIJO_ANTES_PROCESO = 5000;
+        function leerMsPorFilaEstimado() {
+            try {
+                var almacenado = localStorage.getItem(CLAVE_MS_POR_FILA);
+                var valor = almacenado ? Number(almacenado) : NaN;
+                if (valor > 50 && valor < 8000) return valor;
+            } catch (ignorar) { }
+            return MS_POR_FILA_DEFECTO;
+        }
+        function guardarMsPorFilaObservado(msPorFila) {
+            if (!isFinite(msPorFila) || msPorFila <= 0) return;
+            var anterior = leerMsPorFilaEstimado();
+            var mezcla = Math.round(anterior * 0.55 + msPorFila * 0.45);
+            try {
+                localStorage.setItem(CLAVE_MS_POR_FILA, String(mezcla));
+            } catch (ignorar) { }
+        }
+        function formatearEtaRestante(segundos) {
+            if (!isFinite(segundos) || segundos <= 0) return "";
+            var total = Math.ceil(segundos);
+            if (total < 60) return "~" + total + " s restantes";
+            var minutos = Math.floor(total / 60);
+            var sobra = total % 60;
+            if (sobra === 0) return "~" + minutos + " min restantes";
+            return "~" + minutos + " min " + sobra + " s restantes";
+        }
+        function formatearEtaTotal(segundos) {
+            if (!isFinite(segundos) || segundos <= 0) return "";
+            var texto = formatearEtaRestante(segundos).replace(" restantes", "");
+            return texto ? "Tiempo estimado " + texto.replace(/^~/, "~") : "";
+        }
+        function detenerTemporizadorProgreso() {
+            if (temporizadorProgresoImportacion !== null) {
+                window.clearInterval(temporizadorProgresoImportacion);
+                temporizadorProgresoImportacion = null;
+            }
+        }
+        function estimarMsProcesamiento(cantidadFilas) {
+            return MS_FIJO_ANTES_PROCESO + cantidadFilas * leerMsPorFilaEstimado();
+        }
+        function actualizarProgreso(porcentaje, texto, segundosRestantes) {
             var valor = Math.max(0, Math.min(100, Math.round(porcentaje)));
             progreso.hidden = false;
             progresoEtiqueta.textContent = texto;
+            var eta = formatearEtaRestante(segundosRestantes);
+            progresoEta.hidden = !eta;
+            progresoEta.textContent = eta;
             progresoRelleno.style.width = valor + "%";
             progresoBarra.setAttribute("aria-valuenow", String(valor));
-            progresoBarra.setAttribute("aria-valuetext", valor + "%");
+            progresoBarra.setAttribute("aria-valuetext", eta ? valor + "% — " + eta : valor + "%");
+        }
+        function iniciarProgresoProcesamiento(cantidadFilas) {
+            detenerTemporizadorProgreso();
+            var duracionEstimadaMs = estimarMsProcesamiento(cantidadFilas);
+            var inicio = Date.now();
+            var textoBase = "Procesando " + cantidadFilas + " filas…";
+            var etaTotal = formatearEtaTotal(duracionEstimadaMs / 1000);
+            if (etaTotal) progresoEta.textContent = etaTotal;
+            progresoEta.hidden = !etaTotal;
+            function pintar() {
+                var transcurrido = Date.now() - inicio;
+                var fraccion = Math.min(0.92, transcurrido / duracionEstimadaMs);
+                var restanteSeg = Math.max(0, (duracionEstimadaMs - transcurrido) / 1000);
+                actualizarProgreso(45 + fraccion * 50, textoBase, restanteSeg);
+            }
+            pintar();
+            temporizadorProgresoImportacion = window.setInterval(pintar, 1000);
+            return function finalizarProcesamiento(observadoMs) {
+                detenerTemporizadorProgreso();
+                if (cantidadFilas > 0 && observadoMs > 0) {
+                    guardarMsPorFilaObservado(observadoMs / cantidadFilas);
+                }
+            };
         }
         function pintarResultadoImportacion(datos) {
             resultado.replaceChildren();
@@ -1375,11 +1447,18 @@ export function crearSolicitud(d) {
             importar.disabled = true;
             archivo.disabled = true;
             resultado.replaceChildren();
+            detenerTemporizadorProgreso();
+            var inicioSubida = Date.now();
             actualizarProgreso(0, "Subiendo planilla…");
             var leerUrl = "/Solicitud/LeerPlanillaPasajeros";
             enviarArchivoProgreso(leerUrl, archivo.files[0], {}, {
                 onUploadProgress: function (fraccion) {
-                    actualizarProgreso(fraccion * 35, "Subiendo planilla…");
+                    var restanteSeg;
+                    if (fraccion > 0.03) {
+                        var transcurrido = Date.now() - inicioSubida;
+                        restanteSeg = ((transcurrido / fraccion) * (1 - fraccion)) / 1000;
+                    }
+                    actualizarProgreso(fraccion * 35, "Subiendo planilla…", restanteSeg);
                 }
             }).then(function (lectura) {
                 var filasPlanilla = lectura.filas || [];
@@ -1391,19 +1470,26 @@ export function crearSolicitud(d) {
                     return filasPlanilla;
                 });
             }).then(function (filasPlanilla) {
-                actualizarProgreso(45, "Procesando " + filasPlanilla.length + " filas…");
+                var cerrarProgreso = iniciarProgresoProcesamiento(filasPlanilla.length);
+                var inicioProceso = Date.now();
                 return mid("cargarfilas", {
                     id: detalle.id,
                     prepararPeriodo: "0",
                     filas: filasPlanilla
                 }).then(function (resp) {
+                    cerrarProgreso(Date.now() - inicioProceso);
                     actualizarProgreso(100, "Importación finalizada.");
+                    progresoEta.hidden = true;
                     var filasResp = (resp && resp.filas) ? resp.filas : [];
                     return { filas: filasResp };
+                }, function (error) {
+                    cerrarProgreso(0);
+                    throw error;
                 });
             }).then(function (datos) {
                 pintarResultadoImportacion(datos);
             }).catch(function (ex) {
+                detenerTemporizadorProgreso();
                 d.mostrarAviso(ex.message, "error");
             }).finally(function () {
                 importar.disabled = false;

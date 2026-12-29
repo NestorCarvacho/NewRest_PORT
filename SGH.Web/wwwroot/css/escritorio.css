@@ -1995,6 +1995,12 @@ html:not([data-tema="claro"]) .habitaciones-instruccion {
   color: var(--gray);
 }
 
+.importacion-progreso-eta {
+  margin: 0;
+  font-size: 0.85rem;
+  color: color-mix(in srgb, var(--gray) 85%, var(--burgundy) 15%);
+}
+
 .importacion-progreso-barra {
   height: 0.65rem;
   border-radius: 999px;
