@@ -24,17 +24,13 @@
                             @foreach (var item in columna.Items)
                             {
                                 <li>
-                                    @if (item.Disponible && !string.IsNullOrEmpty(item.RutaPagina))
+                                    @if (!string.IsNullOrEmpty(item.RutaPagina))
                                     {
                                         <a class="menu-enlace menu-modulos-enlace" asp-page="@item.RutaPagina" data-modulo="@item.ClaveModulo">@item.Nombre</a>
                                     }
-                                    else if (item.Disponible && !string.IsNullOrEmpty(item.ClaveModulo))
+                                    else if (!string.IsNullOrEmpty(item.ClaveModulo))
                                     {
                                         <button type="button" class="menu-enlace menu-modulos-enlace" data-modulo="@item.ClaveModulo">@item.Nombre</button>
-                                    }
-                                    else
-                                    {
-                                        <button type="button" class="menu-modulos-enlace-deshabilitado" disabled title="@(item.TituloDeshabilitado ?? "No disponible")">@item.Nombre</button>
                                     }
                                 </li>
                             }

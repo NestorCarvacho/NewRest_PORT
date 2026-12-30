@@ -26,17 +26,13 @@
                                     <h2>@columna.Titulo</h2>
                                     @foreach (var item in columna.Items)
                                     {
-                                        if (item.Disponible && !string.IsNullOrEmpty(item.RutaPagina))
+                                        if (!string.IsNullOrEmpty(item.RutaPagina))
                                         {
                                             <a class="menu-enlace" asp-page="@item.RutaPagina" data-modulo="@item.ClaveModulo">@item.Nombre</a>
                                         }
-                                        else if (item.Disponible && !string.IsNullOrEmpty(item.ClaveModulo))
+                                        else if (!string.IsNullOrEmpty(item.ClaveModulo))
                                         {
                                             <button type="button" class="menu-enlace" data-modulo="@item.ClaveModulo">@item.Nombre</button>
-                                        }
-                                        else
-                                        {
-                                            <button type="button" disabled title="@(item.TituloDeshabilitado ?? "No disponible")">@item.Nombre</button>
                                         }
                                     }
                                 </div>
@@ -72,17 +68,13 @@
                                     <h2>@columna.Titulo</h2>
                                     @foreach (var item in columna.Items)
                                     {
-                                        if (item.Disponible && !string.IsNullOrEmpty(item.RutaPagina))
+                                        if (!string.IsNullOrEmpty(item.RutaPagina))
                                         {
                                             <a class="menu-enlace" asp-page="@item.RutaPagina" data-modulo="@item.ClaveModulo">@item.Nombre</a>
                                         }
-                                        else if (item.Disponible && !string.IsNullOrEmpty(item.ClaveModulo))
+                                        else if (!string.IsNullOrEmpty(item.ClaveModulo))
                                         {
                                             <button type="button" class="menu-enlace" data-modulo="@item.ClaveModulo">@item.Nombre</button>
-                                        }
-                                        else
-                                        {
-                                            <button type="button" disabled title="@(item.TituloDeshabilitado ?? "No disponible")">@item.Nombre</button>
                                         }
                                     }
                                 </div>

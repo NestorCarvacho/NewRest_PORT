@@ -37,7 +37,6 @@ internal static class MenuRespaldoEstatico
             {
                 Item("Habitaciones", MenuClaves.Habitaciones, "/Habitacion/Datos"),
                 Item("Baños", MenuClaves.Banos, "/Habitacion/Banos"),
-                ItemNoDisponible("Usuarios"),
             };
             grupos.Add(new MenuGrupoVm(
                 "Configuración",
@@ -50,7 +49,4 @@ internal static class MenuRespaldoEstatico
 
     private static MenuItemVm Item(string nombre, string clave, string ruta) =>
         new(nombre, clave, ruta, disponible: true, tituloDeshabilitado: null);
-
-    private static MenuItemVm ItemNoDisponible(string nombre) =>
-        new(nombre, claveModulo: null, rutaPagina: null, disponible: false, tituloDeshabilitado: "No disponible");
 }

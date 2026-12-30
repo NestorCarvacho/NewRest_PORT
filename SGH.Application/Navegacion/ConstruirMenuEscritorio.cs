@@ -31,6 +31,7 @@ public static class ConstruirMenuEscritorio
                 .OrderBy(f => f.Orden)
                 .ThenBy(f => f.Nombre, Comparador)
                 .Select(CrearItem)
+                .Where(i => i.Disponible)
                 .ToList();
 
             if (hijos.Count == 0)
@@ -52,11 +53,15 @@ public static class ConstruirMenuEscritorio
             .OrderBy(g => g.Key, Comparador)
             .Select(grupo =>
             {
-                var items = grupo.OrderBy(f => f.Orden).Select(CrearItem).ToList();
+                var items = grupo.OrderBy(f => f.Orden).Select(CrearItem).Where(i => i.Disponible).ToList();
+                if (items.Count == 0)
+                    return null;
                 var titulo = grupo.Key;
                 var esConfig = titulo.Contains("config", StringComparison.OrdinalIgnoreCase);
                 return new MenuGrupoVm(titulo, esConfig, new[] { new MenuColumnaVm(titulo, items) });
             })
+            .Where(g => g is not null)
+            .Cast<MenuGrupoVm>()
             .ToList();
 
         return new MenuEscritorioVm(grupos, desdeBaseDeDatos);
