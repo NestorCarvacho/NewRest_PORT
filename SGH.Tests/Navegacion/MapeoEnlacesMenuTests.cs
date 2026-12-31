@@ -35,9 +35,11 @@ public sealed class MapeoEnlacesMenuTests
     [InlineData("/app/config/usuario")]
     [InlineData("/app/config/usuarios")]
     [InlineData("/app/gestion/usuarios")]
-    public void TryMapear_usuarios_sin_mapeo_hasta_migracion(string link)
+    public void TryMapear_usuarios_migrados(string link)
     {
-        Assert.False(MapeoEnlacesMenu.TryMapear(link, out _));
+        Assert.True(MapeoEnlacesMenu.TryMapear(link, out var mapeo));
+        Assert.Equal(MenuClaves.Usuarios, mapeo.ClaveModulo);
+        Assert.Equal("/Cuenta/Usuarios", mapeo.RutaPagina);
     }
 
     [Theory]
