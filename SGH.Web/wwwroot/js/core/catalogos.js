@@ -102,9 +102,7 @@ export function crearCatalogos(enviar) {
             });
         }
         if (modo === "aseo") {
-            return Promise.all([cargarAseo(), cargarHabitacion()]).then(function (resultados) {
-                return resultados[0];
-            });
+            return cargarAseo();
         }
         return cargarReserva();
     }
