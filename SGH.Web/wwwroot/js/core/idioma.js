@@ -51,6 +51,8 @@
         ["Check Out", "Check-out", "Check-out", "Départ"],
         ["Censo", "Occupancy census", "Censo", "Recensement"],
         ["Censo QR", "QR census", "Censo QR", "Recensement QR"],
+        ["Inventario QR", "QR inventory", "Inventário QR", "Inventaire QR"],
+        ["Nuevo inventario", "New inventory", "Novo inventário", "Nouvel inventaire"],
         ["Mis Censos", "My censuses", "Meus censos", "Mes recensements"],
         ["Desalojos", "Evictions", "Desocupações", "Expulsions"],
         ["Informes", "Reports", "Relatórios", "Rapports"],

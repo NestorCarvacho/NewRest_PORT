@@ -2815,7 +2815,10 @@ html:not([data-tema="claro"]) .campo.campo-interruptor input[type="checkbox"]:ch
 }
 
 @media (max-width: 768px) {
-  .modulo-misCensos .modulo-barra .censo-qr-btn-nuevo {
+  .modulo-misCensos .modulo-barra .censo-qr-btn-nuevo,
+  .modulo-inventariohistorial .modulo-barra .censo-qr-btn-nuevo,
+  .modulo-inventariomis .modulo-barra .censo-qr-btn-nuevo,
+  .modulo-inventariocaptura .modulo-barra .censo-qr-btn-nuevo {
     display: none;
   }
 }

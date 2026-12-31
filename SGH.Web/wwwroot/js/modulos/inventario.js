@@ -6,7 +6,7 @@ import { crearTablas } from "../core/tablas.js";
 
 export const configuracionesInventario = {
     inventariocaptura: { titulo: "Captura QR", vista: "captura" },
-    inventariohistorial: { titulo: "Historial", vista: "historial", listar: "listar" },
+    inventariohistorial: { titulo: "Inventario QR", vista: "historial", listar: "listar" },
     inventariomis: { titulo: "Mis inventarios", vista: "historial", listar: "miscinventarios" },
     inventarioexportacion: { titulo: "Exportación", vista: "exportacion" },
     inventariocatalogo: { titulo: "Ítems de inventario", vista: "catalogo" }
@@ -785,11 +785,18 @@ export function inicializarModuloInventario(raiz) {
     try { guardarCola(pendientes()); }
     catch (e) { almacenamientoDisponible = false; mensaje(e.message, true); }
 
+    const enlazarCapturaQr = (nodo) => {
+        const abrir = () => abrirCaptura().catch(e => mensaje(e.message, true));
+        nodo.querySelectorAll("[data-inventario-abrir-captura]").forEach(function (boton) {
+            boton.addEventListener("click", abrir);
+        });
+    };
+
     if (vista === "captura") {
-        raiz.querySelector("[data-inventario-abrir-captura]")
-            ?.addEventListener("click", () => abrirCaptura().catch(e => mensaje(e.message, true)));
+        enlazarCapturaQr(raiz);
     } else if (vista === "historial") {
         inicializarTabla(raiz);
+        enlazarCapturaQr(raiz);
         const listarDefecto = raiz.dataset.inventarioListar || "listar";
         raiz.querySelector("[data-inventario-listar]")
             ?.addEventListener("click", () => listar("listar", raiz).catch(e => mensaje(e.message, true)));

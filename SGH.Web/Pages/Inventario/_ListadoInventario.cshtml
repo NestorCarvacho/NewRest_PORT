@@ -20,6 +20,11 @@
     @if (vista == "historial")
     {
         <div class="modulo-barra">
+            <button type="button" class="censo-qr-btn-nuevo" data-inventario-abrir-captura title="Nuevo inventario QR" aria-label="Nuevo inventario QR">
+                <span class="censo-qr-btn-mas" aria-hidden="true">+</span>
+                <span class="censo-qr-btn-etiqueta">Nuevo inventario</span>
+            </button>
+            <button type="button" class="boton-secundario" data-inventario-abrir-captura data-etiqueta="Inventario QR">Inventario QR</button>
             <button type="button" class="boton-secundario" data-inventario-listar data-etiqueta="Actualizar">Actualizar</button>
             @if (moduloId == "inventariohistorial")
             {
@@ -37,7 +42,11 @@
         <div class="modulo-barra">
             @if (vista == "captura")
             {
-                <button type="button" class="boton-primario" data-inventario-abrir-captura>Iniciar captura QR</button>
+                <button type="button" class="censo-qr-btn-nuevo" data-inventario-abrir-captura title="Nuevo inventario QR" aria-label="Nuevo inventario QR">
+                    <span class="censo-qr-btn-mas" aria-hidden="true">+</span>
+                    <span class="censo-qr-btn-etiqueta">Nuevo inventario</span>
+                </button>
+                <button type="button" class="boton-secundario" data-inventario-abrir-captura data-etiqueta="Inventario QR">Inventario QR</button>
             }
             else if (vista == "exportacion")
             {
