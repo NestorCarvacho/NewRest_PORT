@@ -4,6 +4,15 @@
     var nombreHasta = string.IsNullOrEmpty(prefijo) ? "hasta" : prefijo + "Hasta";
     var etiquetaPeriodo = ViewData["FiltroEtiquetaPeriodo"] as string ?? "Período";
     var periodoDefault = ViewData["FiltroPeriodoDefault"] as string ?? "30";
+    var opcionesPeriodo = new (string Valor, string Texto)[]
+    {
+        ("0", "Hoy"),
+        ("7", "Últimos 7 días"),
+        ("15", "Últimos 15 días"),
+        ("30", "Últimos 30 días"),
+        ("60", "Últimos 60 días"),
+        ("90", "Últimos 90 días")
+    };
 }
 <label class="campo campo-interruptor">
     <span>Filtrar por rango</span>
@@ -12,12 +21,17 @@
 <label class="campo">
     <span>@etiquetaPeriodo</span>
     <select name="periodo">
-        <option value="0" @(periodoDefault == "0" ? "selected" : "")>Hoy</option>
-        <option value="7" @(periodoDefault == "7" ? "selected" : "")>Últimos 7 días</option>
-        <option value="15" @(periodoDefault == "15" ? "selected" : "")>Últimos 15 días</option>
-        <option value="30" @(periodoDefault == "30" ? "selected" : "")>Últimos 30 días</option>
-        <option value="60" @(periodoDefault == "60" ? "selected" : "")>Últimos 60 días</option>
-        <option value="90" @(periodoDefault == "90" ? "selected" : "")>Últimos 90 días</option>
+        @foreach (var op in opcionesPeriodo)
+        {
+            if (periodoDefault == op.Valor)
+            {
+                <option value="@op.Valor" selected>@op.Texto</option>
+            }
+            else
+            {
+                <option value="@op.Valor">@op.Texto</option>
+            }
+        }
     </select>
 </label>
 <label class="campo">
