@@ -33,8 +33,7 @@ export function crearAseoQrFlujo(dependencias) {
         var titulos = {
             escanear: "Aseo QR — Escanear habitación",
             manual: "Aseo QR — Seleccionar habitación",
-            grupoServicio: "Aseo QR — Grupo de servicio",
-            checklist: "Aseo QR — Checklist",
+            checklist: "Aseo QR — Checklist Aseo",
             confirmar: "Aseo QR — Confirmación"
         };
         var el = document.getElementById("panel-titulo");
@@ -66,9 +65,8 @@ export function crearAseoQrFlujo(dependencias) {
     function pintarPasos(contenedor, activo) {
         var pasos = [
             { n: 1, etiqueta: "Escanear" },
-            { n: 2, etiqueta: "Grupo" },
-            { n: 3, etiqueta: "Checklist" },
-            { n: 4, etiqueta: "Confirmación" }
+            { n: 2, etiqueta: "Checklist Aseo" },
+            { n: 3, etiqueta: "Confirmación" }
         ];
         contenedor.replaceChildren();
         pasos.forEach(function (p) {
@@ -124,6 +122,10 @@ export function crearAseoQrFlujo(dependencias) {
             return Promise.resolve(false);
         }
         return cargarHabitacionDesdeId(estado, qr.h, textoQr);
+    }
+
+    function etiquetaChecklist(nombre) {
+        return String(nombre || "").replace(/^\*+|\*+$/g, "").trim();
     }
 
     function nombreGrupoServicio(estado) {
@@ -231,7 +233,7 @@ export function crearAseoQrFlujo(dependencias) {
         pie.append(btnCerrar);
         iniciarEscaner(visorAncla, function (texto) {
             aplicarHabitacionDesdeQr(estado, texto).then(function (ok) {
-                if (ok) navegar("grupoServicio");
+                if (ok) navegar("checklist");
             });
         }, dependencias.mostrarAviso);
     }
@@ -397,13 +399,13 @@ export function crearAseoQrFlujo(dependencias) {
         var btnOk = dependencias.boton("Seleccionar Habitación", "boton-primario", function () {
             if (!validarManual()) return;
             cargarHabitacionDesdeId(estado, selHab.value, null).then(function (ok) {
-                if (ok) navegar("grupoServicio");
+                if (ok) navegar("checklist");
             });
         });
         pie.append(btnAtras, btnOk);
     }
 
-    function pasoGrupoServicio(estado, navegar) {
+    function pasoChecklist(estado, navegar) {
         var cont = raiz.querySelector("[data-contenido]");
         var pie = raiz.querySelector("[data-pie]");
         cont.replaceChildren();
@@ -414,19 +416,65 @@ export function crearAseoQrFlujo(dependencias) {
         }
         var titulo = document.createElement("h3");
         titulo.className = "censo-qr-wizard-titulo";
-        titulo.textContent = estado.habitacion || "Aseo";
+        titulo.textContent = estado.habitacion || "Checklist de aseo";
         var detalle = document.createElement("p");
         detalle.className = "censo-qr-wizard-detalle";
         detalle.textContent = [estado.moduloEtiqueta, estado.pisoEtiqueta].filter(Boolean).join(" | ");
         var form = document.createElement("form");
-        form.className = "formulario";
+        form.className = "censo-qr-form-aseo formulario";
         form.noValidate = true;
+        var bloqueGrupo = document.createElement("div");
+        bloqueGrupo.className = "aseo-qr-checklist-grupo";
         var selGrupo = document.createElement("select");
         selGrupo.name = "grupoServicio";
         selGrupo.required = true;
         llenarSelect(selGrupo, estado.gruposServicio || [], "Seleccione grupo de servicio");
         if (estado.grupoServicioId) selGrupo.value = estado.grupoServicioId;
-        form.append(dependencias.etiquetaCampo("Grupo de servicio", selGrupo));
+        bloqueGrupo.append(dependencias.etiquetaCampo("Grupo de servicio", selGrupo));
+        var subtCheck = document.createElement("h4");
+        subtCheck.className = "aseo-qr-checklist-subtitulo";
+        subtCheck.textContent = "Checklist de aseo";
+        var lista = document.createElement("div");
+        lista.className = "aseo-qr-checklist-lista";
+        (estado.plantillaChecklist || []).forEach(function (item) {
+            var id = String(item.itemCheckListAseoId);
+            if (!estado.respuestasChecklist[id]) {
+                estado.respuestasChecklist[id] = { valor: false, cantidad: "" };
+            }
+            var fila = document.createElement("label");
+            fila.className = "aseo-qr-checklist-item";
+            var check = document.createElement("input");
+            check.type = "checkbox";
+            check.checked = !!estado.respuestasChecklist[id].valor;
+            check.addEventListener("change", function () {
+                estado.respuestasChecklist[id].valor = check.checked;
+            });
+            var texto = document.createElement("span");
+            texto.className = "aseo-qr-checklist-texto";
+            texto.textContent = etiquetaChecklist(item.nombre) || ("Ítem " + id);
+            fila.append(check, texto);
+            if (item.permiteCantidad) {
+                var cant = document.createElement("input");
+                cant.type = "number";
+                cant.min = "0";
+                cant.step = "1";
+                cant.className = "aseo-qr-cantidad-checklist";
+                cant.value = estado.respuestasChecklist[id].cantidad;
+                cant.setAttribute("aria-label", "Cantidad para " + texto.textContent);
+                cant.addEventListener("input", function () {
+                    estado.respuestasChecklist[id].cantidad = cant.value;
+                });
+                fila.append(cant);
+            }
+            lista.append(fila);
+        });
+        if (!(estado.plantillaChecklist || []).length) {
+            var vacio = document.createElement("p");
+            vacio.className = "aseo-qr-checklist-vacio";
+            vacio.textContent = "No hay ítems de checklist para esta habitación.";
+            lista.append(vacio);
+        }
+        form.append(bloqueGrupo, subtCheck, lista);
         cont.append(titulo, detalle, form);
 
         var btnAtras = dependencias.boton("Regresar", "boton-secundario", function () { navegar("escanear"); });
@@ -437,64 +485,6 @@ export function crearAseoQrFlujo(dependencias) {
                 return;
             }
             estado.grupoServicioId = selGrupo.value;
-            navegar("checklist");
-        });
-        pie.append(btnAtras, btnSig);
-    }
-
-    function pasoChecklist(estado, navegar) {
-        var cont = raiz.querySelector("[data-contenido]");
-        var pie = raiz.querySelector("[data-pie]");
-        cont.replaceChildren();
-        pie.replaceChildren();
-        var titulo = document.createElement("h3");
-        titulo.className = "censo-qr-wizard-titulo";
-        titulo.textContent = "Checklist de aseo";
-        var form = document.createElement("form");
-        form.className = "censo-qr-form-censo formulario";
-        form.noValidate = true;
-        var lista = document.createElement("div");
-        lista.className = "censo-qr-resumen";
-        (estado.plantillaChecklist || []).forEach(function (item) {
-            var id = String(item.itemCheckListAseoId);
-            if (!estado.respuestasChecklist[id]) {
-                estado.respuestasChecklist[id] = { valor: false, cantidad: "" };
-            }
-            var fila = document.createElement("label");
-            fila.className = "campo";
-            var check = document.createElement("input");
-            check.type = "checkbox";
-            check.checked = !!estado.respuestasChecklist[id].valor;
-            check.addEventListener("change", function () {
-                estado.respuestasChecklist[id].valor = check.checked;
-            });
-            var texto = document.createElement("span");
-            texto.textContent = item.nombre || ("Ítem " + id);
-            fila.append(check, texto);
-            if (item.permiteCantidad) {
-                var cant = document.createElement("input");
-                cant.type = "number";
-                cant.min = "0";
-                cant.step = "1";
-                cant.className = "censo-qr-cantidad-checklist";
-                cant.value = estado.respuestasChecklist[id].cantidad;
-                cant.addEventListener("input", function () {
-                    estado.respuestasChecklist[id].cantidad = cant.value;
-                });
-                fila.append(cant);
-            }
-            lista.append(fila);
-        });
-        if (!(estado.plantillaChecklist || []).length) {
-            var vacio = document.createElement("p");
-            vacio.textContent = "No hay ítems de checklist para esta habitación.";
-            lista.append(vacio);
-        }
-        form.append(lista);
-        cont.append(titulo, form);
-
-        var btnAtras = dependencias.boton("Regresar", "boton-secundario", function () { navegar("grupoServicio"); });
-        var btnSig = dependencias.boton("Continuar", "boton-primario", function () {
             if (!(estado.plantillaChecklist || []).length) {
                 navegar("confirmar");
                 return;
@@ -564,9 +554,8 @@ export function crearAseoQrFlujo(dependencias) {
         var indicePaso = {
             escanear: 1,
             manual: 1,
-            grupoServicio: 2,
-            checklist: 3,
-            confirmar: 4
+            checklist: 2,
+            confirmar: 3
         };
 
         function navegar(destino) {
@@ -574,7 +563,6 @@ export function crearAseoQrFlujo(dependencias) {
             pintarPasos(pasosEl, indicePaso[destino] || 1);
             if (destino === "escanear") pasoEscanear(estado, navegar);
             else if (destino === "manual") pasoManual(estado, navegar);
-            else if (destino === "grupoServicio") pasoGrupoServicio(estado, navegar);
             else if (destino === "checklist") pasoChecklist(estado, navegar);
             else if (destino === "confirmar") pasoConfirmar(estado, opciones.alCerrar);
         }

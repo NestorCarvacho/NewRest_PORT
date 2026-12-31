@@ -2801,13 +2801,18 @@ html:not([data-tema="claro"]) .campo.campo-interruptor input[type="checkbox"]:ch
   position: fixed;
   right: 1.25rem;
   bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
-  z-index: 120;
+  z-index: 40;
   width: 3.25rem;
   height: 3.25rem;
   padding: 0;
   border-radius: 50%;
   font-size: 1.75rem;
   line-height: 1;
+}
+
+/* No superponer el FAB móvil al panel lateral del wizard QR */
+body:has(#velo:not([hidden])) .censo-qr-fab {
+  display: none;
 }
 
 .censo-qr-fab .censo-qr-btn-etiqueta {
@@ -2896,6 +2901,81 @@ html:not([data-tema="claro"]) .campo.campo-interruptor input[type="checkbox"]:ch
   font-size: 1rem;
   margin: 0 0 0.75rem;
   color: var(--burgundy);
+}
+
+.censo-qr-wizard-detalle {
+  margin: -0.35rem 0 0.85rem;
+  font-size: 0.85rem;
+  color: var(--gris-medio, #666);
+}
+
+.aseo-qr-checklist-grupo {
+  margin-bottom: 0.85rem;
+}
+
+.aseo-qr-checklist-subtitulo {
+  margin: 0 0 0.55rem;
+  font-size: 0.92rem;
+  font-weight: 650;
+  color: var(--deep);
+}
+
+.aseo-qr-checklist-lista {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.aseo-qr-checklist-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--blizzard, #eee);
+  cursor: pointer;
+}
+
+.aseo-qr-checklist-item input[type="checkbox"] {
+  box-sizing: border-box;
+  width: 1.05rem;
+  height: 1.05rem;
+  min-height: 0;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  flex-shrink: 0;
+  accent-color: var(--azul-marca, #1e3a5f);
+}
+
+.aseo-qr-checklist-texto {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--deep);
+}
+
+.aseo-qr-cantidad-checklist {
+  box-sizing: border-box;
+  width: 4.25rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.45rem;
+  border: 1px solid var(--blizzard);
+  border-radius: 0.45rem;
+  font: inherit;
+}
+
+.aseo-qr-checklist-vacio {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--gris-medio, #666);
+}
+
+.censo-qr-form-aseo .aseo-qr-checklist-item input[type="checkbox"] {
+  width: 1.05rem;
+  min-width: 1.05rem;
+  max-width: 1.05rem;
 }
 
 .censo-qr-wizard-visor-ancla {
