@@ -255,10 +255,14 @@ function campoSelect(etiqueta, select) {
 async function seleccionarHabitacion(raiz, id, detalle = null) {
     if (!id) throw new Error("El código QR no contiene una habitación válida.");
     const qr = await post({ opcion: "habitacionqr", habitacionId: id });
+    const habitacionId = Number(qr.habitacionId ?? id);
+    if (!Number.isInteger(habitacionId) || habitacionId <= 0) {
+        throw new Error("No se pudo resolver la habitación del QR.");
+    }
     habitacion = {
-        id,
+        id: habitacionId,
         standardId: qr.standardHabitacionId,
-        nombre: qr.habitacion || detalle?.habitacion || nombreHabitacion(id)
+        nombre: qr.habitacion || detalle?.habitacion || nombreHabitacion(habitacionId)
     };
     inventarioEnEdicion = detalle?.id || null;
     fechaInventario = detalle?.fecha
@@ -513,14 +517,30 @@ async function detalle(id) {
     abrirPanel("Detalle de inventario", raiz);
 }
 
+function esErrorAlcanceInventario(error) {
+    const texto = error && error.message ? String(error.message) : "";
+    return texto.includes("alcance de sesión") || texto.includes("campamento de la sesión");
+}
+
 async function sincronizar() {
     const cola = pendientes();
+    let descartados = 0;
     for (let i = 0; i < cola.length;) {
         try {
-            await post(cola[i].registro);
+            const registro = cola[i].registro;
+            if (registro && registro.habitacionId > 0) {
+                await post({ opcion: "habitacionqr", habitacionId: registro.habitacionId });
+            }
+            await post(registro);
             cola.splice(i, 1);
             guardarCola(cola);
         } catch (error) {
+            if (error.status === 400 && esErrorAlcanceInventario(error)) {
+                cola.splice(i, 1);
+                descartados += 1;
+                guardarCola(cola);
+                continue;
+            }
             cola[i].error = error.message;
             guardarCola(cola);
             mensaje([
@@ -531,6 +551,15 @@ async function sincronizar() {
             ], true);
             return;
         }
+    }
+    if (descartados > 0) {
+        mensaje(
+            descartados === 1
+                ? "Se descartó 1 inventario pendiente que ya no aplica a su campamento o sesión actual."
+                : `Se descartaron ${descartados} inventarios pendientes que ya no aplican a su campamento o sesión actual.`,
+            true
+        );
+        return;
     }
     mensaje("Todos los inventarios pendientes fueron confirmados.");
 }

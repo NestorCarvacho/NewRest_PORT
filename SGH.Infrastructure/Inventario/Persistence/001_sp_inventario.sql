@@ -73,13 +73,11 @@ BEGIN
     SET NOCOUNT ON;
     SELECT h.Id, h.Nombre AS Habitacion, p.Nombre AS Modulo, m.Nombre AS Piso,
            h.StandardHabitacionId
-    FROM dbo.Habitaciones h
-    INNER JOIN dbo.Modulos m ON m.Id = h.ModuloId
-    INNER JOIN dbo.Pabellones p ON p.Id = m.PabellonId
-    INNER JOIN dbo.Campamentos c ON c.Id = p.CampamentoId
-    INNER JOIN dbo.TiposInstalacion ti ON ti.Id = h.TipoInstalacionId
+    FROM dbo.Habitaciones h WITH (NOLOCK)
+    INNER JOIN dbo.Modulos m WITH (NOLOCK) ON m.Id = h.ModuloId
+    INNER JOIN dbo.Pabellones p WITH (NOLOCK) ON p.Id = m.PabellonId
+    INNER JOIN dbo.TiposInstalacion ti WITH (NOLOCK) ON ti.Id = h.TipoInstalacionId
     WHERE h.Id = @HabitacionId AND h.IsActive = 1 AND p.CampamentoId = @CampamentoId
-      AND c.EmpresaMandanteId = @EmpresaMandanteId
       AND h.StandardHabitacionId IS NOT NULL AND h.StandardHabitacionId > 0
       AND ti.Nombre = N'Alojamiento';
 END
@@ -152,23 +150,19 @@ BEGIN
     SET XACT_ABORT ON;
     DECLARE @EsActualizacion bit = IIF(@Id > 0, 1, 0);
     IF NOT EXISTS (
-        SELECT 1 FROM dbo.Habitaciones h
-        JOIN dbo.Modulos m ON m.Id = h.ModuloId
-        JOIN dbo.Pabellones p ON p.Id = m.PabellonId
-        JOIN dbo.Campamentos c ON c.Id = p.CampamentoId
-        WHERE h.Id = @HabitacionId AND p.CampamentoId = @CampamentoId
-          AND c.EmpresaMandanteId = @EmpresaMandanteId AND h.IsActive = 1
+        SELECT 1 FROM dbo.Habitaciones h WITH (NOLOCK)
+        JOIN dbo.Modulos m WITH (NOLOCK) ON m.Id = h.ModuloId
+        JOIN dbo.Pabellones p WITH (NOLOCK) ON p.Id = m.PabellonId
+        WHERE h.Id = @HabitacionId AND p.CampamentoId = @CampamentoId AND h.IsActive = 1
     )
     BEGIN SELECT CAST(0 AS bit) AS Resultado, N'La habitación no pertenece al alcance de sesión.' AS Mensaje, 0 AS Id; RETURN; END;
 
     IF @EsActualizacion = 1 AND NOT EXISTS (
-        SELECT 1 FROM dbo.InventariosHabitacion i
-        JOIN dbo.Habitaciones h ON h.Id = i.HabitacionId
-        JOIN dbo.Modulos m ON m.Id = h.ModuloId
-        JOIN dbo.Pabellones p ON p.Id = m.PabellonId
-        JOIN dbo.Campamentos c ON c.Id = p.CampamentoId
-        WHERE i.Id = @Id AND h.Id = @HabitacionId
-          AND p.CampamentoId = @CampamentoId AND c.EmpresaMandanteId = @EmpresaMandanteId
+        SELECT 1 FROM dbo.InventariosHabitacion i WITH (NOLOCK)
+        JOIN dbo.Habitaciones h WITH (NOLOCK) ON h.Id = i.HabitacionId
+        JOIN dbo.Modulos m WITH (NOLOCK) ON m.Id = h.ModuloId
+        JOIN dbo.Pabellones p WITH (NOLOCK) ON p.Id = m.PabellonId
+        WHERE i.Id = @Id AND h.Id = @HabitacionId AND p.CampamentoId = @CampamentoId
     )
     BEGIN SELECT CAST(0 AS bit) AS Resultado, N'El inventario no pertenece al alcance de sesión o a la habitación.' AS Mensaje, 0 AS Id; RETURN; END;
 
