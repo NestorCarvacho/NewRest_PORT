@@ -19,6 +19,21 @@ export function definirPantallasReserva(reserva) {
     return modulos;
 }
 
+export function definirPantallasAseo(aseoListado) {
+    var modulos = {
+        misAseos: pantalla(
+            "Mis aseos",
+            encabezadosModulo("misAseos"),
+            aseoListado.filtrosMisAseos,
+            null,
+            null,
+            "misAseos"
+        )
+    };
+    modulos.misAseos.filtroInicial = aseoListado.filtroInicial;
+    return modulos;
+}
+
 export function definirPantallasCenso(censo) {
     var modulos = {
         censo: pantalla(

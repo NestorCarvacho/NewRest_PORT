@@ -6,6 +6,9 @@ export function crearCatalogos(enviar) {
     var censo = null;
     var censoObtenidaEn = 0;
     var censoPendiente = null;
+    var aseo = null;
+    var aseoObtenidaEn = 0;
+    var aseoPendiente = null;
     var solicitud = null;
     var solicitudObtenidaEn = 0;
     var habitacion = null;
@@ -45,6 +48,20 @@ export function crearCatalogos(enviar) {
         return censoPendiente;
     }
 
+    function cargarAseo() {
+        if (aseo && vigente(aseoObtenidaEn)) return Promise.resolve(aseo);
+        if (aseoPendiente) return aseoPendiente;
+        aseoPendiente = enviar("/Aseo/Mid/MidAseo.cs", { opcion: "catalogo" }).then(function (datos) {
+            aseo = datos;
+            aseoObtenidaEn = Date.now();
+            return datos;
+        }).catch(function (error) {
+            aseoPendiente = null;
+            throw error;
+        });
+        return aseoPendiente;
+    }
+
     function cargarHabitacion() {
         if (habitacion && vigente(habitacionObtenidaEn)) return Promise.resolve(habitacion);
         return enviar("/Habitacion/Mid/MidHabitaciones.cs", { opcion: "catalogo" }).then(function (datos) {
@@ -72,7 +89,7 @@ export function crearCatalogos(enviar) {
             });
         }
         if (modo === "habitaciones" || modo === "banos" || modo === "tiposcama") return cargarHabitacion();
-        if (modo === "misCensos") return Promise.resolve(null);
+        if (modo === "misCensos" || modo === "misAseos") return Promise.resolve(null);
         if (modo === "censo") return cargarCenso();
         if (modo === "usuarios") return cargarCatalogosUsuarios();
         if (modo === "empresas") return Promise.resolve(null);
@@ -82,6 +99,11 @@ export function crearCatalogos(enviar) {
         if (modo === "listasmaestras") {
             return enviar("/Configuracion/Mid/MidListas.cs", { opcion: "listarCatalogos" }).then(function (filas) {
                 return { listascatalogo: filas || [] };
+            });
+        }
+        if (modo === "aseo") {
+            return Promise.all([cargarAseo(), cargarHabitacion()]).then(function (resultados) {
+                return resultados[0];
             });
         }
         return cargarReserva();
@@ -94,6 +116,7 @@ export function crearCatalogos(enviar) {
         obtenerReserva: function () { return reserva; },
         obtenerSolicitud: function () { return solicitud; },
         obtenerCenso: function () { return censo; },
+        obtenerAseo: function () { return aseo; },
         obtenerHabitacion: function () { return habitacion; },
         invalidarHabitacion: function () {
             habitacion = null;
@@ -104,6 +127,7 @@ export function crearCatalogos(enviar) {
         },
         invalidarReserva: function () { reserva = null; reservaObtenidaEn = 0; reservaPendiente = null; },
         invalidarCenso: function () { censo = null; censoObtenidaEn = 0; censoPendiente = null; },
+        invalidarAseo: function () { aseo = null; aseoObtenidaEn = 0; aseoPendiente = null; },
         invalidarSolicitud: function () { solicitud = null; solicitudObtenidaEn = 0; }
     };
 }

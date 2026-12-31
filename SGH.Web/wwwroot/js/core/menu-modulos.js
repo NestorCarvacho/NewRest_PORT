@@ -19,6 +19,12 @@ export function inicializarMenuModulos(dependencias) {
             dependencias.abrirCensoQr();
             return;
         }
+        if (modulo === "aseoQr") {
+            evento.preventDefault();
+            if (typeof dependencias.abrirModulo === "function") dependencias.abrirModulo("misAseos");
+            if (typeof dependencias.abrirAseoQr === "function") dependencias.abrirAseoQr();
+            return;
+        }
         if (boton.tagName === "A" && !esSolapaEnEscritorio(modulo)) {
             return;
         }

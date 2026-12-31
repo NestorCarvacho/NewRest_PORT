@@ -6,6 +6,7 @@
   "solicitud": ["Acciones", "N°", "Fecha", "Grupo empresa", "Solicitante", "Estado"],
   "censo": ["Nº", "Fecha", "Módulo", "Piso", "Habitación", "Est. censo", "Est. hab.", "Camas", "Ocupadas", "Ocup. check-in"],
   "misCensos": ["N°", "Fecha", "Campamento", "Módulo", "Piso", "Habitación", "N° Camas", "Camas ocupadas", "Turno"],
+  "misAseos": ["Habitación", "Módulo", "Piso", "Grupo de servicio", "Fecha", "Hora"],
   "inventario": ["Fecha", "Habitación", "Usuario", "Acciones"],
   "usuarios": ["Acciones", "RUT", "Nombre", "Apellidos", "Perfil", "Activo"],
   "empresas": ["Acciones", "RUT", "Nombre", "Tipo", "Unidad", "Activa"],

@@ -12,7 +12,10 @@ function leerCola() {
 }
 
 function esPendienteCenso(item) {
-    return item && item.cuerpo && item.cuerpo.opcion === "guardarqr";
+    return item
+        && item.url === "/Censo/Mid/MidCenso.cs"
+        && item.cuerpo
+        && item.cuerpo.opcion === "guardarqr";
 }
 
 export function listarPendientesCensoQr() {

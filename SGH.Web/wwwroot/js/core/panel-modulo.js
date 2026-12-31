@@ -77,6 +77,13 @@ export function crearPanelModulo(dependencias) {
                 }
                 if (dependencias.censoQrFlujo) dependencias.censoQrFlujo.abrir({ fechaCenso: dependencias.fechaActual && dependencias.fechaActual() });
             },
+            "aseo-qr": function () {
+                if (dependencias.abrirFlujoAseoQrDesdeNodo) {
+                    dependencias.abrirFlujoAseoQrDesdeNodo(nodo);
+                    return;
+                }
+                if (dependencias.aseoQrFlujo) dependencias.aseoQrFlujo.abrir({ fechaAseo: dependencias.fechaActual && dependencias.fechaActual() });
+            },
             "guardar-censo": function () { dependencias.censo.guardar(nodo); },
             "nueva-habitacion": function () { dependencias.habitacion.abrirNuevaHabitacion(); },
             "nuevo-bano": function () { dependencias.habitacion.abrirNuevoBano(); },
@@ -185,6 +192,21 @@ export function crearPanelModulo(dependencias) {
             dependencias.enlazarVistaMisCensosQr(nodo, {
                 recargarModulo: function () {
                     var fechaInp = nodo.querySelector("[name='fechaCenso']");
+                    if (fechaInp && fechaInp.value) {
+                        nodo._filtro = Object.assign({}, nodo._filtro || {}, {
+                            desde: fechaInp.value,
+                            hasta: fechaInp.value,
+                            periodoPorRango: false
+                        });
+                    }
+                    return dependencias.cargar(id, { bloquearPantalla: false, avisarConteo: false });
+                }
+            });
+        }
+        if (id === "misAseos" && typeof dependencias.enlazarVistaMisAseosQr === "function") {
+            dependencias.enlazarVistaMisAseosQr(nodo, {
+                recargarModulo: function () {
+                    var fechaInp = nodo.querySelector("[name='fechaAseo']");
                     if (fechaInp && fechaInp.value) {
                         nodo._filtro = Object.assign({}, nodo._filtro || {}, {
                             desde: fechaInp.value,

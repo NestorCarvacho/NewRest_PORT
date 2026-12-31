@@ -32,6 +32,15 @@ import { crearApi } from "./core/api.js";
                     nodoOrigen: censo || mis
                 });
             } : function () { },
+            abrirAseoQr: entorno.abrirFlujoAseoQr ? function () {
+                var mis = document.querySelector('.modulo-anclado[data-id="misAseos"]');
+                var fechaInp = mis && mis.querySelector("[name='fechaAseo']");
+                var fechaAseo = (fechaInp && fechaInp.value) || (entorno.fechaActual && entorno.fechaActual());
+                entorno.abrirFlujoAseoQr({
+                    fechaAseo: fechaAseo,
+                    nodoOrigen: mis
+                });
+            } : function () { },
             esModuloSolapa: function (id) { return !!entorno.modulos[id]; }
         });
         entorno.enlazarPanelesLaterales();
@@ -80,11 +89,21 @@ import { crearApi } from "./core/api.js";
                 nodoOrigen: mis
             });
         } : function () { },
+        abrirAseoQr: entorno.abrirFlujoAseoQr ? function () {
+            navegacion.abrir("misAseos");
+            var mis = navegacion.paneles.querySelector('[data-id="misAseos"]');
+            var fechaInp = mis && mis.querySelector("[name='fechaAseo']");
+            var fechaAseo = (fechaInp && fechaInp.value) || (entorno.fechaActual && entorno.fechaActual());
+            entorno.abrirFlujoAseoQr({
+                fechaAseo: fechaAseo,
+                nodoOrigen: mis
+            });
+        } : function () { },
         esModuloSolapa: function (id) { return !!entorno.modulos[id]; }
     });
 
     entorno.enlazarPanelesLaterales();
-    if (entorno.censoQrFlujo) {
+    if (entorno.censoQrFlujo || entorno.aseoQrFlujo) {
         window.addEventListener("online", function () { offline.sincronizar().catch(function () { }); });
         offline.sincronizar().catch(function () { });
     }

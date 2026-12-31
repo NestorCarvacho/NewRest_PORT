@@ -7,7 +7,7 @@ export function crearFiltrosModulo(dependencias) {
             var hab = dependencias.obtenerCatalogoHabitacion && dependencias.obtenerCatalogoHabitacion();
             return (hab && hab.registros) ? hab.registros : hab;
         }
-        if (modo === "censo" || modo === "misCensos") {
+        if (modo === "censo" || modo === "misCensos" || modo === "misAseos") {
             var cen = dependencias.obtenerCatalogoCenso && dependencias.obtenerCatalogoCenso();
             return (cen && cen.registros) ? cen.registros : cen;
         }

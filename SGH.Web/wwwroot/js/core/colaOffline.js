@@ -55,16 +55,32 @@ export async function sincronizarCensoLegado(enviar) {
 
 function contarCensoQrEnCola() {
     return leerJson(CLAVE_COLA).filter(function (item) {
-        return item && item.cuerpo && item.cuerpo.opcion === "guardarqr";
+        return item
+            && item.url === "/Censo/Mid/MidCenso.cs"
+            && item.cuerpo
+            && item.cuerpo.opcion === "guardarqr";
+    }).length;
+}
+
+function contarAseoQrEnCola() {
+    return leerJson(CLAVE_COLA).filter(function (item) {
+        return item
+            && item.url === "/Aseo/Mid/MidAseo.cs"
+            && item.cuerpo
+            && item.cuerpo.opcion === "guardarqr";
     }).length;
 }
 
 export async function sincronizarTodo(enviar) {
-    var pendientesQrAntes = contarCensoQrEnCola();
+    var pendientesCensoAntes = contarCensoQrEnCola();
+    var pendientesAseoAntes = contarAseoQrEnCola();
     await sincronizarCola(enviar);
     await sincronizarCensoLegado(enviar);
-    if (pendientesQrAntes !== contarCensoQrEnCola()) {
+    if (pendientesCensoAntes !== contarCensoQrEnCola()) {
         window.dispatchEvent(new CustomEvent("sgh-censo-qr-pendientes"));
+    }
+    if (pendientesAseoAntes !== contarAseoQrEnCola()) {
+        window.dispatchEvent(new CustomEvent("sgh-aseo-qr-pendientes"));
     }
 }
 

@@ -94,6 +94,9 @@ export function crearCargador(dependencias) {
         if (modo === "solicitud") return dependencias.solicitud.buscar(filtro, enviarMid);
         if (modo === "censo") return dependencias.censo.buscarRango(filtro, enviarMid);
         if (modo === "misCensos") return dependencias.censo.buscarMiosRango(filtro, enviarMid);
+        if (modo === "misAseos" && dependencias.aseoListado) {
+            return dependencias.aseoListado.buscarMiosRango(filtro, enviarMid);
+        }
         if (modo === "habitaciones" || modo === "banos" || modo === "tiposcama") {
             return dependencias.habitacion.buscar(filtro, modo, enviarMid);
         }

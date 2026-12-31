@@ -1,5 +1,6 @@
 import { instalarReserva } from "../modulos/paquetes/reserva-paquete.js";
 import { instalarCenso } from "../modulos/paquetes/censo-paquete.js";
+import { instalarAseo } from "../modulos/paquetes/aseo-paquete.js";
 import { instalarSolicitud } from "../modulos/paquetes/solicitud-paquete.js";
 import { instalarHabitacion } from "../modulos/paquetes/habitacion-paquete.js";
 import { instalarUsuarios } from "../modulos/paquetes/usuarios-paquete.js";
@@ -15,7 +16,7 @@ import { instalarCodigosQr } from "../modulos/paquetes/codigos-qr-paquete.js";
  * Al agregar módulo: registrar en PANTALLA_A_PAQUETE e INSTALADORES.
  */
 export var PANTALLAS_ESCRITORIO = [
-    "reserva", "censo", "misCensos", "solicitud", "habitaciones", "banos", "tiposcama", "usuarios",
+    "reserva", "censo", "misCensos", "misAseos", "solicitud", "habitaciones", "banos", "tiposcama", "usuarios",
     "empresas", "listasmaestras", "unidadesnegocio", "divisiones", "departamentos", "areasempresa", "matrizempresas",
     "campamentos", "pabellones", "tiposmodulo", "standardshabitacion", "modulos", "perfilesadmin",
     "turnos", "precios", "plantillasubicacion", "activos", "codigosQr",
@@ -26,6 +27,7 @@ export var PANTALLA_A_PAQUETE = {
     reserva: "reserva",
     censo: "censo",
     misCensos: "censo",
+    misAseos: "aseo",
     solicitud: "solicitud",
     habitaciones: "habitacion",
     banos: "habitacion",
@@ -60,6 +62,7 @@ export var PANTALLA_A_PAQUETE = {
 export var INSTALADORES = {
     reserva: instalarReserva,
     censo: instalarCenso,
+    aseo: instalarAseo,
     solicitud: instalarSolicitud,
     habitacion: instalarHabitacion,
     usuarios: instalarUsuarios,
@@ -73,7 +76,9 @@ export var INSTALADORES = {
 
 export var PROPIEDADES_PAQUETE = [
     "reserva", "movimientosReserva", "censo", "censoQrFlujo", "abrirFlujoCensoQr", "abrirFlujoCensoQrDesdeNodo",
-    "enlazarVistaMisCensosQr", "solicitud", "habitacion", "movimientosHabitacion", "usuarios", "empresas", "listas",
+    "enlazarVistaMisCensosQr",
+    "aseoListado", "aseoQrFlujo", "abrirFlujoAseoQr", "abrirFlujoAseoQrDesdeNodo", "enlazarVistaMisAseosQr",
+    "solicitud", "habitacion", "movimientosHabitacion", "usuarios", "empresas", "listas",
     "unidadesNegocio", "divisiones", "departamentos", "areasEmpresa", "matrizEmpresas", "campamentos", "pabellones",
     "tiposModulo", "standardsHabitacion", "modulosFisicos", "perfilesAdmin", "maestrosOperativos", "inventario",
     "codigosQr"
