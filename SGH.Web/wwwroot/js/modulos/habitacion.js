@@ -1,4 +1,5 @@
 import { renderizadorCeldaTruncada } from "../core/celda-truncada.js";
+import { montarCantidadCamasRadios } from "./habitacion-cantidad-camas.js";
 
 var rutaMid = "/Habitacion/Mid/MidHabitaciones.cs";
 
@@ -88,19 +89,30 @@ function mapaEtiquetasEstadoDesdeCatalogo(catalogo) {
     return mapa;
 }
 
+function etiquetaEstadoOperativoPredeterminada(codigo) {
+    var u = (codigo || "").trim().toUpperCase();
+    if (u === "D") return "Disponible";
+    if (u === "B" || u === "BL" || u.indexOf("BLOQ") >= 0) return "Bloqueado";
+    return "";
+}
+
 export function etiquetaEstadoDesdeCodigo(codigo, catalogo) {
     if (codigo == null || String(codigo).trim() === "") return "";
     var mapa = mapaEtiquetasEstadoDesdeCatalogo(catalogo);
     var u = String(codigo).trim().toUpperCase();
     if (mapa[u]) return mapa[u];
+    var predeterminada = etiquetaEstadoOperativoPredeterminada(codigo);
+    if (predeterminada) return predeterminada;
     return String(codigo).trim();
 }
 
 export function etiquetaEstadoHabitacionParaFila(fila, catalogo) {
+    var codigo = fila.estado != null ? String(fila.estado).trim() : "";
+    if (codigo) return etiquetaEstadoDesdeCodigo(codigo, catalogo);
     if (fila.estadoEtiqueta && String(fila.estadoEtiqueta).trim()) {
         return String(fila.estadoEtiqueta).trim();
     }
-    return etiquetaEstadoDesdeCodigo(fila.estado, catalogo);
+    return "";
 }
 
 
@@ -201,11 +213,124 @@ export function crearHabitacion(dependencias) {
         }));
     }
 
+    function llenarSelectFiltroDependiente(select, opciones, vacioTexto) {
+        if (!select) return;
+        var valorPrevio = select.value;
+        select.replaceChildren(new Option(vacioTexto || "Todos", ""));
+        (opciones || []).forEach(function (op) {
+            select.add(new Option(op.text, op.value));
+        });
+        if (valorPrevio && Array.from(select.options).some(function (o) { return o.value === valorPrevio; })) {
+            select.value = valorPrevio;
+        }
+        dependencias.actualizarSelector(select);
+    }
+
+    function enlazarFiltrosHabitaciones(form) {
+        if (form.dataset.enlazadoFiltroHabitacion === "1") return;
+        form.dataset.enlazadoFiltroHabitacion = "1";
+        var catalogo = obtenerCatalogo() || { pabellones: [], modulos: [] };
+        var pabellon = form.querySelector("[name='pabellonId']");
+        var modulo = form.querySelector("[name='moduloId']");
+        if (!pabellon || !modulo) return;
+        var modulosTodos = dependencias.aOpcion(catalogo.modulos || []);
+        pabellon._opcionesModulo = modulosTodos;
+        function actualizarPisos() {
+            var filtrados = modulosTodos.filter(function (m) {
+                return !pabellon.value || String(m.padre) === String(pabellon.value) || String(m.padreId) === String(pabellon.value);
+            });
+            llenarSelectFiltroDependiente(modulo, filtrados, "Todos");
+        }
+        pabellon.addEventListener("change", actualizarPisos);
+        actualizarPisos();
+    }
+
+    function sincronizarFiltrosHabitaciones(form) {
+        enlazarFiltrosHabitaciones(form);
+    }
+
+    function habitacionEstaBloqueada(estado) {
+        var texto = (estado || "").trim().toUpperCase();
+        return texto === "B" || texto === "BL" || texto.indexOf("BLOQ") >= 0;
+    }
+
+    function actualizarCampoObservacionBloqueoEnEdicion(form, estado, textoObservacion) {
+        var campo = form.querySelector("[name='observacionBloqueo']");
+        if (!campo) return;
+        var contenedor = campo.closest(".campo");
+        if (habitacionEstaBloqueada(estado)) {
+            if (contenedor) contenedor.style.display = "";
+            campo.value = (textoObservacion || "").trim();
+        } else {
+            campo.value = "";
+            if (contenedor) contenedor.style.display = "none";
+        }
+    }
+
+    function alternarBloqueoHabitacion(fila) {
+        if (!fila || !fila.id) return Promise.reject(new Error("Habitación no válida."));
+        if (habitacionEstaBloqueada(fila.estado)) {
+            return mid("alternarbloqueo", { id: fila.id }).then(function (respuesta) {
+                if (dependencias.invalidarCatalogoHabitacion) dependencias.invalidarCatalogoHabitacion();
+                var texto = (respuesta && respuesta.mensaje) || "Habitación desbloqueada.";
+                dependencias.mostrarAviso(texto, "success");
+                return refrescarFilaEnListado(fila.id, "habitaciones").catch(function () {
+                    return recargarModuloVisible();
+                });
+            });
+        }
+        var form = document.createElement("form");
+        form.className = "formulario formulario-bloqueo-habitacion";
+        var aviso = document.createElement("p");
+        aviso.textContent = "Indique el motivo del bloqueo (obligatorio, máximo 255 caracteres).";
+        var label = document.createElement("label");
+        label.className = "campo campo-ancho";
+        var titulo = document.createElement("span");
+        titulo.textContent = "Motivo de bloqueo *";
+        var texto = document.createElement("textarea");
+        texto.name = "observacionBloqueo";
+        texto.required = true;
+        texto.maxLength = 255;
+        texto.rows = 4;
+        var contador = document.createElement("small");
+        contador.className = "bloqueo-contador-caracteres";
+        function actualizarContador() {
+            contador.textContent = texto.value.length + " / 255";
+        }
+        texto.addEventListener("input", actualizarContador);
+        actualizarContador();
+        label.append(titulo, texto, contador);
+        var guardar = document.createElement("button");
+        guardar.type = "submit";
+        guardar.className = "boton-primario";
+        guardar.textContent = "Bloquear habitación";
+        form.append(aviso, label, guardar);
+        form.addEventListener("submit", function (evento) {
+            evento.preventDefault();
+            if (!form.reportValidity()) return;
+            guardar.disabled = true;
+            mid("alternarbloqueo", { id: fila.id, observacionBloqueo: texto.value.trim() })
+                .then(function (respuesta) {
+                    if (dependencias.invalidarCatalogoHabitacion) dependencias.invalidarCatalogoHabitacion();
+                    var aviso = (respuesta && respuesta.mensaje) || "Habitación bloqueada.";
+                    dependencias.mostrarAviso(aviso, "success");
+                    dependencias.cerrarPanel();
+                    return refrescarFilaEnListado(fila.id, "habitaciones").catch(function () {
+                        return recargarModuloVisible();
+                    });
+                })
+                .catch(function (error) { dependencias.mostrarAviso(error.message, "error"); })
+                .finally(function () { guardar.disabled = false; });
+        });
+        dependencias.abrirPanel("Bloquear habitación " + (fila.nombre || fila.id), form);
+        return Promise.resolve();
+    }
+
     function filtrosHabitaciones() {
         var catalogo = obtenerCatalogo() || { pabellones: [], modulos: [], estadosHabitacion: [] };
         return [
             dependencias.campo("pabellonId", "Pabellón", "select", dependencias.aOpcion(catalogo.pabellones)),
-            dependencias.campo("moduloId", "Módulo", "select", dependencias.aOpcion(catalogo.modulos)),
+            dependencias.campo("moduloId", "Piso", "select", dependencias.aOpcion(catalogo.modulos)),
             dependencias.campo("estado", "Estado", "select", opcionesEstado(catalogo)),
             dependencias.campo("soloActivas", "Solo activas", "select", [
                 { value: "1", text: "Sí" },
@@ -503,7 +628,7 @@ export function crearHabitacion(dependencias) {
                 requerido: true,
                 valor: fila ? fila.pabellonId : ""
             }),
-            dependencias.campo("moduloId", "Módulo", "select", [], { requerido: true, valor: fila ? fila.moduloId : "" }),
+            dependencias.campo("moduloId", "Piso", "select", [], { requerido: true, valor: fila ? fila.moduloId : "" }),
             dependencias.campo("nombre", "Código / nombre", "text", [], { requerido: true, valor: fila ? fila.nombre : "" })
         );
         var seccionesFormulario = [
@@ -524,8 +649,15 @@ export function crearHabitacion(dependencias) {
                     valor: estadoDefecto,
                     deshabilitado: true,
                     soloLectura: true
-                })
-            ])
+                }),
+                !esAlta
+                    ? dependencias.campo("observacionBloqueo", "Motivo de bloqueo", "textarea", [], {
+                        soloLectura: true,
+                        ancho: true,
+                        valor: ""
+                    })
+                    : null
+            ].filter(Boolean))
         ];
         var form = dependencias.formulario(seccionesFormulario, "Guardar", true, function (datos) {
             var flagsUso = esAlta
@@ -600,7 +732,24 @@ export function crearHabitacion(dependencias) {
                     estadoCampo.value = det.estado;
                     dependencias.actualizarSelector(estadoCampo);
                 }
+                actualizarCampoObservacionBloqueoEnEdicion(form, det.estado, det.observacionBloqueo);
             }).catch(function () { });
+        }
+        if (!esAlta && fila) {
+            actualizarCampoObservacionBloqueoEnEdicion(form, fila.estado, null);
+        }
+        var inputCamas = form.querySelector("[name='cantidadCamas']");
+        if (inputCamas) {
+            inputCamas.type = "hidden";
+            var contenedorCamas = inputCamas.closest(".campo");
+            if (contenedorCamas) {
+                var leyendaCamas = contenedorCamas.querySelector("span");
+                if (leyendaCamas) leyendaCamas.textContent = "N° camas *";
+                montarCantidadCamasRadios(contenedorCamas, {
+                    valorInicial: fila ? fila.cantidadCamas : 1,
+                    inputOculto: inputCamas
+                });
+            }
         }
         dependencias.abrirPanel(titulo, form);
     }
@@ -1077,6 +1226,10 @@ export function crearHabitacion(dependencias) {
         alternarEstadoTipoCama: alternarEstadoTipoCama,
         abrirCamasHabitacion: abrirCamasHabitacion,
         abrirImportacionCamas: abrirImportacionCamas,
-        enlazarSincronizacionListado: enlazarSincronizacionListado
+        enlazarSincronizacionListado: enlazarSincronizacionListado,
+        enlazarFiltros: enlazarFiltrosHabitaciones,
+        sincronizarFiltros: sincronizarFiltrosHabitaciones,
+        alternarBloqueoHabitacion: alternarBloqueoHabitacion,
+        habitacionEstaBloqueada: habitacionEstaBloqueada
     };
 }

@@ -6,17 +6,21 @@ namespace SGH.Tests.Navegacion;
 public sealed class ConstruirMenuEscritorioTests
 {
     [Fact]
-    public void Perfil137_forma_cuatro_grupos_nav_con_hijos_side()
+    public void Perfil137_omite_grupos_nav_sin_hijos_disponibles()
     {
         var filas = DatosPerfil137();
         var menu = ConstruirMenuEscritorio.DesdeFilas(filas, desdeBaseDeDatos: true);
 
-        Assert.Equal(4, menu.Grupos.Count);
+        Assert.Equal(3, menu.Grupos.Count);
         Assert.Equal("Gestión", menu.Grupos[0].Titulo);
         Assert.Equal("fas fa-bed", menu.Grupos[0].Icono);
-        Assert.True(menu.Grupos[0].Columnas[0].Items.Count > 0);
-        Assert.Equal("Configuración", menu.Grupos.Single(g => g.EsConfiguracion).Titulo);
-        Assert.Equal("fas fa-cog", menu.Grupos.Single(g => g.EsConfiguracion).Icono);
+        Assert.Contains(menu.Grupos[0].Columnas[0].Items, i => i.Nombre == "Censo");
+        var operaciones = menu.Grupos.Single(g => g.Titulo == "Operaciones");
+        Assert.Equal("fas fa-clipboard-check", operaciones.Icono);
+        Assert.Contains(operaciones.Columnas[0].Items, i => i.ClaveModulo == MenuClaves.CensoQr);
+        var config = menu.Grupos.Single(g => g.EsConfiguracion);
+        Assert.Contains(config.Columnas.SelectMany(c => c.Items), i => i.ClaveModulo == MenuClaves.CodigosQr);
+        Assert.DoesNotContain(menu.Grupos, g => g.Titulo == "Informes");
     }
 
     [Fact]
@@ -26,11 +30,10 @@ public sealed class ConstruirMenuEscritorioTests
         var menu = ConstruirMenuEscritorio.DesdeFilas(filas, true);
         var gestion = menu.Grupos.First(g => g.Titulo == "Gestión");
         var censo = gestion.Columnas[0].Items.Single(i => i.Nombre == "Censo");
-        var informeCenso = menu.Grupos.First(g => g.Titulo == "Informes").Columnas[0].Items.Single(i => i.Nombre == "Censo");
 
         Assert.True(censo.Disponible);
         Assert.Equal(MenuClaves.Censo, censo.ClaveModulo);
-        Assert.False(informeCenso.Disponible);
+        Assert.DoesNotContain(menu.Grupos, g => g.Titulo == "Informes");
     }
 
     [Fact]
@@ -43,11 +46,11 @@ public sealed class ConstruirMenuEscritorioTests
         Assert.True(gestion.Single(i => i.Nombre == "Solicitud").Disponible);
         Assert.True(gestion.Single(i => i.Nombre == "Reserva").Disponible);
         Assert.True(gestion.Single(i => i.Nombre == "Censo").Disponible);
-        Assert.False(gestion.Single(i => i.Nombre == "Solicitud Empresa").Disponible);
+        Assert.DoesNotContain(gestion, i => i.Nombre == "Solicitud Empresa");
     }
 
     [Fact]
-    public void Perfil1_configuracion_usuarios_migrado()
+    public void Perfil1_configuracion_usuarios_disponible_con_maestros()
     {
         var filas = DatosPerfil1Recorte();
         var menu = ConstruirMenuEscritorio.DesdeFilas(filas, true);

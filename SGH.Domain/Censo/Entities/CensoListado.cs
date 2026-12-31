@@ -12,7 +12,8 @@ public sealed record CensoListado(
     string NumeroCamas,
     string CamasOcupadas,
     string CamasCheckIn,
-    string Turno);
+    string Turno,
+    bool HabitacionActiva = true);
 
 public sealed record CensoUsuarioListado(
     int Id,

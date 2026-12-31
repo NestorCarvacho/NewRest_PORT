@@ -94,8 +94,13 @@ public class GestionSolicitudesTests
         await Assert.ThrowsAsync<ArgumentException>(() => Caso.EliminarPasajeroAsync(42, 0, 2, 3, CancellationToken.None));
         await Caso.AgregarCuposAsync(42, 2, 3, 7, 3, CancellationToken.None);
         await Caso.EliminarPasajeroAsync(42, 9, 2, 3, CancellationToken.None);
+        await Assert.ThrowsAsync<ArgumentException>(() => Caso.EliminarPasajerosEnLoteAsync(42, [], 2, 3, CancellationToken.None));
+        Assert.Equal(2, await Caso.EliminarPasajerosEnLoteAsync(42, [9, 10], 2, 3, CancellationToken.None));
         Assert.Equal((42, 2, 3, 7, 3), _falso.Cupos);
-        Assert.Equal((42, 9, 2, 3), _falso.PasajeroEliminado);
+        Assert.Equal(42, _falso.PasajerosEliminados.SolicitudId);
+        Assert.Equal([9, 10], _falso.PasajerosEliminados.PasajeroIds);
+        Assert.Equal(2, _falso.PasajerosEliminados.Empresa);
+        Assert.Equal(3, _falso.PasajerosEliminados.Campamento);
     }
 
     [Fact]
@@ -111,6 +116,45 @@ public class GestionSolicitudesTests
     }
 
     [Fact]
+    public async Task GuardarPasajeroRechazaUsuarioDuplicadoEnSolicitud()
+    {
+        _falso.Pasajeros =
+        [
+            new PasajeroSolicitudDto(1, 9, "Ana", "123456785", "rut", null, null, null, null, null, null, null, "F")
+        ];
+        var datos = new GuardarPasajeroSolicitudDto(42, 0, 9, 2, 3, 7, DateTime.Today, null);
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => Caso.GuardarPasajeroAsync(datos, CancellationToken.None));
+        Assert.Contains("ya se encuentra", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task CargaVinculaPasajeroExistenteEnGrupoSinLlamarMasivo()
+    {
+        _falso.PasajeroResueltoEnGrupo = 88;
+        var filas = new[] { new FilaCargaPasajeroDto(1, "12.345.678-5", "RUT", "Ana", "Pérez", "F") };
+        var resultado = await Caso.CargarPasajerosAsync(42, 2, 3, 7, filas, CancellationToken.None);
+        Assert.True(resultado[0].Procesada);
+        Assert.Contains("vinculado", resultado[0].Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(_falso.FilasCargadas);
+        Assert.Equal(88, _falso.PasajeroGuardado!.UsuarioPasajeroId);
+    }
+
+    [Fact]
+    public async Task CargaRechazaIdentificadorDuplicadoEnSolicitud()
+    {
+        _falso.PasajeroResueltoEnGrupo = null;
+        _falso.Pasajeros =
+        [
+            new PasajeroSolicitudDto(1, 5, "Ana", "123456785", "rut", null, null, null, null, null, null, null, "F")
+        ];
+        var filas = new[] { new FilaCargaPasajeroDto(1, "12.345.678-5", "RUT", "Luis", "Pérez", "M") };
+        var resultado = await Caso.CargarPasajerosAsync(42, 2, 3, 7, filas, CancellationToken.None);
+        Assert.False(resultado[0].Procesada);
+        Assert.Contains("identificador", resultado[0].Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(_falso.FilasCargadas);
+    }
+
+    [Fact]
     public async Task GeneracionValidaSesionYTransmiteAlcance()
     {
         await Assert.ThrowsAsync<ArgumentException>(() => Caso.GenerarReservasAsync(42, 2, 0, 7, CancellationToken.None));
@@ -122,6 +166,31 @@ public class GestionSolicitudesTests
         _falso.Pasajeros = [new PasajeroSolicitudDto(1, 2, "A", null, null, null, null, null, null, 10, "101", null, "M")];
         Assert.Equal(99, await Caso.GenerarReservasAsync(42, 2, 3, 7, CancellationToken.None));
         Assert.Equal((42, 2, 3, 7), _falso.Generacion);
+    }
+
+    [Fact]
+    public async Task AsignarLoteCargaInventarioUnaVezYPersisteTodas()
+    {
+        _falso.Pasajeros =
+        [
+            new PasajeroSolicitudDto(9, 2, "Ana", null, null, null, null, null, null, null, null, null, "F"),
+            new PasajeroSolicitudDto(10, 2, "Luis", null, null, null, null, null, null, null, null, null, "M")
+        ];
+        _falso.HabitacionesDisponibles =
+        [
+            new(1, "P", 1, "M", 10, "101", 4, "MIXTO", null, null, 0, 0, 4)
+        ];
+        _falso.ReiniciarContadoresConsulta();
+        var items = new[]
+        {
+            new AsignacionHabitacionItemDto(9, 10),
+            new AsignacionHabitacionItemDto(10, 10)
+        };
+        var total = await Caso.AsignarHabitacionesLoteAsync(42, items, 2, 3, 7, CancellationToken.None);
+        Assert.Equal(2, total);
+        Assert.Equal(1, _falso.LecturasPasajeros);
+        Assert.Equal(1, _falso.LecturasHabitaciones);
+        Assert.Equal(2, _falso.Asignaciones.Count);
     }
 
     [Fact]
@@ -163,6 +232,7 @@ public class GestionSolicitudesTests
     [Fact]
     public async Task CargaNormalizaRutYReportaRechazoPorFila()
     {
+        _falso.PasajeroResueltoEnGrupo = null;
         var filas = new[]
         {
             new FilaCargaPasajeroDto(2, "12.345.678-5", "RUT", "Ana", "Pérez", "f"),
@@ -197,11 +267,20 @@ public class GestionSolicitudesTests
         public IReadOnlyList<PasajeroSolicitudDto> Pasajeros { get; set; } = [];
         public IReadOnlyList<HabitacionDisponibleSolicitudDto> HabitacionesDisponibles { get; set; } = [];
         public (int, int, int, int, int) Cupos { get; private set; }
-        public (int, int, int, int) PasajeroEliminado { get; private set; }
+        public (int SolicitudId, IReadOnlyList<int> PasajeroIds, int Empresa, int Campamento) PasajerosEliminados { get; private set; }
         public GuardarPasajeroSolicitudDto? PasajeroGuardado { get; private set; }
         public (int, int, int, int) Generacion { get; private set; }
         public (int, int, int, int, int, int) Asignacion { get; private set; }
+        public List<(int, int, int, int, int, int)> Asignaciones { get; } = [];
+        public int LecturasPasajeros { get; private set; }
+        public int LecturasHabitaciones { get; private set; }
         public (int, int, int, int, int) Desasignacion { get; private set; }
+
+        public void ReiniciarContadoresConsulta()
+        {
+            LecturasPasajeros = 0;
+            LecturasHabitaciones = 0;
+        }
         public List<FilaCargaPasajeroDto> FilasCargadas { get; } = [];
         public (int, int, int, int)? PeriodoImportacion { get; private set; }
 
@@ -220,21 +299,31 @@ public class GestionSolicitudesTests
         }
 
         private static readonly SolicitudDetalleDto DetalleDePrueba = new(
-            42, DateTime.Today, null, null, 2, null, 0, null, 0, null,
+            42, DateTime.Today, null, null, 2, null, 0, null, 99, null,
             false, null, null, null, null, 3, null, null, null,
-            DateTime.Today, null, "P", null, 7, null, null, null,
+            DateTime.Today, DateTime.Today.AddDays(7), "P", null, 7, null, null, null,
             null, null, null, null, null, null, null, null, false);
+
+        public int? PasajeroResueltoEnGrupo { get; set; }
 
         public Task<IReadOnlyList<PasajeroSolicitudDto>> ListarPasajerosAsync(
             int id, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken)
         {
             ListadoPasajeros = (id, empresaMandanteId, campamentoId);
+            LecturasPasajeros++;
             return Task.FromResult(Pasajeros);
         }
 
+        public Task<int?> ResolverPasajeroActivoEnGrupoPorIdentificadorAsync(
+            int empresaMandanteId, int grupoId, string tipo, string identificador, CancellationToken cancellationToken) =>
+            Task.FromResult(PasajeroResueltoEnGrupo);
+
         public Task<IReadOnlyList<HabitacionDisponibleSolicitudDto>> HabitacionesDisponiblesAsync(
-            int id, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken) =>
-            Task.FromResult(HabitacionesDisponibles);
+            int id, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken)
+        {
+            LecturasHabitaciones++;
+            return Task.FromResult(HabitacionesDisponibles);
+        }
 
         public Task<CatalogoSolicitudDto> CatalogoAsync(
             int empresaMandanteId, int campamentoId, int grupoId, CancellationToken cancellationToken) =>
@@ -269,10 +358,19 @@ public class GestionSolicitudesTests
         }
 
         public Task<ResultadoProcedimientoCargaDto> CargarPasajeroAsync(int id, int empresa, int campamento,
-            int usuario, FilaCargaPasajeroDto fila, CancellationToken cancellationToken)
+            int usuario, FilaCargaPasajeroDto fila, CancellationToken cancellationToken, bool periodoYaAsegurado = false)
         {
             FilasCargadas.Add(fila);
             return Task.FromResult(new ResultadoProcedimientoCargaDto(true, "OK"));
+        }
+
+        public Task<IReadOnlyList<ResultadoProcedimientoCargaDto>> CargarPasajerosEnLoteAsync(int id, int empresa, int campamento,
+            int usuario, IReadOnlyList<FilaCargaPasajeroDto> filas, bool periodoYaAsegurado, CancellationToken cancellationToken)
+        {
+            foreach (var fila in filas)
+                FilasCargadas.Add(fila);
+            var salidas = filas.Select(_ => new ResultadoProcedimientoCargaDto(true, "OK")).ToList();
+            return Task.FromResult<IReadOnlyList<ResultadoProcedimientoCargaDto>>(salidas);
         }
 
         public Task<int> GenerarReservasAsync(int id, int empresa, int campamento, int usuario, CancellationToken cancellationToken)
@@ -284,6 +382,7 @@ public class GestionSolicitudesTests
         public Task AsignarHabitacionAsync(int id, int pasajero, int habitacion, int empresa, int campamento, int usuario, CancellationToken cancellationToken)
         {
             Asignacion = (id, pasajero, habitacion, empresa, campamento, usuario);
+            Asignaciones.Add(Asignacion);
             return Task.CompletedTask;
         }
 
@@ -293,9 +392,12 @@ public class GestionSolicitudesTests
             return Task.CompletedTask;
         }
 
-        public Task EliminarPasajeroAsync(int id, int pasajero, int empresa, int campamento, CancellationToken cancellationToken)
+        public Task EliminarPasajeroAsync(int id, int pasajero, int empresa, int campamento, CancellationToken cancellationToken) =>
+            EliminarPasajerosEnLoteAsync(id, [pasajero], empresa, campamento, cancellationToken);
+
+        public Task EliminarPasajerosEnLoteAsync(int id, IReadOnlyList<int> pasajeros, int empresa, int campamento, CancellationToken cancellationToken)
         {
-            PasajeroEliminado = (id, pasajero, empresa, campamento);
+            PasajerosEliminados = (id, pasajeros.ToList(), empresa, campamento);
             return Task.CompletedTask;
         }
 

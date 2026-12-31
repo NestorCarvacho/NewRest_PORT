@@ -211,6 +211,7 @@ export function crearCensoQrFlujo(dependencias) {
     }
 
     function llenarSelect(select, opciones, etiquetaVacia) {
+        if (dependencias.destruirSelector) dependencias.destruirSelector(select);
         select.replaceChildren();
         var vacio = document.createElement("option");
         vacio.value = "";
@@ -223,6 +224,28 @@ export function crearCensoQrFlujo(dependencias) {
             if (op.padreId != null) item.dataset.padre = String(op.padreId);
             select.append(item);
         });
+        if (dependencias.actualizarSelector) dependencias.actualizarSelector(select);
+    }
+
+    function habitacionesQrCatalogo(catalogo) {
+        var qr = catalogo.habitacionesQr || [];
+        if (qr.length) return qr;
+        return (catalogo.habitaciones || []).map(function (h) {
+            return {
+                id: h.id,
+                etiqueta: h.etiqueta,
+                padreId: h.padreId,
+                tipoInstalacionId: 0,
+                capacidad: 4
+            };
+        });
+    }
+
+    function coincideTipoInstalacionCenso(habitacion, idTipo) {
+        if (!idTipo) return true;
+        var tipoHab = habitacion.tipoInstalacionId;
+        if (tipoHab == null || tipoHab === 0 || tipoHab === "") return true;
+        return String(tipoHab) === String(idTipo);
     }
 
     function pasoManual(estado, navegar) {
@@ -245,12 +268,15 @@ export function crearCensoQrFlujo(dependencias) {
         var selPiso = document.createElement("select");
         selPiso.name = "piso";
         selPiso.required = true;
+        selPiso.setAttribute("data-select2", "0");
         var selTipo = document.createElement("select");
         selTipo.name = "tipoInstalacion";
         selTipo.required = true;
+        selTipo.setAttribute("data-select2", "0");
         var selHab = document.createElement("select");
         selHab.name = "habitacion";
         selHab.required = true;
+        selHab.setAttribute("data-select2", "0");
         form.append(
             dependencias.etiquetaCampo("Módulo", selModulo),
             dependencias.etiquetaCampo("Piso", selPiso),
@@ -269,11 +295,53 @@ export function crearCensoQrFlujo(dependencias) {
         function pisosFiltrados(idModulo) {
             return (catalogo.pisos || []).filter(function (p) { return String(p.padreId) === String(idModulo); });
         }
-        function habitacionesQrFiltradas(idPiso, idTipo) {
-            return (catalogo.habitacionesQr || []).filter(function (h) {
-                return String(h.padreId) === String(idPiso)
-                    && String(h.tipoInstalacionId) === String(idTipo);
+        function habitacionesEnPiso(idPiso) {
+            if (!idPiso) return [];
+            return habitacionesQrCatalogo(catalogo).filter(function (h) {
+                return String(h.padreId) === String(idPiso);
             });
+        }
+
+        function tiposInstalacionEnPiso(idPiso) {
+            var enPiso = habitacionesEnPiso(idPiso);
+            var idsTipo = {};
+            enPiso.forEach(function (h) {
+                var t = h.tipoInstalacionId;
+                if (t != null && t !== 0 && t !== "") idsTipo[String(t)] = true;
+            });
+            var todos = catalogo.tiposInstalacion || [];
+            if (!Object.keys(idsTipo).length) return todos;
+            return todos.filter(function (t) { return idsTipo[String(t.id)]; });
+        }
+
+        function inferirTipoInstalacion(idPiso) {
+            var enPiso = habitacionesEnPiso(idPiso);
+            var vistos = {};
+            enPiso.forEach(function (h) {
+                var t = h.tipoInstalacionId;
+                if (t != null && t !== 0 && t !== "") vistos[String(t)] = true;
+            });
+            var ids = Object.keys(vistos);
+            if (ids.length === 1) return ids[0];
+            if (!ids.length) {
+                var tipos = catalogo.tiposInstalacion || [];
+                if (tipos.length === 1) return String(tipos[0].id);
+            }
+            return "";
+        }
+
+        function habitacionesQrFiltradas(idPiso, idTipo) {
+            if (!idPiso || !idTipo) return [];
+            return habitacionesQrCatalogo(catalogo).filter(function (h) {
+                return String(h.padreId) === String(idPiso) && coincideTipoInstalacionCenso(h, idTipo);
+            });
+        }
+        function buscarHabitacionQrCatalogo(id) {
+            return habitacionesQrCatalogo(catalogo).find(function (h) { return String(h.id) === String(id); });
+        }
+
+        function refrescarHabitacionesManual() {
+            llenarSelect(selHab, habitacionesQrFiltradas(selPiso.value, selTipo.value), "Seleccione Habitación");
         }
 
         function limpiarErroresManual() {
@@ -298,19 +366,32 @@ export function crearCensoQrFlujo(dependencias) {
 
         selModulo.addEventListener("change", function () {
             llenarSelect(selPiso, pisosFiltrados(selModulo.value), "Seleccione Piso");
+            llenarSelect(selTipo, catalogo.tiposInstalacion, "Seleccione Tipo");
             llenarSelect(selHab, [], "Seleccione Habitación");
         });
         selPiso.addEventListener("change", function () {
-            llenarSelect(selHab, habitacionesQrFiltradas(selPiso.value, selTipo.value), "Seleccione Habitación");
+            var idPiso = selPiso.value;
+            llenarSelect(selHab, [], "Seleccione Habitación");
+            if (!idPiso) {
+                llenarSelect(selTipo, catalogo.tiposInstalacion, "Seleccione Tipo");
+                return;
+            }
+            var tiposPiso = tiposInstalacionEnPiso(idPiso);
+            llenarSelect(selTipo, tiposPiso.length ? tiposPiso : catalogo.tiposInstalacion, "Seleccione Tipo");
+            var tipoInferido = inferirTipoInstalacion(idPiso);
+            if (tipoInferido) {
+                selTipo.value = tipoInferido;
+                refrescarHabitacionesManual();
+            }
         });
         selTipo.addEventListener("change", function () {
-            llenarSelect(selHab, habitacionesQrFiltradas(selPiso.value, selTipo.value), "Seleccione Habitación");
+            refrescarHabitacionesManual();
         });
 
         var btnAtras = dependencias.boton("Regresar", "boton-secundario", function () { navegar("escanear"); });
         var btnOk = dependencias.boton("Seleccionar Habitación", "boton-primario", function () {
             if (!validarManual()) return;
-            var hab = (catalogo.habitacionesQr || []).find(function (h) { return String(h.id) === selHab.value; });
+            var hab = buscarHabitacionQrCatalogo(selHab.value);
             var mod = (catalogo.modulos || []).find(function (m) { return String(m.id) === selModulo.value; });
             var piso = (catalogo.pisos || []).find(function (p) { return String(p.id) === selPiso.value; });
             var capacidadLocal = hab && hab.capacidad != null ? hab.capacidad : 4;

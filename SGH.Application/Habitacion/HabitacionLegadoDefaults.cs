@@ -91,7 +91,7 @@ public static class HabitacionLegadoDefaults
             string.IsNullOrWhiteSpace(datos.Sexo) ? (actual.Sexo ?? "M") : datos.Sexo,
             datos.TipoInstalacionId > 0 ? datos.TipoInstalacionId : actual.TipoInstalacionId,
             datos.StandardHabitacionId > 0 ? datos.StandardHabitacionId : actual.StandardHabitacionId,
-            actual.Estado,
+            string.IsNullOrWhiteSpace(datos.Estado) ? actual.Estado : datos.Estado,
             datos.ObservacionBloqueo ?? actual.ObservacionBloqueo,
             actual.M2,
             datos.IsReservable,

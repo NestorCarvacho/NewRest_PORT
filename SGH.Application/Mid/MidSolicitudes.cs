@@ -1,3 +1,4 @@
+using System.Text.Json;
 using SGH.Application.Sesion;
 using SGH.Application.Solicitud.DTOs;
 using SGH.Application.Solicitud.Interfaces;
@@ -22,13 +23,18 @@ public sealed class MidSolicitudes(IGestionSolicitudes gestion, INotificadorSoli
         Accion("anular", "Anular", "dbo.he_sp_solicitud_anular", "Anula una solicitud."),
         Accion("cupos", "Cupos", "dbo.he_sp_solicitud_agregar_cupos", "Agrega cupos."),
         Accion("pasajero", "Pasajero", "dbo.he_sp_solicitud_guardar_pasajero", "Guarda un pasajero."),
+        Accion("pasajerorut", "Pasajero por RUT", "dbo.he_sp_solicitud_cargar_pasajero", "Alta o vinculación por RUT y agrega a la solicitud."),
         Accion("eliminar", "Eliminar pasajero", "dbo.he_sp_solicitud_eliminar_pasajero", "Quita un pasajero."),
+        Accion("eliminarlote", "Eliminar pasajeros", "dbo.he_sp_solicitud_eliminar_pasajeros_bulk", "Quita varios pasajeros en una petición."),
         Accion("asignar", "Asignar", "dbo.he_sp_solicitud_asignar_habitacion", "Asigna una habitación."),
+        Accion("asignarlote", "Asignar lote", "dbo.he_sp_solicitud_asignar_habitacion", "Asigna varias habitaciones en una sola petición."),
         Accion("desasignar", "Desasignar", "dbo.he_sp_solicitud_desasignar_habitacion", "Quita la habitación preasignada."),
         Accion("generar", "Generar reservas", "dbo.he_sp_solicitud_generar_reservas", "Genera las reservas de la solicitud."),
         Accion("notificar", "Notificar", "correo", "Reenvía el correo de reservas generadas."),
         Accion("plantilla", "Plantilla", "planilla", "Devuelve la planilla de pasajeros."),
-        Accion("cargar", "Cargar", "dbo.he_sp_solicitud_cargar_pasajero", "Importa pasajeros desde la planilla.")
+        Accion("cargar", "Cargar", "dbo.he_sp_solicitud_cargar_pasajero", "Importa pasajeros desde la planilla."),
+        Accion("prepararimportacion", "Preparar importación", "dbo.he_sp_solicitud_asegurar_periodo", "Prepara la solicitud para importar pasajeros."),
+        Accion("cargarfilas", "Cargar filas", "dbo.he_sp_solicitud_cargar_pasajero", "Importa un lote de filas de la planilla.")
     ];
 
     public async Task<EjecucionMid> EjecutarAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
@@ -50,12 +56,17 @@ public sealed class MidSolicitudes(IGestionSolicitudes gestion, INotificadorSoli
             "anular" => await AnularAsync(filtro, sesion, cancellationToken),
             "cupos" => await CuposAsync(filtro, sesion, cancellationToken),
             "pasajero" => await PasajeroAsync(filtro, sesion, cancellationToken),
+            "pasajerorut" => await PasajeroRutAsync(filtro, sesion, cancellationToken),
             "eliminar" => await EliminarAsync(filtro, sesion, cancellationToken),
+            "eliminarlote" => await EliminarLoteAsync(filtro, sesion, cancellationToken),
             "asignar" => await AsignarAsync(filtro, sesion, cancellationToken),
+            "asignarlote" => await AsignarLoteAsync(filtro, sesion, cancellationToken),
             "desasignar" => await DesasignarAsync(filtro, sesion, cancellationToken),
             "generar" => await GenerarAsync(filtro, sesion, cancellationToken),
             "notificar" => await NotificarOpcionAsync(filtro, sesion, cancellationToken),
             "plantilla" => EjecucionMid.Descarga(planilla.CrearPlantilla(), "PlantillaPasajeros.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+            "prepararimportacion" => await PrepararImportacionAsync(filtro, sesion, cancellationToken),
+            "cargarfilas" => await CargarFilasAsync(filtro, sesion, cancellationToken),
             _ => EjecucionMid.Fallo(400, $"La opción '{filtro.Opcion}' no está implementada en el Mid.")
         };
     }
@@ -75,6 +86,57 @@ public sealed class MidSolicitudes(IGestionSolicitudes gestion, INotificadorSoli
     /// <param name="sesion">Los datos de la sesión del usuario.</param>
     /// <param name="cancellationToken">El token de cancelación.</param>
     /// <returns>El resultado de la carga de pasajeros.</returns>
+    private async Task<EjecucionMid> PrepararImportacionAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
+    {
+        var id = LecturaPeticion.Entero(filtro, "id");
+        if (id <= 0)
+            return EjecucionMid.Fallo(400, "Seleccione una solicitud válida.");
+        await gestion.PrepararImportacionPasajerosAsync(
+            id, sesion.EmpresaMandanteId, sesion.CampamentoId, sesion.UsuarioId, cancellationToken);
+        return EjecucionMid.Ok(new { listo = true });
+    }
+
+    private async Task<EjecucionMid> CargarFilasAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
+    {
+        var id = LecturaPeticion.Entero(filtro, "id");
+        if (id <= 0)
+            return EjecucionMid.Fallo(400, "Seleccione una solicitud válida.");
+        var filas = LeerFilasCarga(filtro);
+        if (filas.Count == 0)
+            return EjecucionMid.Fallo(400, "Indique al menos una fila en el arreglo filas.");
+        var preparar = !string.Equals(LecturaPeticion.Texto(filtro, "prepararPeriodo"), "0", StringComparison.Ordinal);
+        var resultados = await gestion.CargarPasajerosAsync(
+            id, sesion.EmpresaMandanteId, sesion.CampamentoId, sesion.UsuarioId, filas, cancellationToken, preparar);
+        return EjecucionMid.Ok(new { filas = resultados });
+    }
+
+    private static List<FilaCargaPasajeroDto> LeerFilasCarga(FiltroPeticion filtro)
+    {
+        var lista = LecturaPeticion.Lista(filtro, "filas");
+        if (lista is null)
+            return [];
+
+        var filas = new List<FilaCargaPasajeroDto>();
+        foreach (var elemento in lista.Value.EnumerateArray())
+        {
+            var numeroFila = EnteroEn(elemento, "numeroFila");
+            if (numeroFila <= 0)
+                numeroFila = EnteroEn(elemento, "numero");
+            var identificador = TextoEn(elemento, "identificador") ?? "";
+            var tipo = TextoEn(elemento, "tipoIdentificador") ?? "";
+            var nombres = TextoEn(elemento, "nombres") ?? "";
+            var apellidos = TextoEn(elemento, "apellidos") ?? "";
+            var genero = TextoEn(elemento, "genero") ?? "";
+            if (numeroFila > 0 && !string.IsNullOrWhiteSpace(identificador))
+                filas.Add(new FilaCargaPasajeroDto(numeroFila, identificador, tipo, nombres, apellidos, genero));
+        }
+
+        return filas;
+    }
+
+    private static string? TextoEn(JsonElement item, string nombre) =>
+        item.TryGetProperty(nombre, out var valor) && valor.ValueKind == JsonValueKind.String ? valor.GetString() : null;
+
     public async Task<EjecucionMid> CargarAsync(int id, Stream archivo, DatosSesion sesion, CancellationToken cancellationToken)
     {
         var bloqueo = AlcanceMid.BloquearSiSinAlcance(sesion);
@@ -288,6 +350,37 @@ public sealed class MidSolicitudes(IGestionSolicitudes gestion, INotificadorSoli
     /// <param name="cancellationToken">El token de cancelación.</param>
     /// <returns>El resultado de la operación de guardado del pasajero.</returns>
 
+    private async Task<EjecucionMid> PasajeroRutAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
+    {
+        var solicitudId = LecturaPeticion.Entero(filtro, "solicitudId");
+        if (solicitudId <= 0)
+            return EjecucionMid.Fallo(400, "Seleccione una solicitud.");
+        var identificador = LecturaPeticion.Texto(filtro, "identificador") ?? LecturaPeticion.Texto(filtro, "rut");
+        var tipoIdentificador = LecturaPeticion.Texto(filtro, "tipoIdentificador") ?? "rut";
+        var nombres = LecturaPeticion.Texto(filtro, "nombres");
+        var apellidos = LecturaPeticion.Texto(filtro, "apellidos");
+        var genero = LecturaPeticion.Texto(filtro, "genero");
+        if (string.IsNullOrWhiteSpace(identificador) || string.IsNullOrWhiteSpace(nombres) || string.IsNullOrWhiteSpace(apellidos))
+            return EjecucionMid.Fallo(400, "Indique tipo e identificador, nombres y apellidos.");
+        if (string.IsNullOrWhiteSpace(genero))
+            return EjecucionMid.Fallo(400, "Seleccione el género.");
+        genero = genero.Trim().ToUpperInvariant();
+        if (genero is not ("M" or "F"))
+            return EjecucionMid.Fallo(400, "Seleccione un género válido (M o F).");
+
+        var fila = new FilaCargaPasajeroDto(1, identificador.Trim(), tipoIdentificador.Trim(), nombres.Trim(), apellidos.Trim(), genero);
+        var resultados = await gestion.CargarPasajerosAsync(
+            solicitudId, sesion.EmpresaMandanteId, sesion.CampamentoId, sesion.UsuarioId,
+            [fila], cancellationToken);
+        var primero = resultados.FirstOrDefault();
+        if (primero is null || !primero.Procesada)
+            return EjecucionMid.Fallo(400, primero?.Mensaje ?? "No se pudo agregar el pasajero.");
+        var mensajeExito = primero.Mensaje;
+        if (string.Equals(mensajeExito?.Trim(), "OK", StringComparison.OrdinalIgnoreCase))
+            mensajeExito = "Pasajero creado correctamente.";
+        return EjecucionMid.Ok(new { listo = true, mensaje = mensajeExito });
+    }
+
     private async Task<EjecucionMid> PasajeroAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         var llegada = LecturaPeticion.Fecha(LecturaPeticion.Texto(filtro, "fechaCheckIn"));
@@ -327,6 +420,18 @@ public sealed class MidSolicitudes(IGestionSolicitudes gestion, INotificadorSoli
         return EjecucionMid.Ok(new { listo = true });
     }
 
+    private async Task<EjecucionMid> EliminarLoteAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
+    {
+        var solicitudId = LecturaPeticion.Entero(filtro, "id");
+        var ids = LecturaPeticion.Enteros(filtro, "pasajeroIds");
+        if (ids.Count == 0)
+            return EjecucionMid.Fallo(400, "Indique al menos un pasajero en pasajeroIds.");
+
+        var eliminados = await gestion.EliminarPasajerosEnLoteAsync(
+            solicitudId, ids, sesion.EmpresaMandanteId, sesion.CampamentoId, cancellationToken);
+        return EjecucionMid.Ok(new { eliminados });
+    }
+
     /// <summary>
     /// Asigna una habitación a un pasajero en una solicitud específica.
     /// </summary>
@@ -342,6 +447,40 @@ public sealed class MidSolicitudes(IGestionSolicitudes gestion, INotificadorSoli
             sesion.UsuarioId, cancellationToken);
         return EjecucionMid.Ok(new { listo = true });
     }
+
+    private async Task<EjecucionMid> AsignarLoteAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
+    {
+        var solicitudId = LecturaPeticion.Entero(filtro, "solicitudId");
+        var asignaciones = LeerAsignacionesLote(filtro);
+        if (asignaciones.Count == 0)
+            return EjecucionMid.Fallo(400, "Indique al menos una asignación en el arreglo asignaciones.");
+
+        var realizados = await gestion.AsignarHabitacionesLoteAsync(
+            solicitudId, asignaciones, sesion.EmpresaMandanteId, sesion.CampamentoId,
+            sesion.UsuarioId, cancellationToken);
+        return EjecucionMid.Ok(new { realizados });
+    }
+
+    private static List<AsignacionHabitacionItemDto> LeerAsignacionesLote(FiltroPeticion filtro)
+    {
+        var lista = LecturaPeticion.Lista(filtro, "asignaciones");
+        if (lista is null)
+            return [];
+
+        var items = new List<AsignacionHabitacionItemDto>();
+        foreach (var elemento in lista.Value.EnumerateArray())
+        {
+            var pasajeroId = EnteroEn(elemento, "pasajeroId");
+            var habitacionId = EnteroEn(elemento, "habitacionId");
+            if (pasajeroId > 0 && habitacionId > 0)
+                items.Add(new AsignacionHabitacionItemDto(pasajeroId, habitacionId));
+        }
+
+        return items;
+    }
+
+    private static int EnteroEn(JsonElement item, string nombre) =>
+        item.TryGetProperty(nombre, out var valor) && valor.TryGetInt32(out var numero) ? numero : 0;
 
     /// <summary>
     /// Desasigna una habitación de un pasajero en una solicitud específica.

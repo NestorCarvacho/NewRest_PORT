@@ -31,6 +31,14 @@ export function crearMovimientosHabitacion(dependencias) {
                 }).catch(function (error) { dependencias.mostrarAviso(error.message, "error"); });
             }]);
             items.push(["Camas", function () { dependencias.habitacion.abrirCamasHabitacion(fila); }]);
+            var bloqueada = dependencias.habitacion.habitacionEstaBloqueada
+                ? dependencias.habitacion.habitacionEstaBloqueada(fila.estado)
+                : false;
+            items.push([bloqueada ? "Desbloquear" : "Bloquear", function () {
+                dependencias.habitacion.alternarBloqueoHabitacion(fila).catch(function (error) {
+                    dependencias.mostrarAviso(error.message, "error");
+                });
+            }]);
             if (estaActivo(fila, modo)) {
                 items.push(["Inactivar", function () {
                     dependencias.habitacion.inactivarHabitacion(fila.id).catch(function (error) {

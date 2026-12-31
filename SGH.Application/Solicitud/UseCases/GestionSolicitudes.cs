@@ -59,10 +59,17 @@ public sealed class GestionSolicitudes(IConsultaSolicitudAlojamiento consulta, I
 
     public async Task EliminarPasajeroAsync(int id, int pasajeroId, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken)
     {
+        await EliminarPasajerosEnLoteAsync(id, [pasajeroId], empresaMandanteId, campamentoId, cancellationToken);
+    }
+
+    public async Task<int> EliminarPasajerosEnLoteAsync(int id, IReadOnlyList<int> pasajeroIds, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken)
+    {
         await ExigirSolicitudDelCampamentoAsync(id, empresaMandanteId, campamentoId, cancellationToken);
-        if (pasajeroId <= 0)
-            throw new ArgumentException("Seleccione un pasajero válido.");
-        await comando.EliminarPasajeroAsync(id, pasajeroId, empresaMandanteId, campamentoId, cancellationToken);
+        var ids = pasajeroIds.Where(p => p > 0).Distinct().ToList();
+        if (ids.Count == 0)
+            throw new ArgumentException("Seleccione al menos un pasajero válido.");
+        await comando.EliminarPasajerosEnLoteAsync(id, ids, empresaMandanteId, campamentoId, cancellationToken);
+        return ids.Count;
     }
 
     public async Task<int> GuardarPasajeroAsync(GuardarPasajeroSolicitudDto pasajero, CancellationToken cancellationToken)
@@ -73,6 +80,12 @@ public sealed class GestionSolicitudes(IConsultaSolicitudAlojamiento consulta, I
             throw new ArgumentException("Indique un pasajero y una fecha de check-in válidos.");
         if (pasajero.FechaCheckOut.HasValue && pasajero.FechaCheckOut.Value.Date < pasajero.FechaCheckIn.Date)
             throw new ArgumentException("La fecha de check-out no puede ser anterior a la de check-in.");
+        var pasajerosEnSolicitud = await consulta.ListarPasajerosAsync(
+            pasajero.SolicitudId, pasajero.EmpresaMandanteId, pasajero.CampamentoId, cancellationToken);
+        var duplicado = ReglasSolicitudIdentificador.MensajeSiUsuarioYaEnSolicitud(
+            pasajerosEnSolicitud.Select(p => (p.Id, p.UsuarioPasajeroId)), pasajero.PasajeroId, pasajero.UsuarioPasajeroId);
+        if (duplicado is not null)
+            throw new ArgumentException(duplicado);
         return await comando.GuardarPasajeroAsync(pasajero with
         {
             FechaCheckIn = pasajero.FechaCheckIn.Date,
@@ -144,39 +157,106 @@ public sealed class GestionSolicitudes(IConsultaSolicitudAlojamiento consulta, I
             ? (string.IsNullOrWhiteSpace(pasajero.Rut) ? $"cupo {pasajero.Id}" : pasajero.Rut.Trim())
             : pasajero.NombrePasajero.Trim();
 
-    public async Task<IReadOnlyList<ResultadoCargaPasajeroDto>> CargarPasajerosAsync(
-        int id, int empresaMandanteId, int campamentoId, int usuarioId, IReadOnlyList<FilaCargaPasajeroDto> filas, CancellationToken cancellationToken)
+    public async Task PrepararImportacionPasajerosAsync(
+        int id, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken)
     {
         await ExigirSolicitudDelCampamentoAsync(id, empresaMandanteId, campamentoId, cancellationToken);
         if (usuarioId <= 0)
             throw new ArgumentException("Indique un usuario válido.");
         await comando.AsegurarPeriodoImportacionAsync(id, empresaMandanteId, campamentoId, usuarioId, cancellationToken);
-        var resultados = new List<ResultadoCargaPasajeroDto>();
+    }
+
+    public async Task<IReadOnlyList<ResultadoCargaPasajeroDto>> CargarPasajerosAsync(
+        int id, int empresaMandanteId, int campamentoId, int usuarioId, IReadOnlyList<FilaCargaPasajeroDto> filas,
+        CancellationToken cancellationToken, bool prepararPeriodoImportacion = true)
+    {
+        await ExigirSolicitudDelCampamentoAsync(id, empresaMandanteId, campamentoId, cancellationToken);
+        if (usuarioId <= 0)
+            throw new ArgumentException("Indique un usuario válido.");
+        if (prepararPeriodoImportacion)
+            await comando.AsegurarPeriodoImportacionAsync(id, empresaMandanteId, campamentoId, usuarioId, cancellationToken);
+        var detalle = await consulta.ObtenerAsync(id, empresaMandanteId, campamentoId, cancellationToken)
+            ?? throw new ArgumentException(ReglasAlcance.RegistroAjenoCampamento);
+        var pasajerosEnSolicitud = (await consulta.ListarPasajerosAsync(id, empresaMandanteId, campamentoId, cancellationToken))
+            .Select(p => (p.Id, p.UsuarioPasajeroId, p.TipoIdentificador, p.Rut))
+            .ToList();
+        var porNumeroFila = new Dictionary<int, ResultadoCargaPasajeroDto>();
+        var filasParaSql = new List<FilaCargaPasajeroDto>();
+        var numerosSql = new List<int>();
         foreach (var fila in filas)
         {
-            var tipo = fila.TipoIdentificador.Trim().ToLowerInvariant();
-            var identificador = fila.Identificador.Trim();
-            if (tipo == "rut")
-                identificador = identificador.Replace(".", "").Replace("-", "").TrimStart('0');
+            var tipo = ReglasSolicitudIdentificador.NormalizarTipo(fila.TipoIdentificador);
+            var identificador = ReglasSolicitudIdentificador.NormalizarIdentificador(tipo, fila.Identificador);
             var genero = fila.Genero.Trim().ToUpperInvariant();
             var error = ValidarFilaCarga(fila, tipo, identificador, genero);
             if (error is not null)
             {
-                resultados.Add(new(fila.NumeroFila, false, error));
+                porNumeroFila[fila.NumeroFila] = new(fila.NumeroFila, false, error);
                 continue;
             }
-            var resultado = await comando.CargarPasajeroAsync(id, empresaMandanteId, campamentoId, usuarioId,
-                fila with { TipoIdentificador = tipo, Identificador = identificador, Genero = genero }, cancellationToken);
-            resultados.Add(new(fila.NumeroFila, resultado.Procesada,
-                resultado.Mensaje ?? (resultado.Procesada ? "Procesada" : "El procedimiento rechazó la fila sin indicar el motivo.")));
+            var duplicado = ReglasSolicitudIdentificador.MensajeSiIdentificadorYaEnSolicitud(
+                pasajerosEnSolicitud, 0, tipo, identificador);
+            if (duplicado is not null)
+            {
+                porNumeroFila[fila.NumeroFila] = new(fila.NumeroFila, false, duplicado);
+                continue;
+            }
+            try
+            {
+                var usuarioPasajeroId = await consulta.ResolverPasajeroActivoEnGrupoPorIdentificadorAsync(
+                    empresaMandanteId, detalle.AreaEmpresaSolicitanteId, tipo, identificador, cancellationToken);
+                if (usuarioPasajeroId is int existente)
+                {
+                    var yaEnSolicitud = ReglasSolicitudIdentificador.MensajeSiUsuarioYaEnSolicitud(
+                        pasajerosEnSolicitud.Select(p => (p.Id, p.UsuarioPasajeroId)), 0, existente);
+                    if (yaEnSolicitud is not null)
+                    {
+                        porNumeroFila[fila.NumeroFila] = new(fila.NumeroFila, false, yaEnSolicitud);
+                        continue;
+                    }
+                    await GuardarPasajeroAsync(new GuardarPasajeroSolicitudDto(
+                        id, 0, existente, empresaMandanteId, campamentoId, usuarioId,
+                        detalle.FechaCheckIn, detalle.FechaCheckOut, genero), cancellationToken);
+                    porNumeroFila[fila.NumeroFila] = new(fila.NumeroFila, true, "Pasajero existente vinculado a la solicitud.");
+                    pasajerosEnSolicitud.Add((0, existente, tipo, identificador));
+                    continue;
+                }
+            }
+            catch (ArgumentException ex)
+            {
+                porNumeroFila[fila.NumeroFila] = new(fila.NumeroFila, false, ex.Message);
+                continue;
+            }
+
+            numerosSql.Add(fila.NumeroFila);
+            filasParaSql.Add(fila with { TipoIdentificador = tipo, Identificador = identificador, Genero = genero });
         }
-        return resultados;
+
+        if (filasParaSql.Count > 0)
+        {
+            var salidasSql = await comando.CargarPasajerosEnLoteAsync(
+                id, empresaMandanteId, campamentoId, usuarioId, filasParaSql, periodoYaAsegurado: true, cancellationToken);
+            for (var i = 0; i < salidasSql.Count; i++)
+            {
+                var numero = numerosSql[i];
+                var resultado = salidasSql[i];
+                porNumeroFila[numero] = new(numero, resultado.Procesada,
+                    resultado.Mensaje ?? (resultado.Procesada ? "Procesada" : "El procedimiento rechazó la fila sin indicar el motivo."));
+                if (resultado.Procesada)
+                {
+                    var filaOk = filasParaSql[i];
+                    pasajerosEnSolicitud.Add((0, 1, filaOk.TipoIdentificador, filaOk.Identificador));
+                }
+            }
+        }
+
+        return filas.Select(f => porNumeroFila[f.NumeroFila]).ToList();
     }
 
     private static string? ValidarFilaCarga(FilaCargaPasajeroDto fila, string tipo, string identificador, string genero)
     {
-        if (tipo is not ("rut" or "dni"))
-            return "Tipo de identificador inválido.";
+        if (!ReglasSolicitudIdentificador.TipoValido(tipo))
+            return "Tipo de identificador inválido (use RUT o Pasaporte).";
         if (tipo == "rut" ? !RutValido(identificador) : identificador.Length is < 2 or > 25)
             return "Identificador inválido.";
         if (string.IsNullOrWhiteSpace(fila.Nombres) || fila.Nombres.Length > 100 ||
@@ -205,32 +285,65 @@ public sealed class GestionSolicitudes(IConsultaSolicitudAlojamiento consulta, I
 
     public async Task AsignarHabitacionAsync(int id, int pasajeroId, int habitacionId, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken)
     {
+        _ = await AsignarHabitacionesLoteAsync(
+            id, [new AsignacionHabitacionItemDto(pasajeroId, habitacionId)],
+            empresaMandanteId, campamentoId, usuarioId, cancellationToken);
+    }
+
+    public async Task<int> AsignarHabitacionesLoteAsync(
+        int id,
+        IReadOnlyList<AsignacionHabitacionItemDto> asignaciones,
+        int empresaMandanteId,
+        int campamentoId,
+        int usuarioId,
+        CancellationToken cancellationToken)
+    {
         await ExigirSolicitudDelCampamentoAsync(id, empresaMandanteId, campamentoId, cancellationToken);
-        if (pasajeroId <= 0 || habitacionId <= 0 || usuarioId <= 0)
+        if (usuarioId <= 0)
             throw new ArgumentException("Indique un pasajero y una habitación válidos.");
+        if (asignaciones.Count == 0)
+            throw new ArgumentException("Indique al menos una asignación.");
 
         var pasajeros = await consulta.ListarPasajerosAsync(id, empresaMandanteId, campamentoId, cancellationToken);
-        var pasajero = pasajeros.FirstOrDefault(p => p.Id == pasajeroId)
-            ?? throw new ArgumentException("El pasajero no pertenece a la solicitud.");
+        var pasajerosPorId = pasajeros.ToDictionary(p => p.Id);
         var habitaciones = await consulta.HabitacionesDisponiblesAsync(id, empresaMandanteId, campamentoId, cancellationToken);
-        var habitacion = habitaciones.FirstOrDefault(h => h.HabitacionId == habitacionId);
-        if (habitacion is null)
+        var habitacionesPorId = habitaciones.ToDictionary(h => h.HabitacionId);
+
+        var realizados = 0;
+        foreach (var item in asignaciones)
+        {
+            if (item.PasajeroId <= 0 || item.HabitacionId <= 0)
+                throw new ArgumentException("Indique un pasajero y una habitación válidos.");
+            if (!pasajerosPorId.TryGetValue(item.PasajeroId, out var pasajero))
+                throw new ArgumentException("El pasajero no pertenece a la solicitud.");
+            ExigirHabitacionAsignable(pasajero, item.HabitacionId, habitacionesPorId);
+            await comando.AsignarHabitacionAsync(
+                id, item.PasajeroId, item.HabitacionId, empresaMandanteId, campamentoId, usuarioId, cancellationToken);
+            realizados++;
+        }
+
+        return realizados;
+    }
+
+    private static void ExigirHabitacionAsignable(
+        PasajeroSolicitudDto pasajero,
+        int habitacionId,
+        IReadOnlyDictionary<int, HabitacionDisponibleSolicitudDto> habitacionesPorId)
+    {
+        if (!habitacionesPorId.TryGetValue(habitacionId, out var habitacion))
         {
             if (!ReglasSolicitudAsignacion.EximeListadoDisponibles(pasajero.UsuarioPasajeroId, habitacionId))
                 throw new ArgumentException("La habitación no está disponible para esta solicitud o no tiene camas disponibles.");
-        }
-        else
-        {
-            var referencia = string.IsNullOrWhiteSpace(pasajero.NombrePasajero)
-                ? pasajero.Rut
-                : pasajero.NombrePasajero;
-            var mensajeGenero = ReglasSolicitudHabitacion.MensajeAsignacionIncompatible(
-                pasajero.Genero, habitacion.Sexo, referencia);
-            if (mensajeGenero is not null)
-                throw new ArgumentException(mensajeGenero);
+            return;
         }
 
-        await comando.AsignarHabitacionAsync(id, pasajeroId, habitacionId, empresaMandanteId, campamentoId, usuarioId, cancellationToken);
+        var referencia = string.IsNullOrWhiteSpace(pasajero.NombrePasajero)
+            ? pasajero.Rut
+            : pasajero.NombrePasajero;
+        var mensajeGenero = ReglasSolicitudHabitacion.MensajeAsignacionIncompatible(
+            pasajero.Genero, habitacion.Sexo, referencia);
+        if (mensajeGenero is not null)
+            throw new ArgumentException(mensajeGenero);
     }
 
     public async Task DesasignarHabitacionAsync(int id, int pasajeroId, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken)

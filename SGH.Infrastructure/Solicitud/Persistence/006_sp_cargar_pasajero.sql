@@ -8,6 +8,7 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_solicitud_cargar_pasajero
     @Nombres varchar(100),
     @Apellidos varchar(100),
     @Genero varchar(10),
+    @PeriodoYaAsegurado bit = 0,
     @Ret int OUTPUT,
     @Mensaje varchar(1000) OUTPUT
 AS
@@ -17,19 +18,20 @@ BEGIN
 
     DECLARE @Estado nvarchar(450);
     SELECT @Estado = Estado
-    FROM dbo.SolicitudesAlojamiento
+    FROM dbo.SolicitudesAlojamiento WITH (NOLOCK)
     WHERE Id = @SolicitudId AND EmpresaMandanteId = @EmpresaMandanteId AND CampamentoId = @CampamentoId;
     IF @Estado IS NULL
         THROW 51030, 'La solicitud no existe en el campamento de la sesión.', 1;
     IF @Estado IN ('R', 'A')
         THROW 51043, 'No se pueden modificar los pasajeros de una solicitud reservada o anulada.', 1;
 
-    /* Fuera de la transacción: si el masivo rechaza la fila, el cierre no debe revertirse con ROLLBACK. */
-    EXEC dbo.he_sp_solicitud_asegurar_periodo
-        @SolicitudId = @SolicitudId,
-        @EmpresaMandanteId = @EmpresaMandanteId,
-        @CampamentoId = @CampamentoId,
-        @UsuarioId = @UsuarioId;
+    /* he_sp_solicitud_asegurar_periodo: una vez por importación en C# (@PeriodoYaAsegurado = 1). */
+    IF @PeriodoYaAsegurado = 0
+        EXEC dbo.he_sp_solicitud_asegurar_periodo
+            @SolicitudId = @SolicitudId,
+            @EmpresaMandanteId = @EmpresaMandanteId,
+            @CampamentoId = @CampamentoId,
+            @UsuarioId = @UsuarioId;
 
     EXEC dbo.he_sp_reserva_finalizar_checkout
         @EmpresaMandanteId = @EmpresaMandanteId,
@@ -38,15 +40,18 @@ BEGIN
 
     BEGIN TRY
         BEGIN TRANSACTION;
-        DECLARE @Resultado TABLE (resultado int, mensaje varchar(1000));
-        INSERT INTO @Resultado
-        EXEC dbo.SOL_GuardaPasajeroSolicitudAlojamientoMasivo
-            @rut = @Identificador, @tipoIdentificador = @TipoIdentificador,
-            @nombres = @Nombres, @apellidos = @Apellidos, @solicitud = @SolicitudId,
-            @usuario = @UsuarioId, @genero = @Genero, @ret = @Ret OUTPUT;
-        SELECT TOP (1) @Mensaje = mensaje FROM @Resultado;
+        EXEC dbo.he_sp_solicitud_cargar_pasajero_masivo_core
+            @Rut = @Identificador,
+            @TipoIdentificador = @TipoIdentificador,
+            @Nombres = @Nombres,
+            @Apellidos = @Apellidos,
+            @Solicitud = @SolicitudId,
+            @Usuario = @UsuarioId,
+            @Genero = @Genero,
+            @Ret = @Ret OUTPUT,
+            @Mensaje = @Mensaje OUTPUT;
         IF @Ret IS NULL
-            THROW 51048, 'El procedimiento legado no devolvió un resultado válido.', 1;
+            THROW 51048, 'La carga masiva no devolvió un resultado válido.', 1;
         IF @Ret <= 0
         BEGIN
             ROLLBACK TRANSACTION;

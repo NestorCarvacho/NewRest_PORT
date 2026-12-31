@@ -69,6 +69,7 @@ public static class ConstruirMenuEscritorio
                 .Where(f => f.PadreId == raiz.Id)
                 .OrderBy(f => f.Orden)
                 .ThenBy(f => f.Nombre, Comparador)
+                .Where(f => CrearItem(f).Disponible)
                 .ToList();
 
             if (hijosFilas.Count == 0)
@@ -79,7 +80,10 @@ public static class ConstruirMenuEscritorio
                 ? ArmarColumnasConfiguracion(hijosFilas)
                 : EsGrupoInformesRaiz(raiz)
                     ? ArmarColumnasInformes(hijosFilas)
-                    : new[] { new MenuColumnaVm(raiz.Nombre, hijosFilas.Select(CrearItem).ToList()) };
+                    : new[] { new MenuColumnaVm(raiz.Nombre, hijosFilas.Select(CrearItem).Where(i => i.Disponible).ToList()) };
+            columnas = OmitirColumnasSinItems(columnas);
+            if (columnas.Count == 0 || columnas.All(c => c.Items.Count == 0))
+                continue;
             grupos.Add(new MenuGrupoVm(raiz.Nombre, esConfig, columnas, MenuIcono.NormalizarClase(raiz.Icono)));
         }
 
@@ -94,11 +98,15 @@ public static class ConstruirMenuEscritorio
             .OrderBy(g => g.Key, Comparador)
             .Select(grupo =>
             {
-                var items = grupo.OrderBy(f => f.Orden).Select(CrearItem).ToList();
+                var items = grupo.OrderBy(f => f.Orden).Select(CrearItem).Where(i => i.Disponible).ToList();
+                if (items.Count == 0)
+                    return null;
                 var titulo = grupo.Key;
                 var esConfig = titulo.Contains("config", StringComparison.OrdinalIgnoreCase);
                 return new MenuGrupoVm(titulo, esConfig, new[] { new MenuColumnaVm(titulo, items) });
             })
+            .Where(g => g is not null)
+            .Cast<MenuGrupoVm>()
             .ToList();
 
         return new MenuEscritorioVm(grupos, desdeBaseDeDatos);
@@ -146,6 +154,8 @@ public static class ConstruirMenuEscritorio
         foreach (var fila in hijosFilas)
         {
             var item = CrearItem(fila);
+            if (!item.Disponible)
+                continue;
             if (vaEnSegundaColumna(fila, item))
                 segunda.Add(item);
             else
@@ -162,9 +172,9 @@ public static class ConstruirMenuEscritorio
             return columnas;
 
         if (hijosFilas.Count < 2)
-            return new[] { new MenuColumnaVm(tituloUnicaColumna, hijosFilas.Select(CrearItem).ToList()) };
+            return new[] { new MenuColumnaVm(tituloUnicaColumna, hijosFilas.Select(CrearItem).Where(i => i.Disponible).ToList()) };
 
-        var ordenados = hijosFilas.Select(CrearItem).ToList();
+        var ordenados = hijosFilas.Select(CrearItem).Where(i => i.Disponible).ToList();
         var mitad = (ordenados.Count + 1) / 2;
         return
         [
@@ -192,6 +202,12 @@ public static class ConstruirMenuEscritorio
 
         return fila.Orden >= 50;
     }
+
+    private static IReadOnlyList<MenuColumnaVm> OmitirColumnasSinItems(IReadOnlyList<MenuColumnaVm> columnas) =>
+        columnas
+            .Select(c => new MenuColumnaVm(c.Titulo, c.Items.Where(i => i.Disponible).ToList()))
+            .Where(c => c.Items.Count > 0)
+            .ToList();
 
     private static bool VaEnColumnaEstructuraConfig(MenuPerfilItem fila, MenuItemVm item)
     {

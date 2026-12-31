@@ -12,7 +12,8 @@ public sealed record CensoFilaDto(
     string NumeroCamas,
     string CamasOcupadas,
     string CamasCheckIn,
-    string Turno);
+    string Turno,
+    bool HabitacionActiva = true);
 
 public sealed record CensoUsuarioFilaDto(
     int Id,

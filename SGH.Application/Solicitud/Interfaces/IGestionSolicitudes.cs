@@ -10,11 +10,14 @@ public interface IGestionSolicitudes
     Task<IReadOnlyList<HabitacionDisponibleSolicitudDto>> HabitacionesDisponiblesAsync(int id, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken);
     Task AgregarCuposAsync(int id, int empresaMandanteId, int campamentoId, int usuarioId, int cantidad, CancellationToken cancellationToken);
     Task<int> GuardarPasajeroAsync(GuardarPasajeroSolicitudDto pasajero, CancellationToken cancellationToken);
-    Task<IReadOnlyList<ResultadoCargaPasajeroDto>> CargarPasajerosAsync(int id, int empresaMandanteId, int campamentoId, int usuarioId, IReadOnlyList<FilaCargaPasajeroDto> filas, CancellationToken cancellationToken);
+    Task PrepararImportacionPasajerosAsync(int id, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ResultadoCargaPasajeroDto>> CargarPasajerosAsync(int id, int empresaMandanteId, int campamentoId, int usuarioId, IReadOnlyList<FilaCargaPasajeroDto> filas, CancellationToken cancellationToken, bool prepararPeriodoImportacion = true);
     Task<int> GenerarReservasAsync(int id, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken);
     Task AsignarHabitacionAsync(int id, int pasajeroId, int habitacionId, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken);
+    Task<int> AsignarHabitacionesLoteAsync(int id, IReadOnlyList<AsignacionHabitacionItemDto> asignaciones, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken);
     Task DesasignarHabitacionAsync(int id, int pasajeroId, int empresaMandanteId, int campamentoId, int usuarioId, CancellationToken cancellationToken);
     Task EliminarPasajeroAsync(int id, int pasajeroId, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken);
+    Task<int> EliminarPasajerosEnLoteAsync(int id, IReadOnlyList<int> pasajeroIds, int empresaMandanteId, int campamentoId, CancellationToken cancellationToken);
     Task<CatalogoSolicitudDto> CatalogoAsync(int empresaMandanteId, int campamentoId, int grupoId, CancellationToken cancellationToken);
     Task<CatalogoOrganizacionSolicitudDto> OrganizacionAsync(int empresaMandanteId, int campamentoId, int unidadId, int divisionId, CancellationToken cancellationToken);
     Task<int> GuardarAsync(DatosSolicitudDto solicitud, CancellationToken cancellationToken);

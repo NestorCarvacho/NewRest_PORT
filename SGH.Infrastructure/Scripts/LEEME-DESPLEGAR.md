@@ -1,55 +1,47 @@
-# Despliegue SQL en un solo archivo (HOTELDB)
+# Despliegue SQL HOTELDB (modular)
 
-## Archivo
+La **evidencia** y la fuente para ejecutar cambios están en  
+`SGH.Infrastructure/<Módulo>/Persistence/*.sql`.  
+No se versionan archivos `.sql` concatenados en esta carpeta.
 
-`HOTELDB_desplegar_todo.sql` — concatena todos los scripts modulares de `SGH.Infrastructure/**/Persistence/` en el orden correcto (login → menú → censo → habitación → reserva → solicitud), incluyendo parches incrementales y turnos (T2 parcial).
+## Orden sugerido (instalación o actualización completa)
 
-## Cómo ejecutar
+Ejecutar en SSMS/sqlcmd, en este orden (misma lista que `tools/generar-hotldb-desplegar-todo.py`):
 
-**SSMS:** conectar a la instancia, `USE HOTELDB`, abrir `HOTELDB_desplegar_todo.sql` y ejecutar (F5).
+1. `Cuenta/Persistence/001_sp_login.sql`
+2. `Cuenta/Persistence/002_sp_login_passwordv2_dual.sql`
+3. `Navegacion/Persistence/001_sp_menu.sql` … `005_menusperfil_tipos_cama_por_perfil.sql`
+4. `Censo/Persistence/001_sp_censo.sql`, `005_sp_censo_qr.sql`
+5. `Habitacion/Persistence/001_sp_habitacion.sql` … `007_sp_habitacion_resolver_nombre.sql`
+6. `Reserva/Persistence/001_sp_reserva.sql` … `010_sp_turno_disponibilidad.sql`
+7. `Solicitud/Persistence/001_sp_solicitud.sql` … `005_sp_habitaciones_solicitud.sql`
+8. `Solicitud/Persistence/009_sp_solicitud_buscar_listado.sql`
+9. Parche pasajeros import/eliminación bulk: ver `LEEME-SOLICITUD-PASAJEROS-SQL.md`
 
-**sqlcmd:**
+Solo cambió un módulo: ejecutar los `.sql` de ese módulo que hayas modificado.
 
-```bash
-sqlcmd -S localhost -d HOTELDB -E -i SGH.Infrastructure/Scripts/HOTELDB_desplegar_todo.sql
-```
+## Un solo archivo local (opcional)
 
-Ajustá `-S`, autenticación (`-U`/`-P`) y nombre de base si no es `HOTELDB`.
-
-## Regenerar el archivo
-
-Tras cambiar cualquier `.sql` en `Persistence/`:
+Si necesitás un único `.sql` para sqlcmd:
 
 ```bash
 python3 tools/generar-hotldb-desplegar-todo.py
 ```
 
-Commiteá el `.sql` generado si querés que quien haga pull ejecute la versión actual sin correr Python.
+Genera **`HOTELDB_desplegar_todo.sql` en esta carpeta** (archivo local; no commitear).  
+Parche solo pasajeros: `python3 tools/generar-patch-solicitud-pasajeros.py` → `PATCH_solicitud_pasajeros_bulk.sql`.
 
-## Qué no incluye
+## Scripts que sí viven en `Scripts/` (no duplican Persistence)
 
-- `**/20261120_*.sql` (bundles equivalentes; redundantes con `001` + incrementales).
-- `001_sp_login_borrador.sql`
-- `Scripts/T2_investigacion_local.sql` (solo consultas de diagnóstico).
+- `QA_importacion_perf_medicion.sql` — plantilla de medición
+- `solicitud_diagnostico_habitacion_disponible.sql` — diagnóstico
+- `T2_investigacion_local.sql` — consultas locales
 
-## Después del script
+## Errores conocidos (usar módulo Persistence)
 
-Recargar la aplicación. El catálogo de solicitud en el navegador puede cachearse ~5 minutos.
+| Síntoma | Ejecutar |
+|--------|----------|
+| Anular reserva finalizada (51025) | `Reserva/Persistence/003_sp_reserva_anular.sql` |
+| Catálogo habitación historial reserva | `Reserva/Persistence/001_sp_reserva.sql` (procedimiento catálogo actualizado) |
 
-## Error al anular reserva finalizada (51025)
-
-Si al pulsar **Anular reserva** en una fila **finalizada (F)** aparece  
-`(51025) La reserva ya está anulada o finalizada.`, la base aún tiene el procedimiento antiguo.
-
-Ejecutar solo:
-
-`PATCH_anular_reserva_finalizada_51025.sql`
-
-(o `Reserva/Persistence/003_sp_reserva_anular.sql`).
-
-La aplicación (.NET) ya permite anular **F**; el bloqueo venía del SQL legacy.
-
-## Catálogo habitación (historial reserva)
-
-Si el filtro solo lista oficinas, ejecutar  
-`PATCH_reserva_catalogo_habitaciones_historial.sql` (o el bundle completo).
+Tras cambios SQL, recargar la aplicación.

@@ -10,8 +10,10 @@
   --green: #2f3b23;
   --teal: #2ca19c;
   --alto-navbar: 56px;
-  --alto-menu: 48px;
-  --alto-cromo: calc(var(--alto-navbar) + var(--alto-menu));
+  --alto-menu: 40px;
+  --alto-cromo-base: calc(var(--alto-navbar) + var(--alto-menu));
+  --alto-fila-solapas: 2.375rem;
+  --alto-cromo: var(--alto-cromo-base);
 }
 
 [hidden] {
@@ -32,12 +34,15 @@ body.app-body {
   right: 0;
   left: 0;
   z-index: 40;
+  display: flex;
+  flex-direction: column;
   background: var(--white);
   border-bottom: 1px solid var(--blizzard);
 }
 
 .navbar-app,
 .menu-app {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -46,7 +51,7 @@ body.app-body {
 
 .navbar-app {
   position: relative;
-  z-index: 3;
+  z-index: 6;
   height: var(--alto-navbar);
   justify-content: space-between;
 }
@@ -95,7 +100,7 @@ body.app-body {
   top: calc(100% + 0.35rem);
   right: 0;
   left: 0;
-  z-index: 5;
+  z-index: 10;
   margin: 0;
   padding: 0.35rem;
   list-style: none;
@@ -175,7 +180,7 @@ body.app-body {
   position: absolute;
   top: calc(100% + 0.4rem);
   right: 0;
-  z-index: 4;
+  z-index: 10;
   width: 16rem;
   padding: 0.85rem;
   border: 1px solid var(--blizzard);
@@ -217,10 +222,10 @@ body.app-body {
 
 .menu-app {
   position: relative;
-  z-index: 1;
+  z-index: 5;
   height: var(--alto-menu);
   justify-content: space-between;
-  border-top: 1px solid var(--blizzard);
+  border-top: 1px solid color-mix(in srgb, var(--blizzard) 72%, transparent);
   background: #f3f1ee;
 }
 
@@ -245,7 +250,7 @@ body.app-body {
   position: absolute;
   top: 100%;
   left: 0;
-  z-index: 6;
+  z-index: 10;
   display: none;
   padding-top: 0.45rem;
 }
@@ -510,17 +515,32 @@ body.menu-lateral-abierto {
 }
 
 .contenido {
-  padding-top: var(--alto-cromo);
+  padding-top: calc(var(--alto-cromo-base) + 1px);
   min-height: 100vh;
 }
 
+.app-cromo:has(#solapas:not([hidden])) + .contenido {
+  padding-top: calc(var(--alto-cromo-base) + var(--alto-fila-solapas) + 1px);
+}
+
+.solapas:not([hidden]) {
+  min-height: var(--alto-fila-solapas);
+  box-sizing: border-box;
+}
+
 .solapas {
+  position: relative;
+  z-index: 1;
   display: flex;
+  flex-shrink: 0;
+  align-items: flex-end;
   gap: 0.25rem;
   overflow-x: auto;
-  padding: 0.55rem 0.75rem 0;
+  margin: 0;
+  padding: 0.2rem 0.75rem 0;
   background: var(--white);
-  border-bottom: 1px solid var(--blizzard);
+  border-top: 1px solid color-mix(in srgb, var(--blizzard) 72%, transparent);
+  border-bottom: 0;
 }
 
 .solapa {
@@ -545,19 +565,20 @@ body.menu-lateral-abierto {
   border-color: var(--peach);
   background: var(--eggshell);
   color: var(--burgundy);
-  box-shadow: inset 0 -2px 0 var(--peach);
+  box-shadow: inset 0 -1px 0 var(--peach);
 }
 
 .solapa.activa {
   border-color: var(--blizzard);
   background: #f6f3f0;
   color: var(--burgundy);
+  box-shadow: inset 0 -1px 0 var(--caramel);
 }
 
 .solapa.activa:hover {
   border-color: var(--caramel);
   background: var(--eggshell);
-  box-shadow: inset 0 -2px 0 var(--caramel);
+  box-shadow: inset 0 -1px 0 var(--caramel);
 }
 
 .solapa span {
@@ -957,7 +978,7 @@ div.dt-container table.dataTable thead > tr > th {
   font-size: 0.78rem;
   font-weight: 700;
   white-space: nowrap;
-  border-bottom: 2px solid var(--peach) !important;
+  border-bottom: 1px solid var(--peach) !important;
 }
 
 div.dt-container table.dataTable thead > tr > th:first-child {
@@ -1688,7 +1709,8 @@ html:not([data-tema="claro"]) input[type="month"]::-webkit-calendar-picker-indic
     grid-column: 1 / -1;
   }
 
-  .formulario-solicitud-numero-fecha {
+  .formulario-solicitud-numero-fecha,
+  .formulario-solicitud-check-fechas {
     min-width: 0;
   }
 }
@@ -1701,6 +1723,17 @@ html:not([data-tema="claro"]) input[type="month"]::-webkit-calendar-picker-indic
 }
 
 .formulario-solicitud-numero-fecha .campo {
+  min-width: 0;
+}
+
+.formulario-solicitud-check-fechas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem 0.75rem;
+  align-items: end;
+}
+
+.formulario-solicitud-check-fechas .campo {
   min-width: 0;
 }
 
@@ -1948,6 +1981,83 @@ html:not([data-tema="claro"]) .habitaciones-instruccion {
 .solicitud-detalle {
   display: grid;
   gap: 1.25rem;
+}
+
+.importacion-progreso {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
+}
+
+.importacion-progreso-etiqueta {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--gray);
+}
+
+.importacion-progreso-eta {
+  margin: 0;
+  font-size: 0.85rem;
+  color: color-mix(in srgb, var(--gray) 85%, var(--burgundy) 15%);
+}
+
+.importacion-progreso-barra {
+  height: 0.65rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--blizzard);
+  border: 1px solid color-mix(in srgb, var(--blizzard) 70%, var(--gray) 30%);
+}
+
+.importacion-progreso-relleno {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--burgundy), color-mix(in srgb, var(--burgundy) 65%, #c9a227));
+  transition: width 0.25s ease;
+}
+
+.importacion-progreso-demorado .importacion-progreso-relleno {
+  animation: importacion-progreso-pulso 1.5s ease-in-out infinite;
+}
+
+@keyframes importacion-progreso-pulso {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.asignacion-progreso {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.35rem 0 0;
+}
+
+.asignacion-progreso-etiqueta {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--gray);
+}
+
+.asignacion-progreso-barra {
+  height: 0.65rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--blizzard);
+  border: 1px solid color-mix(in srgb, var(--blizzard) 70%, var(--gray) 30%);
+}
+
+.asignacion-progreso-relleno {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #8a4d12, #af6116);
+  transition: width 0.25s ease;
 }
 
 .importacion-resultado:empty {
@@ -3259,7 +3369,7 @@ html:not([data-tema="claro"]) .solapa-cerrar:hover {
   border-color: rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
-  box-shadow: inset 0 -2px 0 #d98532;
+  box-shadow: inset 0 -1px 0 #d98532;
 }
 
 html:not([data-tema="claro"]) .bienvenida h1,

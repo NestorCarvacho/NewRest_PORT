@@ -18,6 +18,7 @@ public sealed class MidHabitaciones(IGestionHabitaciones gestion, IPlanillaCamas
         Accion("editar", "Editar", "dbo.HAB_GuardaHabitacion", "Actualización de habitación."),
         Accion("inactivar", "Inactivar", "dbo.HAB_GuardaHabitacion", "Baja lógica (IsActive=0)."),
         Accion("activar", "Activar", "dbo.HAB_GuardaHabitacion", "Reactivación (IsActive=1)."),
+        Accion("alternarbloqueo", "Bloquear o desbloquear", "dbo.HAB_GuardaHabitacion", "Cambia estado bloqueado y observación."),
         Accion("listarbanos", "Listar baños", "dbo.he_sp_bano_listar", "Baños del campamento."),
         Accion("crearbano", "Crear baño", "dbo.he_sp_bano_guardar", "Alta de baño."),
         Accion("editarbano", "Editar baño", "dbo.he_sp_bano_guardar", "Actualización de baño."),
@@ -49,6 +50,7 @@ public sealed class MidHabitaciones(IGestionHabitaciones gestion, IPlanillaCamas
             "editar" => await GuardarAsync(filtro, sesion, esAlta: false, cancellationToken),
             "inactivar" => await InactivarAsync(filtro, sesion, cancellationToken),
             "activar" => await ActivarAsync(filtro, sesion, cancellationToken),
+            "alternarbloqueo" => await AlternarBloqueoAsync(filtro, sesion, cancellationToken),
             "listarbanos" => await ListarBanosAsync(filtro, sesion, cancellationToken),
             "crearbano" => await GuardarBanoAsync(filtro, sesion, esAlta: true, cancellationToken),
             "editarbano" => await GuardarBanoAsync(filtro, sesion, esAlta: false, cancellationToken),
@@ -191,6 +193,23 @@ public sealed class MidHabitaciones(IGestionHabitaciones gestion, IPlanillaCamas
         if (!resultado.Exito)
             return EjecucionMid.Fallo(400, resultado.Mensaje);
         return EjecucionMid.Ok(new { resultado = true, mensaje = "Habitación inactivada." });
+    }
+
+    private async Task<EjecucionMid> AlternarBloqueoAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
+    {
+        var id = LecturaPeticion.Entero(filtro, "id");
+        if (id <= 0)
+            return EjecucionMid.Fallo(400, "Seleccione una habitación.");
+        var observacion = LecturaPeticion.Texto(filtro, "observacionBloqueo");
+        var resultado = await gestion.AlternarBloqueoAsync(
+            id, sesion.CampamentoId, sesion.EmpresaMandanteId, sesion.UsuarioId, observacion, cancellationToken);
+        if (!resultado.Exito)
+            return EjecucionMid.Fallo(400, resultado.Mensaje);
+        var vigente = await gestion.ObtenerAsync(id, sesion.CampamentoId, cancellationToken);
+        var mensaje = vigente is not null && ReglasHabitacion.EstaBloqueada(vigente.Estado)
+            ? "Habitación bloqueada."
+            : "Habitación desbloqueada.";
+        return EjecucionMid.Ok(new { resultado = true, mensaje });
     }
 
     /// <summary>Reactiva una habitación inactiva del campamento.</summary>

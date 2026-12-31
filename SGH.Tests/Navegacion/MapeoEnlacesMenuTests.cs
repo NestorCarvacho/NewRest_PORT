@@ -31,11 +31,13 @@ public sealed class MapeoEnlacesMenuTests
         Assert.False(MapeoEnlacesMenu.TryMapear(link, out _));
     }
 
-    [Fact]
-    public void TryMapear_usuario_config_perfil1()
+    [Theory]
+    [InlineData("/app/config/usuario")]
+    [InlineData("/app/config/usuarios")]
+    [InlineData("/app/gestion/usuarios")]
+    public void TryMapear_usuarios_sin_mapeo_hasta_migracion(string link)
     {
-        Assert.True(MapeoEnlacesMenu.TryMapear("/app/config/usuario", out var mapeo));
-        Assert.Equal(MenuClaves.Usuarios, mapeo.ClaveModulo);
+        Assert.False(MapeoEnlacesMenu.TryMapear(link, out _));
     }
 
     [Theory]

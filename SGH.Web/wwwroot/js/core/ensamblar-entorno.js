@@ -70,6 +70,10 @@ export function ensamblarEntorno(idsPantalla) {
         sincronizarFiltrosCenso: instancia.censo ? instancia.censo.sincronizarFiltros.bind(instancia.censo) : null,
         enlazarFiltrosSolicitud: instancia.solicitud ? instancia.solicitud.enlazarFiltros.bind(instancia.solicitud) : null,
         sincronizarFiltrosSolicitud: instancia.solicitud ? instancia.solicitud.sincronizarFiltros.bind(instancia.solicitud) : null,
+        enlazarFiltrosHabitaciones: instancia.habitacion && instancia.habitacion.enlazarFiltros
+            ? instancia.habitacion.enlazarFiltros.bind(instancia.habitacion) : null,
+        sincronizarFiltrosHabitaciones: instancia.habitacion && instancia.habitacion.sincronizarFiltros
+            ? instancia.habitacion.sincronizarFiltros.bind(instancia.habitacion) : null,
         enlazarPeriodoCenso: instancia.censo ? instancia.censo.enlazarPeriodoCenso.bind(instancia.censo) : null,
         sincronizarPeriodoCenso: instancia.censo ? instancia.censo.sincronizarPeriodoCenso.bind(instancia.censo) : null,
         actualizarBotonGuardarCenso: instancia.censo ? instancia.censo.actualizarBotonGuardar.bind(instancia.censo) : null,

@@ -11,6 +11,7 @@ public static class ReglasCenso
     public const string MensajeSumaCamasAmbos = "La suma de camas día y noche no puede superar la capacidad de la habitación.";
     public const string HabitacionAjena = ReglasAlcance.RegistroAjenoCampamento;
     public const string FiltroAjeno = ReglasAlcance.RegistroAjenoCampamento;
+    public const string HabitacionNoCensable = "La habitación no está disponible para censo (inactiva o bloqueada).";
 
     public static int CapacidadEfectiva(int capacidadTotal) =>
         Math.Clamp(capacidadTotal, 0, MaxCamasAbsoluto);
@@ -83,5 +84,30 @@ public static class ReglasCenso
 
         var texto = estadoHabitacion.Trim().ToUpperInvariant();
         return texto.Contains("BLOQ", StringComparison.Ordinal) || texto is "B" or "BL";
+    }
+
+    /// <summary>Habitaciones inactivas o bloqueadas no entran al censo operativo.</summary>
+    public static bool EsHabitacionCensable(bool habitacionActiva, string? estadoDesdeListado, string? estadoEnBd)
+    {
+        if (!habitacionActiva)
+            return false;
+        if (EsHabitacionBloqueadaParaCenso(estadoEnBd))
+            return false;
+        if (EsHabitacionBloqueadaParaCenso(estadoDesdeListado))
+            return false;
+        return true;
+    }
+
+    /// <summary>
+    /// Filas del listado: si no hay meta en BD, se confía en el legado; con meta se aplica censabilidad completa.
+    /// </summary>
+    public static bool IncluirFilaEnListadoCenso(
+        string? estadoDesdeListado,
+        bool? activaEnBd,
+        string? estadoEnBd)
+    {
+        if (activaEnBd is null)
+            return !EsHabitacionBloqueadaParaCenso(estadoDesdeListado);
+        return EsHabitacionCensable(activaEnBd.Value, estadoDesdeListado, estadoEnBd);
     }
 }
