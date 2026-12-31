@@ -104,6 +104,20 @@ public sealed class InventarioRepository(IFabricaConexionSql fabrica) : IInventa
             commandType: CommandType.StoredProcedure, cancellationToken: ct));
     }
 
+    public async Task<bool> HabitacionActivaEnCampamentoAsync(int habitacionId, int campamentoId, CancellationToken ct)
+    {
+        using var db = fabrica.Crear();
+        const string sql = """
+            SELECT TOP (1) 1
+            FROM dbo.Habitaciones h WITH (NOLOCK)
+            INNER JOIN dbo.Modulos m WITH (NOLOCK) ON m.Id = h.ModuloId
+            INNER JOIN dbo.Pabellones p WITH (NOLOCK) ON p.Id = m.PabellonId
+            WHERE h.Id = @HabitacionId AND h.IsActive = 1 AND p.CampamentoId = @CampamentoId
+            """;
+        return await db.ExecuteScalarAsync<int?>(new CommandDefinition(
+            sql, new { HabitacionId = habitacionId, CampamentoId = campamentoId }, cancellationToken: ct)) == 1;
+    }
+
     public async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ObtenerInformeAsync(
         int empresaMandanteId, int standardHabitacionId, DateTime? fecha, CancellationToken ct)
     {

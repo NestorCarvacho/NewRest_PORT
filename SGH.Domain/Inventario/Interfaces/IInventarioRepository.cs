@@ -12,6 +12,7 @@ public interface IInventarioRepository
     Task<ResultadoInventario> ActualizarAsync(int id, NuevoInventario inventario, CancellationToken ct);
     Task<ResultadoInventario> EliminarAsync(int id, int campamentoId, CancellationToken ct);
     Task<HabitacionInventarioQr?> ObtenerHabitacionQrAsync(int habitacionId, int campamentoId, int empresaMandanteId, CancellationToken ct);
+    Task<bool> HabitacionActivaEnCampamentoAsync(int habitacionId, int campamentoId, CancellationToken ct);
     Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ObtenerInformeAsync(
         int empresaMandanteId, int standardHabitacionId, DateTime? fecha, CancellationToken ct);
 }

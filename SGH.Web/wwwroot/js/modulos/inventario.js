@@ -58,9 +58,15 @@ async function post(datos) {
     });
     const cuerpo = await respuesta.json();
     const registro = cuerpo.registros;
-    if (!respuesta.ok || !registro || registro.resultado === false) {
+    if (!respuesta.ok || !registro) {
         const error = new Error(registro?.mensaje || "No se pudo completar la operación.");
         error.status = respuesta.status;
+        throw error;
+    }
+    if (registro.resultado === false) {
+        const error = new Error(registro.mensaje || "No se pudo completar la operación.");
+        error.status = 400;
+        error.esFalloNegocio = true;
         throw error;
     }
     return registro;
@@ -390,7 +396,7 @@ async function guardar() {
         cerrarPanel();
         await listar(listadoActual);
     } catch (error) {
-        if (error.status >= 400 && error.status < 500) {
+        if (error.esFalloNegocio || (error.status >= 400 && error.status < 500)) {
             mensaje(error.message, true);
             return;
         }
@@ -518,8 +524,15 @@ async function detalle(id) {
 }
 
 function esErrorAlcanceInventario(error) {
-    const texto = error && error.message ? String(error.message) : "";
-    return texto.includes("alcance de sesión") || texto.includes("campamento de la sesión");
+    const texto = error && error.message ? String(error.message).toLocaleLowerCase() : "";
+    return texto.includes("alcance de sesión")
+        || texto.includes("campamento de la sesión")
+        || texto.includes("no pertenece al campamento");
+}
+
+function descartarPendientesLocales() {
+    guardarCola([]);
+    mensaje("Se vaciaron los inventarios pendientes de este dispositivo.");
 }
 
 async function sincronizar() {
@@ -527,15 +540,11 @@ async function sincronizar() {
     let descartados = 0;
     for (let i = 0; i < cola.length;) {
         try {
-            const registro = cola[i].registro;
-            if (registro && registro.habitacionId > 0) {
-                await post({ opcion: "habitacionqr", habitacionId: registro.habitacionId });
-            }
-            await post(registro);
+            await post(cola[i].registro);
             cola.splice(i, 1);
             guardarCola(cola);
         } catch (error) {
-            if (error.status === 400 && esErrorAlcanceInventario(error)) {
+            if (esErrorAlcanceInventario(error)) {
                 cola.splice(i, 1);
                 descartados += 1;
                 guardarCola(cola);
@@ -788,6 +797,16 @@ export function inicializarModuloInventario(raiz) {
             ?.addEventListener("click", () => listar("miscinventarios", raiz).catch(e => mensaje(e.message, true)));
         raiz.querySelector("[data-inventario-sincronizar]")
             ?.addEventListener("click", () => sincronizar().catch(e => mensaje(e.message, true)));
+        raiz.querySelector("[data-inventario-descartar-pendientes]")
+            ?.addEventListener("click", () => {
+                if (!pendientes().length) {
+                    mensaje("No hay inventarios pendientes en este dispositivo.");
+                    return;
+                }
+                if (window.confirm("¿Descartar todos los inventarios pendientes guardados en este navegador? No se subirán al servidor.")) {
+                    descartarPendientesLocales();
+                }
+            });
         listar(listarDefecto, raiz).catch(e => mensaje(e.message, true));
     } else if (vista === "exportacion") {
         raiz.querySelector("[data-inventario-abrir-informe]")

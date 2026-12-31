@@ -115,10 +115,15 @@ public sealed class MidInventarios(
             case "habitacionqr":
             {
                 var habitacionId = LecturaPeticion.Entero(filtro, "habitacionId");
-                var habitacion = habitacionId <= 0 ? null : await repositorio.ObtenerHabitacionQrAsync(habitacionId, sesion.CampamentoId, sesion.EmpresaMandanteId, ct);
-                return habitacion is null
-                    ? EjecucionMid.Fallo(404, "La habitación no pertenece al campamento de la sesión.")
-                    : CrearDetalleHabitacionQr(habitacion);
+                if (habitacionId <= 0)
+                    return EjecucionMid.Fallo(400, "Indique una habitación válida.");
+                var habitacion = await repositorio.ObtenerHabitacionQrAsync(habitacionId, sesion.CampamentoId, sesion.EmpresaMandanteId, ct);
+                if (habitacion is not null)
+                    return CrearDetalleHabitacionQr(habitacion);
+                var enCampamento = await repositorio.HabitacionActivaEnCampamentoAsync(habitacionId, sesion.CampamentoId, ct);
+                return enCampamento
+                    ? EjecucionMid.Fallo(400, "La habitación no admite inventario QR: debe ser tipo Alojamiento, estar activa y tener estándar de habitación.")
+                    : EjecucionMid.Fallo(404, "La habitación no pertenece al campamento de la sesión.");
             }
             case "informe":
             {
