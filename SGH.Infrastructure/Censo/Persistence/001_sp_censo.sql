@@ -223,9 +223,9 @@ BEGIN
 
     IF NOT EXISTS (
         SELECT 1
-        FROM dbo.Habitaciones AS h
-        INNER JOIN dbo.Modulos AS m ON m.Id = h.ModuloId
-        INNER JOIN dbo.Pabellones AS p ON p.Id = m.PabellonId
+        FROM dbo.Habitaciones AS h WITH (NOLOCK)
+        INNER JOIN dbo.Modulos AS m WITH (NOLOCK) ON m.Id = h.ModuloId
+        INNER JOIN dbo.Pabellones AS p WITH (NOLOCK) ON p.Id = m.PabellonId
         WHERE h.Id = @HabitacionId
           AND p.CampamentoId = @CampamentoId
           AND h.IsActive = 1
@@ -245,5 +245,12 @@ BEGIN
         @tipoTurno = @Turno,
         @usuario = @UsuarioId,
         @ret = @ret OUTPUT;
+
+    SELECT
+        ISNULL(@ret, 0) AS Resultado,
+        CASE
+            WHEN ISNULL(@ret, 0) > 0 THEN N'No se pudo guardar el censo.'
+            ELSE NULL
+        END AS Mensaje;
 END
 GO

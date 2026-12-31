@@ -11,7 +11,7 @@ Ejecutar en SSMS/sqlcmd, en este orden (misma lista que `tools/generar-hotldb-de
 1. `Cuenta/Persistence/001_sp_login.sql`
 2. `Cuenta/Persistence/002_sp_login_passwordv2_dual.sql`
 3. `Navegacion/Persistence/001_sp_menu.sql` … `005_menusperfil_tipos_cama_por_perfil.sql`
-4. `Censo/Persistence/001_sp_censo.sql`, `005_sp_censo_qr.sql`
+4. `Censo/Persistence/001_sp_censo.sql`, `005_sp_censo_qr.sql` (si guardar QR falla por `@CodigoCama`: `006_patch_restaurar_he_sp_censo_guardar.sql`)
 5. `Habitacion/Persistence/001_sp_habitacion.sql` … `007_sp_habitacion_resolver_nombre.sql`
 6. `Reserva/Persistence/001_sp_reserva.sql` … `010_sp_turno_disponibilidad.sql`
 7. `Solicitud/Persistence/001_sp_solicitud.sql` … `005_sp_habitaciones_solicitud.sql`
@@ -41,6 +41,7 @@ Parche solo pasajeros: `python3 tools/generar-patch-solicitud-pasajeros.py` → 
 
 | Síntoma | Ejecutar |
 |--------|----------|
+| Censo `guardarqr` / `he_sp_censo_guardar` exige `@CodigoCama` | `Censo/Persistence/006_patch_restaurar_he_sp_censo_guardar.sql` o `001_sp_censo.sql` |
 | Anular reserva finalizada (51025) | `Reserva/Persistence/003_sp_reserva_anular.sql` |
 | Catálogo habitación historial reserva | `Reserva/Persistence/001_sp_reserva.sql` (procedimiento catálogo actualizado) |
 
