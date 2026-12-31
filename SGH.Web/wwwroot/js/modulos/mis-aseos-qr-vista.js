@@ -66,17 +66,16 @@ export function montarVistaMisAseosQr(dependencias, nodo) {
 
     var btnSync = raiz.querySelector("[data-accion='sincronizar-aseo-qr']");
 
-    function pintarPendientes() {
-        if (!listaPendientes) return;
-        listaPendientes.replaceChildren();
+    function pintarPendientesEn(contenedorLista) {
+        if (!contenedorLista) return 0;
+        contenedorLista.replaceChildren();
         var items = listarPendientesAseoQr();
-        if (btnSync) btnSync.hidden = items.length === 0;
         if (!items.length) {
             var vacio = document.createElement("div");
             vacio.className = "censo-qr-sin-resultados";
             vacio.textContent = "Sin resultados";
-            listaPendientes.append(vacio);
-            return;
+            contenedorLista.append(vacio);
+            return 0;
         }
         items.forEach(function (item) {
             var meta = item.meta || {};
@@ -85,13 +84,67 @@ export function montarVistaMisAseosQr(dependencias, nodo) {
             if (meta.habitacion) partes.push(meta.habitacion);
             if (meta.grupoServicio) partes.push(meta.grupoServicio);
             var subt = [meta.modulo, meta.piso].filter(Boolean).join(" | ");
-            listaPendientes.append(crearTarjeta({
+            contenedorLista.append(crearTarjeta({
                 pendiente: true,
                 badge: "!",
                 titulo: partes.join(" | "),
                 subtitulo: subt
             }));
         });
+        return items.length;
+    }
+
+    function actualizarConteoPendientes() {
+        var cantidad = listarPendientesAseoQr().length;
+        nodo.querySelectorAll("[data-aseo-pendientes-conteo]").forEach(function (el) {
+            el.textContent = String(cantidad);
+        });
+        if (btnSync) btnSync.hidden = cantidad === 0;
+        return cantidad;
+    }
+
+    function pintarPendientes() {
+        if (listaPendientes) pintarPendientesEn(listaPendientes);
+        return actualizarConteoPendientes();
+    }
+
+    function ejecutarSincronizacion(alTerminar) {
+        if (!dependencias.sincronizar) return Promise.resolve();
+        return dependencias.sincronizar()
+            .then(function () { return refrescar(); })
+            .catch(function () { })
+            .finally(function () {
+                if (typeof alTerminar === "function") alTerminar();
+            });
+    }
+
+    function abrirPanelPendientes() {
+        if (!dependencias.abrirPanel || !dependencias.boton) return;
+        var panel = document.createElement("div");
+        panel.className = "censo-qr-pendientes-panel formulario";
+        var ayuda = document.createElement("p");
+        ayuda.className = "censo-qr-pendientes-ayuda";
+        ayuda.textContent = "Registros guardados en este navegador que no se pudieron enviar. Sincronice cuando tenga conexión y el servicio disponible.";
+        var listaModal = document.createElement("ul");
+        listaModal.className = "censo-qr-lista";
+        var pie = document.createElement("div");
+        pie.className = "formulario-pie censo-qr-pendientes-pie";
+        var btnSyncModal = dependencias.boton("Sincronizar", "boton-primario", function () {
+            btnSyncModal.disabled = true;
+            ejecutarSincronizacion(function () {
+                pintarPendientesEn(listaModal);
+                actualizarConteoPendientes();
+                btnSyncModal.disabled = listarPendientesAseoQr().length === 0;
+            });
+        });
+        var btnCerrar = dependencias.boton("Cerrar", "boton-secundario", function () {
+            if (dependencias.cerrarPanel) dependencias.cerrarPanel();
+        });
+        pie.append(btnCerrar, btnSyncModal);
+        panel.append(ayuda, listaModal, pie);
+        pintarPendientesEn(listaModal);
+        btnSyncModal.disabled = listarPendientesAseoQr().length === 0;
+        dependencias.abrirPanel("Aseos pendientes de guardar", panel);
     }
 
     function pintarRegistrados(filas) {
@@ -154,12 +207,14 @@ export function montarVistaMisAseosQr(dependencias, nodo) {
     if (btnSync && dependencias.sincronizar) {
         btnSync.addEventListener("click", function () {
             btnSync.disabled = true;
-            dependencias.sincronizar()
-                .then(function () { return refrescar(); })
-                .catch(function () { })
-                .finally(function () { btnSync.disabled = false; });
+            ejecutarSincronizacion(function () { btnSync.disabled = listarPendientesAseoQr().length === 0; });
         });
     }
+    nodo.querySelectorAll("[data-accion='pendientes-aseo-qr']").forEach(function (boton) {
+        if (boton._aseoPendientesEnlazado) return;
+        boton._aseoPendientesEnlazado = true;
+        boton.addEventListener("click", abrirPanelPendientes);
+    });
 
     window.addEventListener(nombreEventoPendientesAseoQr(), function () { refrescar(); });
     window.addEventListener("online", function () { setTimeout(refrescar, 500); });

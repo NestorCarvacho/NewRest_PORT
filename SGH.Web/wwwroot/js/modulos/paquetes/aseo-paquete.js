@@ -74,6 +74,9 @@ export function instalarAseo(base) {
             fechaActual: base.fechaActual,
             sincronizar: function () { return sincronizarTodo(base.enviar); },
             recargarModulo: extra.recargarModulo,
+            abrirPanel: base.abrirPanel,
+            cerrarPanel: base.cerrarPanel,
+            boton: base.boton,
             abrirFlujoAseoQr: function (opts) {
                 abrirFlujoAseoQr(Object.assign({ nodoOrigen: nodo }, opts || {}));
             }

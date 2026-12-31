@@ -2821,6 +2821,7 @@ body:has(#velo:not([hidden])) .censo-qr-fab {
 
 @media (max-width: 768px) {
   .modulo-misCensos .modulo-barra .censo-qr-btn-nuevo,
+  .modulo-misAseos .modulo-barra .censo-qr-btn-nuevo,
   .modulo-inventariohistorial .modulo-barra .censo-qr-btn-nuevo,
   .modulo-inventariomis .modulo-barra .censo-qr-btn-nuevo,
   .modulo-inventariocaptura .modulo-barra .censo-qr-btn-nuevo {
@@ -3043,9 +3044,33 @@ body:has(#velo:not([hidden])) .censo-qr-fab {
   padding: 0;
 }
 
+.censo-qr-pendientes-ayuda {
+  margin: 0 0 0.85rem;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--gris-medio, #666);
+}
+
+.censo-qr-pendientes-pie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.modulo-misAseos .modulo-barra .censo-qr-btn-pendientes {
+  display: none;
+}
+
 @media (min-width: 769px) {
-  .modulo-misCensos .censo-qr-vista {
+  .modulo-misCensos .censo-qr-vista,
+  .modulo-misAseos .censo-qr-vista {
     display: none;
+  }
+
+  .modulo-misAseos .modulo-barra .censo-qr-btn-pendientes {
+    display: inline-flex;
   }
 }
 
@@ -3055,11 +3080,14 @@ body:has(#velo:not([hidden])) .censo-qr-fab {
   }
 
   .modulo-misCensos .modulo-tabla-contenedor,
-  .modulo-misCensos .modulo-barra {
+  .modulo-misCensos .modulo-barra,
+  .modulo-misAseos .modulo-tabla-contenedor,
+  .modulo-misAseos .modulo-barra {
     display: none;
   }
 
-  .modulo-misCensos .censo-qr-vista {
+  .modulo-misCensos .censo-qr-vista,
+  .modulo-misAseos .censo-qr-vista {
     display: block;
   }
 
