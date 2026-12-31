@@ -11,6 +11,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="sgh-app-base" content="@Url.Content("~/")" />
     <title>@ViewData["Title"] - Gestión Hotelera</title>
     <partial name="_Favicon" />
     <script src="~/js/core/tema.js" asp-append-version="true"></script>
@@ -99,6 +100,7 @@
     <partial name="_AvisoCookies" />
     <div id="avisos-escritorio" class="avisos-escritorio" aria-live="polite"></div>
 
+    <script src="~/lib/jsqr/jsQR.min.js" asp-append-version="true"></script>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script src="https://cdn.datatables.net/2.2.2/js/dataTables.min.js"></script>

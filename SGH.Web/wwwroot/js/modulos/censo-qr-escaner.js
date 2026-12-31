@@ -1,24 +1,58 @@
 var jsQrCarga = null;
 
+function rutaLib(relativa) {
+    var meta = document.querySelector('meta[name="sgh-app-base"]');
+    var base = (meta && meta.getAttribute("content")) || "/";
+    if (!base.endsWith("/")) base += "/";
+    return base + String(relativa || "").replace(/^\//, "");
+}
+
+function finalizarCargaJsQr(resolver, rechazar) {
+    if (typeof window.jsQR === "function") resolver(window.jsQR);
+    else rechazar(new Error("jsQR no disponible"));
+}
+
 function cargarJsQr() {
     if (typeof window.jsQR === "function") return Promise.resolve(window.jsQR);
     if (jsQrCarga) return jsQrCarga;
     jsQrCarga = new Promise(function (resolver, rechazar) {
         var existente = document.querySelector("script[data-jsqr]");
         if (existente) {
-            existente.addEventListener("load", function () { resolver(window.jsQR); });
-            existente.addEventListener("error", rechazar);
+            if (typeof window.jsQR === "function") {
+                resolver(window.jsQR);
+                return;
+            }
+            var estado = existente.getAttribute("data-jsqr-estado");
+            if (estado === "error") {
+                rechazar(new Error("No se pudo cargar el lector QR."));
+                return;
+            }
+            if (estado === "ok") {
+                finalizarCargaJsQr(resolver, rechazar);
+                return;
+            }
+            existente.addEventListener("load", function () {
+                existente.setAttribute("data-jsqr-estado", "ok");
+                finalizarCargaJsQr(resolver, rechazar);
+            });
+            existente.addEventListener("error", function () {
+                existente.setAttribute("data-jsqr-estado", "error");
+                rechazar(new Error("No se pudo cargar el lector QR."));
+            });
             return;
         }
         var script = document.createElement("script");
-        script.src = "/lib/jsqr/jsQR.min.js";
+        script.src = rutaLib("lib/jsqr/jsQR.min.js");
         script.async = true;
         script.dataset.jsqr = "1";
         script.onload = function () {
-            if (typeof window.jsQR === "function") resolver(window.jsQR);
-            else rechazar(new Error("jsQR no disponible"));
+            script.setAttribute("data-jsqr-estado", "ok");
+            finalizarCargaJsQr(resolver, rechazar);
         };
-        script.onerror = function () { rechazar(new Error("No se pudo cargar el lector QR.")); };
+        script.onerror = function () {
+            script.setAttribute("data-jsqr-estado", "error");
+            rechazar(new Error("No se pudo cargar el lector QR."));
+        };
         document.head.append(script);
     });
     return jsQrCarga;
@@ -117,6 +151,19 @@ function iniciarLecturaJsQr(video, envoltorio, alLeer, jsQR) {
     leer();
 }
 
+function falloInicializarLector(envoltorio, mostrarAviso) {
+    detenerEscaner(envoltorio);
+    if (mostrarAviso) mostrarAviso("No se pudo inicializar el lector QR.", "error");
+}
+
+function iniciarLecturaJsQrAsync(video, envoltorio, alLeer, mostrarAviso) {
+    return cargarJsQr().then(function (jsQR) {
+        iniciarLecturaJsQr(video, envoltorio, alLeer, jsQR);
+    }).catch(function () {
+        falloInicializarLector(envoltorio, mostrarAviso);
+    });
+}
+
 export function iniciarEscaner(contenedor, alLeer, mostrarAviso) {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         if (mostrarAviso) mostrarAviso("Este navegador no permite acceder a la cámara.", "error");
@@ -130,20 +177,18 @@ export function iniciarEscaner(contenedor, alLeer, mostrarAviso) {
     var visor = construirVisor(contenedor);
     var envoltorio = visor.envoltorio;
     var video = visor.video;
-    var usaBarcodeNativo = typeof window.BarcodeDetector === "function";
 
     navigator.mediaDevices.getUserMedia(constraintsVideo()).then(function (stream) {
         video.srcObject = stream;
-        if (usaBarcodeNativo) {
-            iniciarLecturaBarcodeDetector(video, envoltorio, alLeer);
-            return;
+        if (typeof window.BarcodeDetector === "function") {
+            try {
+                iniciarLecturaBarcodeDetector(video, envoltorio, alLeer);
+                return;
+            } catch (error) {
+                /* fallback a jsQR si BarcodeDetector no admite QR en este navegador */
+            }
         }
-        cargarJsQr().then(function (jsQR) {
-            iniciarLecturaJsQr(video, envoltorio, alLeer, jsQR);
-        }).catch(function () {
-            detenerEscaner(envoltorio);
-            if (mostrarAviso) mostrarAviso("No se pudo inicializar el lector QR.", "error");
-        });
+        iniciarLecturaJsQrAsync(video, envoltorio, alLeer, mostrarAviso);
     }).catch(function () {
         detenerEscaner(envoltorio);
         if (mostrarAviso) mostrarAviso("No fue posible acceder a la cámara.", "error");
