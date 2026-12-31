@@ -74,7 +74,8 @@ public sealed class AseoRepository(IFabricaConexionSql fabrica) : IAseoRepositor
         parametros.Add("@IsActive", true);
         parametros.Add("@FechaInicioAseo", aseo.FechaInicio);
         parametros.Add("@FechaGrabacion", ahora);
-        parametros.Add("@Imagen", dbType: DbType.String, value: null);
+        parametros.Add("@Imagen", dbType: DbType.String, value: (string?)null);
+        parametros.Add("@ret", dbType: DbType.Int32, direction: ParameterDirection.Output);
 
         var creacion = await db.QueryFirstOrDefaultAsync<ResultadoSpAseo>(
             new CommandDefinition(
@@ -83,10 +84,15 @@ public sealed class AseoRepository(IFabricaConexionSql fabrica) : IAseoRepositor
                 commandType: CommandType.StoredProcedure,
                 cancellationToken: ct));
 
-        if (creacion is null || creacion.Resultado <= 0)
+        var aseoId = creacion?.Resultado ?? 0;
+        if (aseoId <= 0)
+        {
+            var retSalida = parametros.Get<int>("@ret");
+            if (retSalida > 0)
+                aseoId = retSalida;
+        }
+        if (aseoId <= 0)
             return new ResultadoAseo(false, creacion?.Mensaje ?? "No se pudo registrar el aseo.");
-
-        var aseoId = creacion.Resultado;
         foreach (var item in aseo.Checklist.Where(x => x.Valor && x.ItemCheckListAseoId > 0))
         {
             var idDetalle = await db.QuerySingleOrDefaultAsync<int?>(
@@ -107,11 +113,13 @@ public sealed class AseoRepository(IFabricaConexionSql fabrica) : IAseoRepositor
                 pItem.Add("@idItemChecklist", idDetalle.Value);
                 pItem.Add("@valueCheckbox", "true");
                 pItem.Add("@cantidad", cantidad);
-                await db.ExecuteAsync(new CommandDefinition(
-                    "ASO_guardaItemCheckListAseo",
-                    pItem,
-                    commandType: CommandType.StoredProcedure,
-                    cancellationToken: ct));
+                pItem.Add("@ret", dbType: DbType.Int32, direction: ParameterDirection.Output);
+                await db.QueryFirstOrDefaultAsync<ResultadoSpAseo>(
+                    new CommandDefinition(
+                        "ASO_guardaItemCheckListAseo",
+                        pItem,
+                        commandType: CommandType.StoredProcedure,
+                        cancellationToken: ct));
             }
             else
             {
@@ -135,11 +143,13 @@ public sealed class AseoRepository(IFabricaConexionSql fabrica) : IAseoRepositor
         var pRegistro = new DynamicParameters();
         pRegistro.Add("@aseoId", aseoId);
         pRegistro.Add("@usuarioCreacionId", aseo.UsuarioId);
-        await db.ExecuteAsync(new CommandDefinition(
-            "ASO_RegistraArticulosServicio",
-            pRegistro,
-            commandType: CommandType.StoredProcedure,
-            cancellationToken: ct));
+        pRegistro.Add("@ret", dbType: DbType.Int32, direction: ParameterDirection.Output);
+        await db.QueryFirstOrDefaultAsync<ResultadoSpAseo>(
+            new CommandDefinition(
+                "ASO_RegistraArticulosServicio",
+                pRegistro,
+                commandType: CommandType.StoredProcedure,
+                cancellationToken: ct));
 
         return new ResultadoAseo(true, "Aseo registrado correctamente.", aseoId);
     }
