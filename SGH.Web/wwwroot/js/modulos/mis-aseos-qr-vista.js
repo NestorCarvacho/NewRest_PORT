@@ -99,6 +99,9 @@ export function montarVistaMisAseosQr(dependencias, nodo) {
         nodo.querySelectorAll("[data-aseo-pendientes-conteo]").forEach(function (el) {
             el.textContent = String(cantidad);
         });
+        nodo.querySelectorAll("[data-accion='pendientes-aseo-qr']").forEach(function (btn) {
+            btn.hidden = cantidad === 0;
+        });
         if (btnSync) btnSync.hidden = cantidad === 0;
         return cantidad;
     }
