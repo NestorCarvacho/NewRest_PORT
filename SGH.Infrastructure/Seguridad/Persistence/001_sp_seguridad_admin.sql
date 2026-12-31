@@ -35,13 +35,16 @@ CREATE OR ALTER PROCEDURE dbo.he_sp_usuario_admin_listar
     @Pagina int = 1,
     @TamanoPagina int = 10,
     @PerfilId int = NULL,
-    @UsuarioId int = NULL
+    @UsuarioId int = NULL,
+    @OrdenColumna varchar(20) = 'apellidos',
+    @OrdenAsc bit = 1
 AS
 BEGIN
     SET NOCOUNT ON;
 
     IF @TamanoPagina < 1 OR @TamanoPagina > 100 SET @TamanoPagina = 10;
     IF @Pagina < 1 SET @Pagina = 1;
+    IF @OrdenColumna NOT IN ('rut', 'nombre', 'apellidos', 'perfil', 'activo') SET @OrdenColumna = 'apellidos';
 
     DECLARE @Offset int = (@Pagina - 1) * @TamanoPagina;
 
@@ -111,7 +114,20 @@ BEGIN
         EmpresaMandanteId,
         IsActive
     FROM Filtrado
-    ORDER BY Apellidos, Nombre, Id
+    ORDER BY
+        CASE WHEN @OrdenAsc = 1 AND @OrdenColumna = 'rut' THEN Rut END ASC,
+        CASE WHEN @OrdenAsc = 0 AND @OrdenColumna = 'rut' THEN Rut END DESC,
+        CASE WHEN @OrdenAsc = 1 AND @OrdenColumna = 'nombre' THEN Nombre END ASC,
+        CASE WHEN @OrdenAsc = 0 AND @OrdenColumna = 'nombre' THEN Nombre END DESC,
+        CASE WHEN @OrdenAsc = 1 AND @OrdenColumna = 'apellidos' THEN Apellidos END ASC,
+        CASE WHEN @OrdenAsc = 0 AND @OrdenColumna = 'apellidos' THEN Apellidos END DESC,
+        CASE WHEN @OrdenAsc = 1 AND @OrdenColumna = 'perfil' THEN PerfilNombre END ASC,
+        CASE WHEN @OrdenAsc = 0 AND @OrdenColumna = 'perfil' THEN PerfilNombre END DESC,
+        CASE WHEN @OrdenAsc = 1 AND @OrdenColumna = 'activo' THEN CAST(IsActive AS int) END ASC,
+        CASE WHEN @OrdenAsc = 0 AND @OrdenColumna = 'activo' THEN CAST(IsActive AS int) END DESC,
+        Apellidos ASC,
+        Nombre ASC,
+        Id ASC
     OFFSET @Offset ROWS FETCH NEXT @TamanoPagina ROWS ONLY;
 END
 GO

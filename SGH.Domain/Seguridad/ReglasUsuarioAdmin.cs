@@ -9,6 +9,7 @@ public static class ReglasUsuarioAdmin
     public const int TamanoPaginaMinimo = 1;
     public const int TamanoPaginaMaximo = 100;
     public const int TamanoPaginaPorDefecto = 10;
+    public const int TamanoCatalogoFiltro = 30;
 
     public const string RutRequerido = "Ingrese el RUT del usuario.";
     public const string NombreRequerido = "Ingrese el nombre del usuario.";
@@ -24,6 +25,22 @@ public static class ReglasUsuarioAdmin
         if (tamanoPagina < TamanoPaginaMinimo || tamanoPagina > TamanoPaginaMaximo)
             return TamanoPaginaInvalido;
         return null;
+    }
+
+    public static (string Columna, bool Ascendente) ResolverOrden(string? columna, string? direccion)
+    {
+        var col = columna?.Trim().ToLowerInvariant();
+        var nombre = col switch
+        {
+            "rut" => "rut",
+            "nombre" => "nombre",
+            "apellidos" => "apellidos",
+            "perfil" => "perfil",
+            "activo" => "activo",
+            _ => "apellidos"
+        };
+        var asc = !string.Equals(direccion, "desc", StringComparison.OrdinalIgnoreCase);
+        return (nombre, asc);
     }
 
     public static string? ValidarAltaEdicion(string? rut, string? nombre, string? apellidos, int perfilId, string? contrasenaNueva, bool esAlta)

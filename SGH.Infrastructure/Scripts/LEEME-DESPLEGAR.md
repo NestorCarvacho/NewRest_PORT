@@ -42,6 +42,7 @@ Parche solo pasajeros: `python3 tools/generar-patch-solicitud-pasajeros.py` → 
 | Síntoma | Ejecutar |
 |--------|----------|
 | Censo `guardarqr` / `he_sp_censo_guardar` exige `@CodigoCama` | `Censo/Persistence/006_patch_restaurar_he_sp_censo_guardar.sql` o `001_sp_censo.sql` |
+| Usuarios: orden de columnas en grilla | `Seguridad/Persistence/001_sp_seguridad_admin.sql` (`@OrdenColumna`, `@OrdenAsc`) |
 | Anular reserva finalizada (51025) | `Reserva/Persistence/003_sp_reserva_anular.sql` |
 | Catálogo habitación historial reserva | `Reserva/Persistence/001_sp_reserva.sql` (procedimiento catálogo actualizado) |
 

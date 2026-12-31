@@ -153,16 +153,23 @@ export function montarComboAjax(select, config) {
         minimumInputLength: cfg.minimumInputLength != null ? cfg.minimumInputLength : 2,
         dropdownParent: cfg.dropdownParent || padreDesplegable(select),
         language: Object.assign({
-            inputTooShort: function () { return textoCombo("Escriba al menos 2 caracteres"); },
+            inputTooShort: function (args) {
+                var min = args.minimum != null ? args.minimum : (cfg.minimumInputLength || 0);
+                return min > 0
+                    ? textoCombo("Escriba al menos " + min + " caracteres")
+                    : textoCombo("Escriba para buscar");
+            },
             searching: function () { return textoCombo("Buscando…"); },
             noResults: function () { return textoCombo("Sin resultados"); }
         }, cfg.language || {}),
-        ajax: {
+        ajax: Object.assign({
             delay: cfg.delay || 350,
-            data: cfg.ajaxData || function (params) { return { term: params.term }; },
+            data: cfg.ajaxData || function (params) {
+                return { term: params.term || "", page: params.page || 1 };
+            },
             transport: cfg.transport,
             processResults: cfg.processResults || function (data) { return data; }
-        }
+        }, cfg.paginacion ? { pagination: true } : {})
     });
     enlazarEventosCombo($el, select);
     enlazarBloqueosSelectNativo(select);

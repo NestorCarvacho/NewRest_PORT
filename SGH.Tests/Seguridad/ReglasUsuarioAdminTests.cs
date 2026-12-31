@@ -19,6 +19,18 @@ public class ReglasUsuarioAdminTests
         Assert.Null(ReglasUsuarioAdmin.ValidarListado(1, 25));
     }
 
+    [Theory]
+    [InlineData("rut", "asc", "rut", true)]
+    [InlineData("nombre", "desc", "nombre", false)]
+    [InlineData("perfil", "ASC", "perfil", true)]
+    [InlineData("desconocido", "asc", "apellidos", true)]
+    public void ResolverOrden_mapea_columnas_seguras(string columna, string dir, string esperada, bool asc)
+    {
+        var (col, ascendente) = ReglasUsuarioAdmin.ResolverOrden(columna, dir);
+        Assert.Equal(esperada, col);
+        Assert.Equal(asc, ascendente);
+    }
+
     [Fact]
     public void ValidarAlta_requiere_contrasena_en_alta()
     {

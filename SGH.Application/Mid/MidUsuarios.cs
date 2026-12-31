@@ -52,14 +52,30 @@ public sealed class MidUsuarios(
     private async Task<EjecucionMid> CatalogoUsuariosAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
     {
         var texto = RutChileno.TextoBusquedaUsuario(LecturaPeticion.Texto(filtro, "texto"));
+        var pagina = LecturaPeticion.Entero(filtro, "pagina");
+        if (pagina <= 0)
+            pagina = 1;
+        var tamano = LecturaPeticion.Entero(filtro, "tamanoPagina");
+        if (tamano <= 0)
+            tamano = ReglasUsuarioAdmin.TamanoCatalogoFiltro;
+        if (tamano > ReglasUsuarioAdmin.TamanoPaginaMaximo)
+            tamano = ReglasUsuarioAdmin.TamanoCatalogoFiltro;
+
         var listado = await consulta.ListarAsync(new FiltroListadoUsuariosAdmin(
-            sesion.EmpresaMandanteId, texto, null, false, 1, 30), cancellationToken);
+            sesion.EmpresaMandanteId, texto, null, SoloActivos: false, pagina, tamano,
+            OrdenColumna: "apellidos", OrdenAscendente: true), cancellationToken);
         var opciones = listado.Filas.Select(u => new
         {
             u.Id,
             etiqueta = $"{RutChileno.Formatear(u.Rut)} — {u.Nombre} {u.Apellidos}".Trim()
         }).ToList();
-        return EjecucionMid.Ok(opciones);
+        return EjecucionMid.Ok(new
+        {
+            filas = opciones,
+            listado.TotalRegistros,
+            pagina,
+            tamanoPagina = tamano
+        });
     }
 
     private async Task<EjecucionMid> ListarAsync(FiltroPeticion filtro, DatosSesion sesion, CancellationToken cancellationToken)
@@ -77,6 +93,9 @@ public sealed class MidUsuarios(
 
         var usuarioId = LecturaPeticion.EnteroOpcional(filtro, "usuarioId");
         var perfilId = LecturaPeticion.EnteroOpcional(filtro, "perfilId");
+        var (ordenColumna, ordenAsc) = ReglasUsuarioAdmin.ResolverOrden(
+            LecturaPeticion.Texto(filtro, "ordenColumna"),
+            LecturaPeticion.Texto(filtro, "ordenDireccion"));
         var listado = await consulta.ListarAsync(new FiltroListadoUsuariosAdmin(
             sesion.EmpresaMandanteId,
             RutChileno.TextoBusquedaUsuario(LecturaPeticion.Texto(filtro, "texto")),
@@ -85,7 +104,9 @@ public sealed class MidUsuarios(
             pagina,
             tamano,
             perfilId is > 0 ? perfilId : null,
-            usuarioId is > 0 ? usuarioId : null), cancellationToken);
+            usuarioId is > 0 ? usuarioId : null,
+            ordenColumna,
+            ordenAsc), cancellationToken);
 
         var filas = listado.Filas
             .Select(u => u with { Rut = RutChileno.Formatear(u.Rut) })

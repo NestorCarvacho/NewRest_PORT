@@ -44,7 +44,9 @@ public sealed record FiltroListadoUsuariosAdmin(
     int Pagina,
     int TamanoPagina,
     int? PerfilId = null,
-    int? UsuarioId = null);
+    int? UsuarioId = null,
+    string? OrdenColumna = null,
+    bool OrdenAscendente = true);
 
 public sealed record PerfilListado(int Id, string Nombre, string Descripcion, bool IsActive, int? MineraId);
 

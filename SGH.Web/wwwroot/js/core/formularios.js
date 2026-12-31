@@ -15,6 +15,7 @@ var UMBRAL_OPCIONES_SELECT2 = 15;
 
 export function selectUsaSelect2(select) {
     if (!select) return false;
+    if (select.dataset.select2Ajax === "1") return false;
     if (select.getAttribute("data-select2") === "0") return false;
     if (!select.classList.contains("selector-buscable")) return false;
     if (select.getAttribute("data-catalogo")) return true;

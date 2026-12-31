@@ -85,7 +85,6 @@ export function crearFiltrosModulo(dependencias) {
             encolar(dependencias.enlazarPeriodoCenso);
         }
         encolar(modulo.modo === "solicitud" ? dependencias.enlazarFiltrosSolicitud : null);
-        encolar(modulo.modo === "usuarios" ? dependencias.enlazarFiltrosUsuarios : null);
         encolar(modulo.modo === "listasmaestras" ? dependencias.enlazarFiltrosListas : null);
         encolar(modulo.modo === "divisiones" ? dependencias.enlazarFiltrosDivisiones : null);
         encolar(modulo.modo === "departamentos" ? dependencias.enlazarFiltrosDepartamentos : null);
@@ -126,6 +125,9 @@ export function crearFiltrosModulo(dependencias) {
             return sincSolicitud;
         }).then(function () {
             dependencias.inicializarSelectores(form);
+            if (modulo.modo === "usuarios" && typeof dependencias.enlazarFiltrosUsuarios === "function") {
+                dependencias.enlazarFiltrosUsuarios(form);
+            }
             enlazarSubmit(form, nodo, id, modulo.modo);
             form._contenedorPadre = nodo;
             dependencias.abrirPanel("Filtros de " + modulo.titulo, form);

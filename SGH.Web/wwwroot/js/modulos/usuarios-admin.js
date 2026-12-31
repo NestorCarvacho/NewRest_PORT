@@ -33,6 +33,25 @@ export function crearUsuariosAdmin(dependencias) {
         return { usuarioId: "", perfilId: "", incluirInactivos: false };
     }
 
+    var TAMANO_CATALOGO_USUARIOS = 30;
+
+    function normalizarCatalogoUsuarios(respuesta) {
+        if (Array.isArray(respuesta)) {
+            return {
+                filas: respuesta,
+                totalRegistros: respuesta.length,
+                pagina: 1,
+                tamanoPagina: respuesta.length || TAMANO_CATALOGO_USUARIOS
+            };
+        }
+        return {
+            filas: respuesta.filas || [],
+            totalRegistros: respuesta.totalRegistros || 0,
+            pagina: respuesta.pagina || 1,
+            tamanoPagina: respuesta.tamanoPagina || TAMANO_CATALOGO_USUARIOS
+        };
+    }
+
     function enlazarFiltrosModulo(form) {
         if (!form) return;
         var selectUsuario = form.querySelector("[name='usuarioId'][data-select2-ajax='1']");
@@ -41,22 +60,35 @@ export function crearUsuariosAdmin(dependencias) {
         montarComboAjax(selectUsuario, {
             allowClear: true,
             placeholder: "Todos — buscar por nombre, apellido o RUT",
-            minimumInputLength: 2,
+            minimumInputLength: 0,
+            delay: 400,
+            paginacion: true,
             dropdownParent: window.jQuery("#panel-lateral"),
+            ajaxData: function (params) {
+                return { term: params.term || "", page: params.page || 1 };
+            },
             transport: function (params, success, failure) {
-                var termino = (params.data && params.data.term) ? String(params.data.term).trim() : "";
-                dependencias.enviar(RUTA_MID, { opcion: "catalogousuarios", texto: termino })
-                    .then(function (filas) {
-                        success({
-                            results: (filas || []).map(function (f) {
-                                return {
-                                    id: String(f.id),
-                                    text: f.etiqueta || String(f.id)
-                                };
-                            })
-                        });
-                    })
-                    .catch(failure);
+                var termino = (params.data && params.data.term != null) ? String(params.data.term).trim() : "";
+                var pagina = params.data && params.data.page ? parseInt(params.data.page, 10) : 1;
+                if (!Number.isFinite(pagina) || pagina < 1) pagina = 1;
+                dependencias.enviar(RUTA_MID, {
+                    opcion: "catalogousuarios",
+                    texto: termino,
+                    pagina: pagina,
+                    tamanoPagina: TAMANO_CATALOGO_USUARIOS
+                }).then(function (respuesta) {
+                    var datos = normalizarCatalogoUsuarios(respuesta);
+                    var hayMas = datos.pagina * datos.tamanoPagina < datos.totalRegistros;
+                    success({
+                        results: (datos.filas || []).map(function (f) {
+                            return {
+                                id: String(f.id),
+                                text: f.etiqueta || String(f.id)
+                            };
+                        }),
+                        pagination: { more: hayMas }
+                    });
+                }).catch(failure);
             }
         });
         var filtro = form._contenedorPadre && form._contenedorPadre._filtro;
@@ -203,6 +235,17 @@ export function crearUsuariosAdmin(dependencias) {
             var busquedaDt = _data.search && _data.search.value ? _data.search.value.trim() : "";
             var usuarioId = parseInt(filtro.usuarioId, 10);
             var perfilId = parseInt(filtro.perfilId, 10);
+            var ordenColumna = "apellidos";
+            var ordenDireccion = "asc";
+            if (_data.order && _data.order.length && _data.columns) {
+                var spec = _data.order[0];
+                var col = _data.columns[spec.column];
+                var clave = col && (col.data != null ? col.data : col.mData);
+                if (typeof clave === "string" && clave && clave !== "acciones") {
+                    ordenColumna = clave;
+                    ordenDireccion = spec.dir === "desc" ? "desc" : "asc";
+                }
+            }
             dependencias.enviar(RUTA_MID, {
                 opcion: "listar",
                 texto: busquedaDt || "",
@@ -210,7 +253,9 @@ export function crearUsuariosAdmin(dependencias) {
                 perfilId: perfilId > 0 ? perfilId : undefined,
                 incluirInactivos: !!filtro.incluirInactivos,
                 pagina: pagina,
-                tamanoPagina: _data.length
+                tamanoPagina: _data.length,
+                ordenColumna: ordenColumna,
+                ordenDireccion: ordenDireccion
             }).then(function (resp) {
                 return catalogoPerfiles.then(function () {
                     var filas = (resp.filas || []).map(function (u) {
