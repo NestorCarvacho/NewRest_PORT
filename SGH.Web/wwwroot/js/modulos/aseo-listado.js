@@ -20,7 +20,7 @@ export function crearAseoListado(dependencias) {
     }
 
     function filtroInicial() {
-        return dependencias.filtroInicialPeriodo();
+        return dependencias.filtroInicialPeriodo({ periodoDefault: "0" });
     }
 
     function buscarMiosRango(filtro, enviar) {
