@@ -7,6 +7,8 @@ public sealed class MapeoEnlacesMenuTests
     [Theory]
     [InlineData("/app/gestion/censo", MenuClaves.Censo)]
     [InlineData("/app/gestion/miscensos", MenuClaves.CensoQr)]
+    [InlineData("/app/gestion/misaseos", MenuClaves.AseoQr)]
+    [InlineData("/app/gestion/aseoqr", MenuClaves.AseoQr)]
     [InlineData("/app/gestion/solicitud", MenuClaves.Solicitud)]
     [InlineData("/api/solicitudAlojamiento/list", MenuClaves.Solicitud)]
     public void TryMapear_reconoce_rutas_app(string link, string claveEsperada)

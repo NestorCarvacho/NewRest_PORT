@@ -16,6 +16,8 @@ public static class MapeoEnlacesMenu
         ("/app/gestion/solicitudalojamiento", new(MenuClaves.Solicitud, "/Solicitud/Datos", "GestionarReservas", true)),
         ("/app/gestion/solicitud", new(MenuClaves.Solicitud, "/Solicitud/Datos", "GestionarReservas", true)),
         ("/app/gestion/miscensos", new(MenuClaves.CensoQr, null, "GestionarCensos", false)),
+        ("/app/gestion/misaseos", new(MenuClaves.AseoQr, null, "GestionarAseo", false)),
+        ("/app/gestion/aseoqr", new(MenuClaves.AseoQr, null, "GestionarAseo", false)),
         ("/app/gestion/censo", new(MenuClaves.Censo, "/Censo/Datos", "GestionarCensos", false)),
         ("/app/gestion/reserva", new(MenuClaves.Reserva, "/Reserva/Datos", "GestionarReservas", true)),
         ("/app/config/habitaciones", new(MenuClaves.Habitaciones, "/Habitacion/Datos", "GestionarHabitaciones", false)),
@@ -69,6 +71,8 @@ public static class MapeoEnlacesMenu
     [
         ("solicitudalojamiento", new(MenuClaves.Solicitud, "/Solicitud/Datos", "GestionarReservas", true)),
         ("miscensos", new(MenuClaves.CensoQr, null, "GestionarCensos", false)),
+        ("misaseos", new(MenuClaves.AseoQr, null, "GestionarAseo", false)),
+        ("aseoqr", new(MenuClaves.AseoQr, null, "GestionarAseo", false)),
     ];
 
     public static bool TryMapear(string linkLegado, out EnlaceMenuMapeado mapeo)

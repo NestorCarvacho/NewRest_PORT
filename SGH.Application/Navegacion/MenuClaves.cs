@@ -6,6 +6,7 @@ public static class MenuClaves
     public const string Reserva = "reserva";
     public const string Censo = "censo";
     public const string CensoQr = "censoQr";
+    public const string AseoQr = "aseoQr";
     public const string Usuarios = "usuarios";
     public const string Habitaciones = "habitaciones";
     public const string Banos = "banos";

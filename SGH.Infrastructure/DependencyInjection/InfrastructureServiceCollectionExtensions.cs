@@ -50,6 +50,7 @@ using SGH.Infrastructure.MaestrosOperativos;
 using SGH.Domain.Catalogo;
 using SGH.Infrastructure.Catalogo;
 using SGH.Infrastructure.Inventario;
+using SGH.Infrastructure.Aseo;
 
 namespace SGH.Infrastructure.DependencyInjection;
 
@@ -141,6 +142,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IAdministracionActivos, AdministracionMaestrosOperativos>();
         services.AddScoped<IAdministracionCatalogos, AdministracionCatalogos>();
         services.AddInventarios();
+        services.AddAseo();
         return services;
     }
 }

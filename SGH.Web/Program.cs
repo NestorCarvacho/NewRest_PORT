@@ -144,6 +144,11 @@ builder.Services.AddAuthorization(opciones =>
             .AddRequirements(
                 new PerfilAutorizacionRequirement(false),
                 new MenuAccesoRequirement(MenuClaves.CodigosQr)));
+    opciones.AddPolicy(PoliticasAplicacion.GestionarAseo, politica =>
+        politica.RequireAuthenticatedUser()
+            .AddRequirements(
+                new PerfilAutorizacionRequirement(false),
+                new MenuAccesoRequirement(MenuClaves.AseoQr)));
 });
 builder.Services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(opciones =>
 {

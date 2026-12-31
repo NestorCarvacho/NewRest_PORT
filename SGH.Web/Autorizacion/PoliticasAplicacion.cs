@@ -13,6 +13,7 @@ public static class PoliticasAplicacion
     public const string GestionarHabitaciones = "GestionarHabitaciones";
     public const string GestionarInventarios = "GestionarInventarios";
     public const string GestionarCodigosQr = "GestionarCodigosQr";
+    public const string GestionarAseo = "GestionarAseo";
 }
 
 public sealed class PerfilAutorizacionRequirement : IAuthorizationRequirement
